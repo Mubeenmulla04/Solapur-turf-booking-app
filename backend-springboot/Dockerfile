@@ -10,7 +10,9 @@ RUN mvn clean package -DskipTests
 FROM eclipse-temurin:17-jre-alpine
 RUN apk add --no-cache postgresql-client
 WORKDIR /app
-COPY --from=build /app/target/solapur-turf-backend-*.jar app.jar
+RUN addgroup -S turf && adduser -S -G turf turf && chown turf:turf /app
+COPY --from=build --chown=turf:turf /app/target/solapur-turf-backend-*.jar app.jar
+USER turf
 
 # Expose the application port
 EXPOSE 8080
