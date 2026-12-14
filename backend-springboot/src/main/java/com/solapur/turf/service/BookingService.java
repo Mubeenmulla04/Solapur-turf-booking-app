@@ -102,6 +102,10 @@ public class BookingService {
 
     @Transactional
     public BookingDto createBooking(UUID userId, CreateBookingRequest request) {
+        if (request.getPaymentMethod() != com.solapur.turf.enums.PaymentMethod.ONLINE
+                && request.getPaymentMethod() != com.solapur.turf.enums.PaymentMethod.FULL_ONLINE) {
+            throw new InvalidRequestException("Only full online payment is supported for new bookings");
+        }
         if (request.getStartTime().isAfter(request.getEndTime())
                 || request.getStartTime().equals(request.getEndTime())) {
             throw new InvalidRequestException("Start time must be strictly before end time");
@@ -186,35 +190,11 @@ public class BookingService {
                 .build();
 
         // ── Payment status assignment ──────────────────────────────────────────
-        BigDecimal advanceRequired = BigDecimal.ZERO;
-        if (request.getPaymentMethod() == com.solapur.turf.enums.PaymentMethod.PARTIAL_ONLINE_CASH) {
-            throw new InvalidRequestException("Partial advance bookings are no longer supported. Choose full online, cash or wallet.");
-        }
-        if (request.getPaymentMethod().requiresPrepayment()) {
-            advanceRequired = finalAmount;
-        }
-
+        BigDecimal advanceRequired = finalAmount;
         booking.setAdvanceAmount(advanceRequired);
-        booking.setCashAmount(finalAmount.subtract(advanceRequired));
-
-        switch (request.getPaymentMethod()) {
-            case WALLET -> {
-                walletService.debitFunds(userId, finalAmount, "Booking payment for " + turf.getName());
-                booking.setPaymentStatus(PaymentStatus.PAID);
-                booking.setBookingStatus(BookingStatus.CONFIRMED);
-            }
-            case PARTIAL_ONLINE_CASH -> throw new InvalidRequestException("Partial advance bookings are no longer supported");
-            case CASH, CASH_ON_BOOKING -> {
-                // Pay at venue — confirm immediately
-                booking.setPaymentStatus(PaymentStatus.PENDING);
-                booking.setBookingStatus(BookingStatus.CONFIRMED);
-            }
-            default -> {
-                // ONLINE / FULL_ONLINE — awaits payment gateway callback
-                booking.setPaymentStatus(PaymentStatus.PENDING);
-                booking.setBookingStatus(BookingStatus.PENDING);
-            }
-        }
+        booking.setCashAmount(BigDecimal.ZERO);
+        booking.setPaymentStatus(PaymentStatus.PENDING);
+        booking.setBookingStatus(BookingStatus.PENDING);
 
         Booking saved = bookingRepository.save(booking);
         BookingDto dto = mapToDto(saved);
