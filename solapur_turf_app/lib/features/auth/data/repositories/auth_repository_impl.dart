@@ -71,7 +71,7 @@ class AuthRepositoryImpl implements AuthRepository {
       final domain = model.toDomain();
       // Skip saving session for owners — they must wait for admin approval
       // Their token is null until approved
-      if (role != 'OWNER' && (domain.accessToken?.isNotEmpty ?? false)) {
+      if (role != 'OWNER' && domain.accessToken.isNotEmpty) {
         await saveSession(domain);
       }
       return Right(domain);
