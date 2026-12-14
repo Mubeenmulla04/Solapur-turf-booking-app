@@ -20,7 +20,6 @@ class _AdminPushNotificationScreenState
   final _messageCtrl = TextEditingController();
   String _audience = 'ALL';
   bool _sending = false;
-  bool _sent = false;
 
   static const _audiences = ['ALL', 'USERS', 'OWNERS'];
   static const _audienceLabels = {
@@ -309,7 +308,6 @@ class _AdminPushNotificationScreenState
       if (mounted) {
         setState(() {
           _sending = false;
-          _sent = true;
         });
         _titleCtrl.clear();
         _messageCtrl.clear();
