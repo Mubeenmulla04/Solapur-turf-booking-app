@@ -14,10 +14,28 @@ jobs:
   backend:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: turf_ci
+          POSTGRES_USER: turf_ci
+          POSTGRES_PASSWORD: ci-only-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U turf_ci -d turf_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     defaults:
       run:
         working-directory: backend-springboot
     env:
+      DB_URL: jdbc:postgresql://localhost:5432/turf_ci
+      DB_USERNAME: turf_ci
+      DB_PASSWORD: ci-only-password
+      DDL_AUTO: create-drop
       JWT_SECRET: ci-only-not-a-production-secret-0123456789
     steps:
       - uses: actions/checkout@v4
