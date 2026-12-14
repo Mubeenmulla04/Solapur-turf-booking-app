@@ -8,6 +8,7 @@ RUN mvn clean package -DskipTests
 
 # Run stage
 FROM eclipse-temurin:17-jre-alpine
+RUN apk add --no-cache postgresql-client
 WORKDIR /app
 COPY --from=build /app/target/solapur-turf-backend-*.jar app.jar
 
