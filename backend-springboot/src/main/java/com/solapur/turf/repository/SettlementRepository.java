@@ -18,6 +18,10 @@ public interface SettlementRepository extends JpaRepository<Settlement, UUID> {
 
     List<Settlement> findByStatus(SettlementStatus status);
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select s from Settlement s where s.id = :id")
+    java.util.Optional<Settlement> findByIdForUpdate(@Param("id") UUID id);
+
     boolean existsByOwnerIdAndPeriodStartAndPeriodEnd(UUID ownerId, LocalDate periodStart, LocalDate periodEnd);
 
     @Query("SELECT COUNT(s) FROM Settlement s WHERE s.status = :status")
