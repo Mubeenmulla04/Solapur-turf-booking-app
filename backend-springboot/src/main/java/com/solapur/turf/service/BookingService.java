@@ -382,7 +382,7 @@ public class BookingService {
 
     @Transactional
     public BookingDto cancelBooking(UUID bookingId, UUID userId, BookingCancellationRequest request) {
-        Booking booking = bookingRepository.findById(bookingId)
+        Booking booking = bookingRepository.findByIdForUpdate(bookingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Booking", "id", bookingId));
 
         validateCancellationPermission(booking, userId);
@@ -606,6 +606,8 @@ public class BookingService {
     private BigDecimal calculateRefundAmount(Booking booking) {
         LocalDateTime bookingDT = LocalDateTime.of(booking.getBookingDate(), booking.getStartTime());
         long hours = Duration.between(LocalDateTime.now(), bookingDT).toHours();
+        // Until gateway reconciliation is complete, do not credit unverified partial or unpaid bookings.
+        if (booking.getPaymentStatus() != PaymentStatus.PAID) return BigDecimal.ZERO;
         BigDecimal total = booking.getFinalAmount();
         if (hours >= 48) return total;
         if (hours >= 24) return total.multiply(BigDecimal.valueOf(0.5));
