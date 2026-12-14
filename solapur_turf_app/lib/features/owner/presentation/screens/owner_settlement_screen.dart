@@ -18,7 +18,7 @@ final _ownerSettlementsProvider =
   try {
     final res = await dio.get('settlement/owner');
     final data = res.data is Map ? res.data['data'] : res.data;
-    final list = (data is List ? data : []) as List;
+    final list = data is List ? data : [];
     return list.cast<Map<String, dynamic>>();
   } on DioException catch (e) {
     throw AppException.fromDioException(e);
