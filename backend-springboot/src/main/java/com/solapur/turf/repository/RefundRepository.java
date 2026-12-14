@@ -21,6 +21,10 @@ public interface RefundRepository extends JpaRepository<Refund, UUID> {
     Page<Refund> findByUserIdOrderByRequestedAtDesc(UUID userId, Pageable pageable);
     
     List<Refund> findByBookingId(UUID bookingId);
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select r from Refund r where r.id = :id")
+    java.util.Optional<Refund> findByIdForUpdate(@Param("id") UUID id);
     
     Page<Refund> findByStatusOrderByRequestedAtDesc(RefundStatus status, Pageable pageable);
     
