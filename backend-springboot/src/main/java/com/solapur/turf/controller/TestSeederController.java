@@ -24,7 +24,7 @@ import org.springframework.context.annotation.Profile;
 @RestController
 @RequestMapping("/api/test")
 @RequiredArgsConstructor
-@Profile("!prod")
+@Profile("local & !prod & !production")
 public class TestSeederController {
 
     private final UserRepository userRepository;
