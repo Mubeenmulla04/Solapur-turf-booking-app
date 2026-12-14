@@ -85,7 +85,7 @@ public class RefundService {
 
     @Transactional
     public RefundDto requestRefund(UUID userId, RefundRequest request) {
-        Booking booking = bookingRepository.findById(request.getBookingId())
+        Booking booking = bookingRepository.findByIdForUpdate(request.getBookingId())
                 .orElseThrow(() -> new ApiException("Booking not found", HttpStatus.NOT_FOUND));
 
         // Validate user can request refund for this booking
@@ -98,7 +98,7 @@ public class RefundService {
         boolean hasActiveRefund = existingRefunds.stream()
                 .anyMatch(r -> r.getStatus() == RefundStatus.REQUESTED || 
                               r.getStatus() == RefundStatus.PENDING || 
-                              r.getStatus() == RefundStatus.APPROVED);
+                              r.getStatus() == RefundStatus.APPROVED || r.getStatus() == RefundStatus.PROCESSED);
 
         if (hasActiveRefund) {
             throw new ApiException("Refund already requested for this booking", HttpStatus.CONFLICT);
@@ -111,6 +111,9 @@ public class RefundService {
         BigDecimal refundAmount = request.getRequestedAmount() != null ? 
                 request.getRequestedAmount() : calculateRefundAmount(booking);
 
+        if (refundAmount.compareTo(calculateRefundAmount(booking)) > 0) {
+            throw new ApiException("Refund exceeds eligible amount", HttpStatus.BAD_REQUEST);
+        }
         if (refundAmount.compareTo(BigDecimal.ZERO) <= 0) {
             throw new ApiException("Refund amount must be greater than zero", HttpStatus.BAD_REQUEST);
         }
@@ -145,6 +148,10 @@ public class RefundService {
             BigDecimal approvedAmount = request.getApprovedAmount() != null ? 
                     request.getApprovedAmount() : refund.getRequestedAmount();
 
+            if (approvedAmount.signum() <= 0 || approvedAmount.compareTo(refund.getRequestedAmount()) > 0
+                    || approvedAmount.compareTo(calculateRefundAmount(refund.getBooking())) > 0) {
+                throw new ApiException("Invalid approved refund amount", HttpStatus.BAD_REQUEST);
+            }
             refund.setStatus(RefundStatus.APPROVED);
             refund.setApprovedAmount(approvedAmount);
             refund.setProcessedAt(LocalDateTime.now());
@@ -243,7 +250,7 @@ public class RefundService {
         // Default calculation based on cancellation policy
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime bookingDateTime = LocalDateTime.of(booking.getBookingDate(), booking.getStartTime());
-        long hoursSinceBooking = Duration.between(bookingDateTime, now).toHours();
+        long hoursSinceBooking = Duration.between(now, bookingDateTime).toHours();
 
         if (hoursSinceBooking >= 48) {
             return booking.getFinalAmount();
