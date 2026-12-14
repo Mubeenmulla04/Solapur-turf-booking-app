@@ -19,6 +19,10 @@ import java.util.UUID;
 @Repository
 public interface BookingRepository extends JpaRepository<Booking, UUID> {
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT b FROM Booking b WHERE b.id = :id")
+    java.util.Optional<Booking> findByIdForUpdate(@Param("id") UUID id);
+
     @Query(value = "SELECT b FROM Booking b JOIN FETCH b.turf WHERE b.user.id = :userId",
            countQuery = "SELECT COUNT(b) FROM Booking b WHERE b.user.id = :userId")
     Page<Booking> findByUserId(@Param("userId") UUID userId, Pageable pageable);
