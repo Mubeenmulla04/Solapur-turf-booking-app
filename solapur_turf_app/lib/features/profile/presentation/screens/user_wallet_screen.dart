@@ -5,7 +5,6 @@ import 'package:gap/gap.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../providers/profile_provider.dart';
 import '../providers/wallet_provider.dart';
-import '../../domain/entities/wallet_transaction.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
 import '../../../../core/constants/app_constants.dart';
 
