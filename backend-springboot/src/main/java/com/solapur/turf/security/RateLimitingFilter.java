@@ -27,6 +27,10 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 
     // Store buckets per IP address
     private final Map<String, Bucket> cache = new ConcurrentHashMap<>();
+    private static final int MAX_BUCKETS = 20000;
+    private final Bucket overflowBucket = Bucket.builder()
+            .addLimit(Bandwidth.classic(100, Refill.intervally(100, Duration.ofMinutes(1))))
+            .build();
 
     // Default rate limit: 100 requests per minute per IP
     private static final int DEFAULT_CAPACITY = 100;
@@ -70,8 +74,13 @@ public class RateLimitingFilter extends OncePerRequestFilter {
     /**
      * Resolve or create a bucket for the given IP and endpoint
      */
-    private Bucket resolveBucket(String clientIp, String requestUri) {
-        String key = clientIp + ":" + requestUri;
+    private synchronized Bucket resolveBucket(String clientIp, String requestUri) {
+        String category = requestUri.contains("/api/auth/forgot-password") ? "reset"
+                : (requestUri.contains("/api/auth/login") || requestUri.contains("/api/auth/register")) ? "auth" : "general";
+        String key = clientIp + ":" + category;
+        if (!cache.containsKey(key) && cache.size() >= MAX_BUCKETS) {
+            return overflowBucket;
+        }
         
         return cache.computeIfAbsent(key, k -> {
             // Different rate limits based on endpoint sensitivity
@@ -102,16 +111,7 @@ public class RateLimitingFilter extends OncePerRequestFilter {
      * Extract client IP address from request, considering proxies
      */
     private String getClientIp(HttpServletRequest request) {
-        String xfHeader = request.getHeader("X-Forwarded-For");
-        if (xfHeader != null && !xfHeader.isEmpty()) {
-            return xfHeader.split(",")[0].trim();
-        }
-        
-        String xRealIp = request.getHeader("X-Real-IP");
-        if (xRealIp != null && !xRealIp.isEmpty()) {
-            return xRealIp;
-        }
-        
+        // Only trust the servlet container address; configure trusted proxy handling at deployment.
         return request.getRemoteAddr();
     }
 
