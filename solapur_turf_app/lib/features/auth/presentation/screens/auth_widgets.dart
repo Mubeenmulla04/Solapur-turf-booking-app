@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
-import '../../../../core/utils/validators.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // Shared Auth UI components — Clean Modern Light Theme
