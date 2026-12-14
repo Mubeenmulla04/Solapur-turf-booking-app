@@ -32,7 +32,7 @@ public class PlatformSettings extends BaseEntity {
     @Column(nullable = false)
     @Builder.Default
     @JsonProperty("partialAdvanceAmount")
-    private BigDecimal partialAdvanceAmount = BigDecimal.valueOf(50.0);
+    private BigDecimal partialAdvanceAmount = BigDecimal.ZERO;
 
     @Column(nullable = false)
     @Builder.Default
