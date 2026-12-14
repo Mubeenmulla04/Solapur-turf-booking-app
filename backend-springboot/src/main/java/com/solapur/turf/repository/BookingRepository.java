@@ -68,10 +68,10 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
     // ── Aggregate queries (replaces in-memory findAll scans) ─────────────────
 
     /**
-     * Returns the total sum of all finalAmount values across all bookings.
+     * Returns the total sum of all finalAmount values across completed, fully paid bookings (gross booking value, not net cash).
      * Replaces bookingRepository.findAll().stream().sum() in AdminService.
      */
-    @Query("SELECT COALESCE(SUM(b.finalAmount), 0) FROM Booking b WHERE b.finalAmount IS NOT NULL")
+    @Query("SELECT COALESCE(SUM(b.finalAmount), 0) FROM Booking b WHERE b.finalAmount IS NOT NULL AND b.paymentStatus IN (com.solapur.turf.enums.PaymentStatus.PAID, com.solapur.turf.enums.PaymentStatus.COMPLETED) AND b.bookingStatus = com.solapur.turf.enums.BookingStatus.COMPLETED")
     BigDecimal sumTotalRevenue();
 
     /**
@@ -80,7 +80,7 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
      */
     @Query("SELECT FUNCTION('date_trunc', 'month', b.bookingDate), COALESCE(SUM(b.finalAmount), 0) " +
            "FROM Booking b " +
-           "WHERE b.bookingDate >= :startDate AND b.finalAmount IS NOT NULL " +
+           "WHERE b.bookingDate >= :startDate AND b.finalAmount IS NOT NULL AND b.paymentStatus IN (com.solapur.turf.enums.PaymentStatus.PAID, com.solapur.turf.enums.PaymentStatus.COMPLETED) AND b.bookingStatus = com.solapur.turf.enums.BookingStatus.COMPLETED " +
            "GROUP BY FUNCTION('date_trunc', 'month', b.bookingDate) " +
            "ORDER BY FUNCTION('date_trunc', 'month', b.bookingDate) ASC")
     List<Object[]> findMonthlyRevenueSince(@Param("startDate") LocalDate startDate);
