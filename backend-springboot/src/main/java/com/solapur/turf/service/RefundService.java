@@ -39,6 +39,8 @@ public class RefundService {
     private final RefundRepository refundRepository;
     private final BookingRepository bookingRepository;
     private final UserWalletRepository userWalletRepository;
+    private final com.solapur.turf.repository.WalletTransactionRepository walletTransactionRepository;
+    private final com.solapur.turf.repository.TransactionRepository transactionRepository;
 
     public PageResponse<RefundDto> getUserRefunds(UUID userId, int page, int limit, String status) {
         Pageable pageable = PageRequest.of(Math.max(0, page - 1), limit,
@@ -104,6 +106,9 @@ public class RefundService {
             throw new ApiException("Refund already requested for this booking", HttpStatus.CONFLICT);
         }
 
+        if (!"WALLET".equalsIgnoreCase(request.getRefundMethod())) {
+            throw new ApiException("Only wallet refunds are currently supported", HttpStatus.BAD_REQUEST);
+        }
         // Validate booking is eligible for refund
         validateRefundEligibility(booking);
 
@@ -136,7 +141,7 @@ public class RefundService {
 
     @Transactional
     public RefundDto processRefund(UUID refundId, ProcessRefundRequest request) {
-        Refund refund = refundRepository.findById(refundId)
+        Refund refund = refundRepository.findByIdForUpdate(refundId)
                 .orElseThrow(() -> new ApiException("Refund not found", HttpStatus.NOT_FOUND));
 
         if (refund.getStatus() != RefundStatus.REQUESTED && refund.getStatus() != RefundStatus.PENDING) {
@@ -180,7 +185,7 @@ public class RefundService {
 
     @Transactional
     public RefundDto cancelRefund(UUID refundId, String reason) {
-        Refund refund = refundRepository.findById(refundId)
+        Refund refund = refundRepository.findByIdForUpdate(refundId)
                 .orElseThrow(() -> new ApiException("Refund not found", HttpStatus.NOT_FOUND));
 
         if (refund.getStatus() == RefundStatus.PROCESSED || refund.getStatus() == RefundStatus.CANCELLED) {
@@ -242,9 +247,12 @@ public class RefundService {
     }
 
     private BigDecimal calculateRefundAmount(Booking booking) {
+        BigDecimal captured = transactionRepository.findByBookingIdAndStatusAndTransactionType(booking.getId(),
+                com.solapur.turf.enums.TransactionStatus.SUCCESS, com.solapur.turf.enums.TransactionType.BOOKING_PAYMENT)
+                .map(com.solapur.turf.entity.Transaction::getAmount).orElse(BigDecimal.ZERO);
         // Use the refund amount already calculated during cancellation if available
         if (booking.getRefundAmount() != null) {
-            return booking.getRefundAmount();
+            return booking.getRefundAmount().min(captured);
         }
 
         // Default calculation based on cancellation policy
@@ -253,11 +261,11 @@ public class RefundService {
         long hoursSinceBooking = Duration.between(now, bookingDateTime).toHours();
 
         if (hoursSinceBooking >= 48) {
-            return booking.getFinalAmount();
+            return booking.getFinalAmount().min(captured);
         } else if (hoursSinceBooking >= 24) {
-            return booking.getFinalAmount().multiply(BigDecimal.valueOf(0.5));
+            return booking.getFinalAmount().multiply(BigDecimal.valueOf(0.5)).min(captured);
         } else if (hoursSinceBooking >= 2) {
-            return booking.getFinalAmount().multiply(BigDecimal.valueOf(0.25));
+            return booking.getFinalAmount().multiply(BigDecimal.valueOf(0.25)).min(captured);
         } else {
             return BigDecimal.ZERO;
         }
@@ -267,22 +275,20 @@ public class RefundService {
     private void processRefundPayment(Refund refund, BigDecimal amount) {
         User user = refund.getUser();
         
-        // Get or create user wallet
-        UserWallet wallet = userWalletRepository.findByUserId(user.getId())
-                .orElseGet(() -> {
-                    UserWallet newWallet = UserWallet.builder()
-                            .user(user)
-                            .balance(BigDecimal.ZERO)
-                            .build();
-                    return userWalletRepository.save(newWallet);
-                });
-
-        // Add refund to wallet
+        if (!"WALLET".equalsIgnoreCase(refund.getRefundMethod())) {
+            throw new ApiException("Unsupported refund method", HttpStatus.BAD_REQUEST);
+        }
+        UserWallet wallet = userWalletRepository.findByUserIdForUpdate(user.getId())
+                .orElseThrow(() -> new ApiException("Wallet not found; manual reconciliation required", HttpStatus.CONFLICT));
+        String transactionId = "REF-" + refund.getId();
+        if (walletTransactionRepository.existsByWalletIdAndTransactionReference(wallet.getId(), transactionId)) {
+            throw new ApiException("Refund already credited", HttpStatus.CONFLICT);
+        }
         wallet.setBalance(wallet.getBalance().add(amount));
         userWalletRepository.save(wallet);
-
-        // Generate transaction ID
-        String transactionId = "REF-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        walletTransactionRepository.save(com.solapur.turf.entity.WalletTransaction.builder()
+                .wallet(wallet).amount(amount).type("CREDIT").description("Booking refund")
+                .transactionReference(transactionId).build());
         refund.setTransactionId(transactionId);
     }
 
