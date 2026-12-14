@@ -51,13 +51,13 @@ public class DatabaseBackupService {
     /**
      * Runs every night at 2:00 AM.
      */
-    @Scheduled(cron = "0 0 2 * * ?")
+    @Scheduled(cron = "0 0 2 * * ?", zone = "${backup.timezone:Asia/Kolkata}")
     public void performScheduledBackup() {
         log.info("Starting scheduled nightly database backup...");
         runBackupFlow();
     }
 
-    public String runBackupFlow() {
+    public synchronized String runBackupFlow() {
         File backupFile = null;
         try {
             // 1. Create backup file name with timestamp
@@ -123,8 +123,9 @@ public class DatabaseBackupService {
             log.info("Backup successfully written to local file: {}", backupFile.getAbsolutePath());
 
             // 4. Try uploading to Google Drive
-            uploadToGoogleDrive(backupFile);
-            return "Backup completed successfully. Saved locally: " + fileName;
+            boolean uploaded = uploadToGoogleDrive(backupFile);
+            return uploaded ? "Backup completed locally and on Google Drive: " + fileName
+                    : "WARNING: Local backup created but offsite upload did not succeed: " + fileName;
 
         } catch (Exception e) {
             log.error("Database backup process failed: {}", e.getMessage(), e);
@@ -132,10 +133,10 @@ public class DatabaseBackupService {
         }
     }
 
-    private void uploadToGoogleDrive(File file) {
+    private boolean uploadToGoogleDrive(File file) {
         if ((credentialsJson == null || credentialsJson.isBlank()) && !new File(credentialsPath).exists()) {
             log.warn("Google Drive credentials not configured. Local backup created, skipping Drive upload.");
-            return;
+            return false;
         }
 
         try {
@@ -172,9 +173,11 @@ public class DatabaseBackupService {
                     .execute();
 
             log.info("Backup successfully uploaded to Google Drive. File ID: {}", uploadedFile.getId());
+            return true;
 
         } catch (Exception e) {
             log.error("Failed to upload backup to Google Drive: {}", e.getMessage(), e);
+            return false;
         }
     }
 }
