@@ -58,7 +58,7 @@ flutter run
 - **ADMIN:** Central control for audit logs, global settings, platform-wide stats.
 
 ### 💳 Modern Booking Engine
-- **Hybrid Payments:** Choose between Full Online or Offline/Cash with a ₹50 advance.
+- **Payments:** Choose full online or pay at the venue without an advance.
 - **Real-time Availability:** Prevent double-booking for the same turf and time slot.
 - **Digital Passes:** Confirmations come with beautiful, ticket-style layouts.
 
@@ -121,7 +121,7 @@ Get-NetTCPConnection -LocalPort 8080 -State Listen | ForEach-Object { Stop-Proce
 ## 📜 Technical Details
 - **Auth:** Stateless JWT Token with 24h expiry.
 - **Currency:** INR (₹)
-- **Booking Rule:** Minimum ₹50 advance required for offline bookings.
+- **Booking Rule:** No compulsory advance for pay-at-venue bookings.
 - **Audit Logs:** Track all Admin and System actions for accountability.
 
 Developed with ❤️ for the Solapur Sports Community.
