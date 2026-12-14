@@ -106,8 +106,7 @@ public class JwtService {
     private Key getSignInKey() {
         byte[] keyBytes = (secretKey != null ? secretKey : "").getBytes(java.nio.charset.StandardCharsets.UTF_8);
         if (keyBytes.length < 32) {
-            String defaultKey = "solapur-turf-booking-app-secure-jwt-secret-key-256-bits!";
-            keyBytes = defaultKey.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            throw new IllegalStateException("JWT signing secret must contain at least 32 bytes");
         }
         return Keys.hmacShaKeyFor(keyBytes);
     }
