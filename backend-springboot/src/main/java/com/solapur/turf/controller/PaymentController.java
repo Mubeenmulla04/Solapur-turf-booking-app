@@ -45,20 +45,18 @@ public class PaymentController {
     }
 
     @PostMapping("/refund")
-    @PreAuthorize("hasRole('ADMIN') or hasRole('OWNER')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Map<String, Boolean>> initiateRefund(
             @Valid @RequestBody PaymentRefundRequest request) {
-        boolean success = paymentService.processRefund(request);
-        return ResponseEntity.ok(Collections.singletonMap("success", success));
+        throw new com.solapur.turf.exception.ApiException("Direct gateway refunds require manual reconciliation", org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE);
     }
 
     @PostMapping("/refund-booking/{bookingId}")
-    @PreAuthorize("hasRole('ADMIN') or hasRole('OWNER')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Map<String, Boolean>> initiateRefundByBooking(
             @PathVariable UUID bookingId,
             @Valid @RequestBody PaymentRefundRequest request) {
-        boolean success = paymentService.processRefundByBookingId(bookingId, request.getAmount(), request.getReason());
-        return ResponseEntity.ok(Collections.singletonMap("success", success));
+        throw new com.solapur.turf.exception.ApiException("Direct gateway refunds require manual reconciliation", org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE);
     }
 
     @PostMapping("/webhook")
