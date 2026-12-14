@@ -232,7 +232,8 @@ class _OwnerBookingCard extends ConsumerWidget {
         '/bookings/${item.bookingId}/cancel',
         data: {'reason': reasonCtrl.text.trim().isNotEmpty ? reasonCtrl.text.trim() : 'Cancelled by owner'},
       );
-      await ref.refresh(_ownerBookingsProvider.future);
+      ref.invalidate(_ownerBookingsProvider);
+      await ref.read(_ownerBookingsProvider.future);
       ref.invalidate(ownerStatsProvider);
       if (context.mounted) {
         HapticFeedback.heavyImpact();
@@ -296,7 +297,8 @@ class _OwnerBookingCard extends ConsumerWidget {
       await ref.read(apiClientProvider).patch(
         '/bookings/${item.bookingId}/collect-payment',
       );
-      await ref.refresh(_ownerBookingsProvider.future);
+      ref.invalidate(_ownerBookingsProvider);
+      await ref.read(_ownerBookingsProvider.future);
       ref.invalidate(ownerStatsProvider);
       if (context.mounted) {
         HapticFeedback.heavyImpact();
