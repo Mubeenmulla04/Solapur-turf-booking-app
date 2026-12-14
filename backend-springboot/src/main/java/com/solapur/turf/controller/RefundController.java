@@ -59,7 +59,9 @@ public class RefundController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<RefundDto>> processRefund(
             @PathVariable UUID id,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
             @Valid @RequestBody ProcessRefundRequest request) {
+        request.setProcessedBy(userDetails.getUser().getId().toString());
         RefundDto refund = refundService.processRefund(id, request);
         return ResponseEntity.ok(ApiResponse.success(refund, "Refund processed successfully"));
     }
