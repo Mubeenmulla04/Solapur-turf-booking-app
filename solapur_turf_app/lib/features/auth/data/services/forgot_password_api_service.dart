@@ -1,5 +1,4 @@
 import 'package:dio/dio.dart';
-import '../../../../core/network/api_client.dart';
 
 /// API service for forgot password operations
 class ForgotPasswordApiService {
