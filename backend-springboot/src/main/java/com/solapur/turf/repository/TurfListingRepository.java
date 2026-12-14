@@ -18,6 +18,10 @@ import java.util.UUID;
 public interface TurfListingRepository extends JpaRepository<TurfListing, UUID>,
         JpaSpecificationExecutor<TurfListing> {
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT t FROM TurfListing t WHERE t.id = :id")
+    java.util.Optional<TurfListing> findByIdForUpdate(@Param("id") UUID id);
+
     List<TurfListing> findByIsActiveTrueAndIsVerifiedTrue();
 
     List<TurfListing> findByOwnerId(UUID ownerId);
