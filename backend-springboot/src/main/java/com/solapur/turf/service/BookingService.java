@@ -46,7 +46,6 @@ import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
 import java.util.UUID;
 
 @Service
@@ -109,7 +108,7 @@ public class BookingService {
 
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User", "id", userId));
-        TurfListing turf = turfListingRepository.findById(request.getTurfId())
+        TurfListing turf = turfListingRepository.findByIdForUpdate(request.getTurfId())
                 .orElseThrow(() -> new ResourceNotFoundException("Turf", "id", request.getTurfId()));
 
         if (turf.getOwner() != null && !isOwnerSubscriptionValid(turf.getOwner())) {
@@ -158,17 +157,11 @@ public class BookingService {
                 turf.getId(), request.getBookingDate());
 
         // ── Application-level O(log N) interval overlap check ─────────────────
-        TreeMap<LocalTime, Booking> timeline = new TreeMap<>();
-        for (Booking b : dayBookings) timeline.put(b.getStartTime(), b);
-
-        Map.Entry<LocalTime, Booking> before = timeline.floorEntry(request.getStartTime());
-        if (before != null && before.getValue().getEndTime().isAfter(request.getStartTime())) {
-            throw new BookingAlreadyExistsException("Slot overlaps an existing booking (start conflict).");
-        }
-
-        Map.Entry<LocalTime, Booking> during = timeline.floorEntry(request.getEndTime().minusMinutes(1));
-        if (during != null && !during.getKey().isBefore(request.getStartTime())) {
-            throw new BookingAlreadyExistsException("Slot overlaps an existing booking (end conflict).");
+        for (Booking existing : dayBookings) {
+            if (isOverlapping(request.getStartTime(), request.getEndTime(),
+                    existing.getStartTime(), existing.getEndTime())) {
+                throw new BookingAlreadyExistsException("Slot overlaps an existing booking.");
+            }
         }
 
         // ── Price calculation with Dynamic Pricing Rules ─────────────────────
@@ -671,8 +664,13 @@ public class BookingService {
     }
 
     private void validateNewSlotAvailability(Booking booking, BookingRescheduleRequest request) {
-        List<Booking> existing = bookingRepository.findByTurfIdAndBookingDateAndBookingStatusNot(
-                booking.getTurf().getId(), request.getNewDate(), BookingStatus.CANCELLED);
+        turfListingRepository.findByIdForUpdate(booking.getTurf().getId())
+                .orElseThrow(() -> new InvalidRequestException("Turf not found"));
+        if (!request.getNewStartTime().isBefore(request.getNewEndTime())) {
+            throw new InvalidRequestException("Start time must be before end time");
+        }
+        List<Booking> existing = bookingRepository.findByTurfIdAndDateForUpdate(
+                booking.getTurf().getId(), request.getNewDate());
         for (Booking e : existing) {
             if (!e.getId().equals(booking.getId())
                     && isOverlapping(request.getNewStartTime(), request.getNewEndTime(),
