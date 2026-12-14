@@ -155,43 +155,53 @@ public class PaymentService {
 
     public PaymentOrderResponse createOrder(PaymentOrderRequest request, UUID userId) {
         try {
-            // Amount in paise
-            int amount = request.getAmount().multiply(new BigDecimal(100)).intValue();
-
-            JSONObject orderRequest = new JSONObject();
-            orderRequest.put("amount", amount);
-            orderRequest.put("currency", request.getCurrency() != null ? request.getCurrency() : "INR");
-            orderRequest.put("receipt", "txn_" + System.currentTimeMillis());
-
-            Order order = razorpayClient.orders.create(orderRequest);
-
-            // Fetch User
             User user = userRepository.findById(userId)
                     .orElseThrow(() -> new ApiException("User not found", HttpStatus.NOT_FOUND));
-
-            // Optional Booking
+            if (!"INR".equals(request.getCurrency())) {
+                throw new ApiException("Only INR is supported", HttpStatus.BAD_REQUEST);
+            }
+            TransactionType txType = TransactionType.valueOf(request.getTransactionType());
             Booking booking = null;
-            if (request.getBookingId() != null) {
+            BigDecimal payable = request.getAmount();
+            if (txType == TransactionType.BOOKING_PAYMENT) {
+                if (request.getBookingId() == null) {
+                    throw new ApiException("Booking is required", HttpStatus.BAD_REQUEST);
+                }
                 booking = bookingRepository.findById(request.getBookingId())
                         .orElseThrow(() -> new ApiException("Booking not found", HttpStatus.NOT_FOUND));
-            }
-
-            // Define Transaction Type securely
-            TransactionType txType = TransactionType.WALLET_TOPUP;
-            if (request.getTransactionType() != null) {
-                try {
-                    txType = TransactionType.valueOf(request.getTransactionType());
-                } catch (IllegalArgumentException e) {
-                    txType = TransactionType.WALLET_TOPUP;
+                if (!booking.getUser().getId().equals(userId)) {
+                    throw new ApiException("Booking does not belong to you", HttpStatus.FORBIDDEN);
                 }
+                if (booking.getBookingStatus() == BookingStatus.CANCELLED
+                        || booking.getBookingStatus() == BookingStatus.COMPLETED
+                        || booking.getPaymentStatus() == PaymentStatus.PAID
+                        || booking.getPaymentStatus() == PaymentStatus.REFUNDED) {
+                    throw new ApiException("Booking is not payable", HttpStatus.CONFLICT);
+                }
+                payable = booking.getAdvanceAmount();
+                if (payable == null || request.getAmount() == null
+                        || payable.compareTo(request.getAmount()) != 0) {
+                    throw new ApiException("Payment amount does not match booking", HttpStatus.BAD_REQUEST);
+                }
+            } else if (request.getBookingId() != null) {
+                throw new ApiException("Unexpected booking reference", HttpStatus.BAD_REQUEST);
             }
+            if (payable == null || payable.compareTo(BigDecimal.ONE) < 0) {
+                throw new ApiException("Invalid payment amount", HttpStatus.BAD_REQUEST);
+            }
+            int amount = payable.movePointRight(2).intValueExact();
+            JSONObject orderRequest = new JSONObject();
+            orderRequest.put("amount", amount);
+            orderRequest.put("currency", "INR");
+            orderRequest.put("receipt", "txn_" + System.currentTimeMillis());
+            Order order = razorpayClient.orders.create(orderRequest);
 
             // Save Transaction to DB
             Transaction transaction = Transaction.builder()
                     .user(user)
                     .booking(booking)
                     .transactionType(txType)
-                    .amount(request.getAmount())
+                    .amount(payable)
                     .gatewayOrderId(order.get("id"))
                     .status(TransactionStatus.PENDING)
                     .build();
@@ -207,6 +217,7 @@ public class PaymentService {
 
         } catch (Exception e) {
             log.error("Error creating Razorpay order: {}", e.getMessage());
+            if (e instanceof ApiException apiException) throw apiException;
             throw new ApiException("Could not create payment order", HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
