@@ -44,6 +44,7 @@ public class PaymentService {
     @Value("${razorpay.webhook.secret:}")
     private String webhookSecret;
 
+    @org.springframework.transaction.annotation.Transactional
     public void handleWebhook(String payload, String signature) {
         try {
             // Verify signature
@@ -60,6 +61,7 @@ public class PaymentService {
 
             JSONObject event = new JSONObject(payload);
             String eventName = event.getString("event");
+            if (!"payment.captured".equals(eventName) && !"payment.failed".equals(eventName)) return;
             JSONObject paymentEntity = event.getJSONObject("payload")
                     .getJSONObject("payment")
                     .getJSONObject("entity");
@@ -71,7 +73,7 @@ public class PaymentService {
 
             if (orderId == null || orderId.isEmpty()) return;
 
-            Transaction transaction = transactionRepository.findByGatewayOrderId(orderId).orElse(null);
+            Transaction transaction = transactionRepository.findByGatewayOrderIdForUpdate(orderId).orElse(null);
             if (transaction == null) {
                 log.warn("Transaction not found for orderId: {}", orderId);
                 return;
@@ -79,6 +81,7 @@ public class PaymentService {
 
             if ("payment.captured".equals(eventName)) {
                 if (transaction.getStatus() != TransactionStatus.SUCCESS) {
+                    validateCapturedPayment(transaction, paymentEntity, paymentId);
                     processSuccessfulPayment(transaction, paymentId, signature);
                 }
             } else if ("payment.failed".equals(eventName)) {
@@ -93,7 +96,26 @@ public class PaymentService {
         }
     }
 
+    private void validateCapturedPayment(Transaction transaction, JSONObject payment, String paymentId) {
+        if (paymentId == null || paymentId.isBlank()
+                || !"captured".equals(payment.optString("status"))
+                || !"INR".equals(payment.optString("currency"))
+                || !transaction.getGatewayOrderId().equals(payment.optString("order_id"))
+                || transaction.getAmount().movePointRight(2).longValueExact() != payment.optLong("amount", -1)) {
+            throw new ApiException("Captured payment does not match order", HttpStatus.CONFLICT);
+        }
+    }
+
     private void processSuccessfulPayment(Transaction transaction, String paymentId, String signature) {
+        if (transaction.getTransactionType() == TransactionType.BOOKING_PAYMENT) {
+            Booking booking = bookingRepository.findByIdForUpdate(transaction.getBooking().getId())
+                    .orElseThrow(() -> new ApiException("Booking not found", HttpStatus.NOT_FOUND));
+            if (booking.getBookingStatus() != BookingStatus.PENDING
+                    || booking.getPaymentStatus() == PaymentStatus.PAID) {
+                log.error("Captured payment requires manual reconciliation: order {}", transaction.getGatewayOrderId());
+                throw new ApiException("Booking requires payment reconciliation", HttpStatus.CONFLICT);
+            }
+        }
         transaction.setGatewayPaymentId(paymentId);
         transaction.setGatewaySignature(signature);
         transaction.setStatus(TransactionStatus.SUCCESS);
@@ -222,6 +244,7 @@ public class PaymentService {
         }
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public boolean verifySignature(PaymentVerificationRequest request, UUID userId) {
         try {
             JSONObject options = new JSONObject();
@@ -232,7 +255,7 @@ public class PaymentService {
             boolean isValid = Utils.verifyPaymentSignature(options, keySecret);
 
             if (isValid) {
-                Transaction transaction = transactionRepository.findByGatewayOrderId(request.getRazorpayOrderId())
+                Transaction transaction = transactionRepository.findByGatewayOrderIdForUpdate(request.getRazorpayOrderId())
                         .orElseThrow(() -> new ApiException("Transaction not found", HttpStatus.NOT_FOUND));
 
                 if (!transaction.getUser().getId().equals(userId)) {
@@ -244,49 +267,22 @@ public class PaymentService {
                     return true; // Already processed
                 }
 
-                transaction.setGatewayPaymentId(request.getRazorpayPaymentId());
-                transaction.setGatewaySignature(request.getRazorpaySignature());
-                transaction.setStatus(TransactionStatus.SUCCESS);
-                transactionRepository.save(transaction);
-
-                // Handle logic based on transaction type
-                if (transaction.getTransactionType() == TransactionType.WALLET_TOPUP) {
-                    TopUpRequest topUpRequest = new TopUpRequest();
-                    topUpRequest.setAmount(transaction.getAmount());
-                    topUpRequest.setTransactionReference(transaction.getGatewayPaymentId());
-                    walletService.addFunds(transaction.getUser().getId(), topUpRequest);
-                } else if (transaction.getTransactionType() == TransactionType.BOOKING_PAYMENT && transaction.getBooking() != null) {
-                    Booking booking = transaction.getBooking();
-                    booking.setPaymentStatus(PaymentStatus.PAID);
-                    booking.setBookingStatus(BookingStatus.CONFIRMED);
-                    bookingRepository.save(booking);
-
-                    try {
-                        emailService.sendBookingConfirmation(
-                            booking.getUser().getEmail(),
-                            booking.getUser().getFullName(),
-                            booking.getTurf().getName(),
-                            booking.getBookingDate().toString(),
-                            booking.getStartTime().toString(),
-                            booking.getEndTime().toString(),
-                            booking.getId().toString(),
-                            booking.getFinalAmount() != null ? booking.getFinalAmount().doubleValue() : 0
-                        );
-                    } catch (Exception e) {
-                        log.error("Failed to send signature verification success email: {}", e.getMessage());
-                    }
-                }
+                com.razorpay.Payment payment = razorpayClient.payments.fetch(request.getRazorpayPaymentId());
+                validateCapturedPayment(transaction, payment.toJson(), request.getRazorpayPaymentId());
+                processSuccessfulPayment(transaction, request.getRazorpayPaymentId(), request.getRazorpaySignature());
             }
             return isValid;
         } catch (Exception e) {
             log.error("Signature verification failed: {}", e.getMessage());
-            return false;
+            if (e instanceof ApiException apiException) throw apiException;
+            throw new ApiException("Payment verification failed", HttpStatus.BAD_REQUEST);
         }
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public void handlePaymentFailure(PaymentFailureRequest request, UUID userId) {
         try {
-            Transaction transaction = transactionRepository.findByGatewayOrderId(request.getRazorpayOrderId())
+            Transaction transaction = transactionRepository.findByGatewayOrderIdForUpdate(request.getRazorpayOrderId())
                     .orElseThrow(() -> new ApiException("Transaction not found", HttpStatus.NOT_FOUND));
 
             if (!transaction.getUser().getId().equals(userId)) {
@@ -311,6 +307,8 @@ public class PaymentService {
             }
         } catch (Exception e) {
             log.error("Error handling payment failure: {}", e.getMessage());
+            if (e instanceof ApiException apiException) throw apiException;
+            throw new ApiException("Payment failure processing failed", HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 
