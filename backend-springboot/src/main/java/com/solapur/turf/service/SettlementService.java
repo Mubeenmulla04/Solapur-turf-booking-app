@@ -106,11 +106,13 @@ public class SettlementService {
 
         // Get all completed bookings for the period
         List<Booking> bookings = bookingRepository.findByTurfOwnerIdAndBookingDateBetweenAndBookingStatus(
-                owner.getId(), startDate, endDate, BookingStatus.COMPLETED);
+                owner.getId(), startDate, endDate, BookingStatus.COMPLETED).stream()
+                .filter(b -> b.getPaymentStatus() == PaymentStatus.PAID || b.getPaymentStatus() == PaymentStatus.COMPLETED)
+                .collect(Collectors.toList());
 
         // Calculate totals
         BigDecimal totalRevenue = bookings.stream()
-                .filter(b -> b.getPaymentStatus() == PaymentStatus.PAID || b.getPaymentStatus() == PaymentStatus.COMPLETED || b.getPaymentStatus() == PaymentStatus.REFUNDED)
+                .filter(b -> b.getPaymentStatus() == PaymentStatus.PAID || b.getPaymentStatus() == PaymentStatus.COMPLETED)
                 .map(Booking::getFinalAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
@@ -130,11 +132,12 @@ public class SettlementService {
                     .totalBookings(bookings.size())
                     .totalRevenue(totalRevenue)
                     .platformCommission(platformCommission)
+                    .commissionAmount(platformCommission)
                     .transactionFee(transactionFee)
                     .settlementAmount(settlementAmount)
                     .status(SettlementStatus.PENDING)
                     .generatedAt(LocalDateTime.now())
-                    .processedAt(LocalDateTime.now()) // Set current time for now
+                    
                     .build();
 
             settlementRepository.save(settlement);
@@ -143,25 +146,7 @@ public class SettlementService {
 
     @Transactional
     public void processPendingSettlements() {
-        List<Settlement> pendingSettlements = settlementRepository.findByStatus(SettlementStatus.PENDING);
-
-        for (Settlement settlement : pendingSettlements) {
-            try {
-                // Simulate bank transfer process
-                String transactionId = "BANK-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-                
-                settlement.setStatus(SettlementStatus.COMPLETED);
-                settlement.setBankReference(transactionId);
-                settlement.setProcessedAt(LocalDateTime.now());
-                
-                settlementRepository.save(settlement);
-            } catch (Exception e) {
-                // Mark as failed if processing fails
-                settlement.setStatus(SettlementStatus.FAILED);
-                settlement.setErrorMessage(e.getMessage());
-                settlementRepository.save(settlement);
-            }
-        }
+        throw new ApiException("Automatic bank transfers are not integrated; reconcile actual transfers manually", HttpStatus.SERVICE_UNAVAILABLE);
     }
 
     public Map<String, Object> getSettlementStats() {
