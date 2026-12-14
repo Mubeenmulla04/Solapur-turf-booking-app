@@ -25,7 +25,7 @@ public class WalletController {
     @org.springframework.web.bind.annotation.PostMapping("/topup")
     public ResponseEntity<UserWalletDto> topUp(@AuthenticationPrincipal CustomUserDetails userDetails,
                                                @jakarta.validation.Valid @org.springframework.web.bind.annotation.RequestBody com.solapur.turf.dto.TopUpRequest request) {
-        return ResponseEntity.ok(walletService.addFunds(userDetails.getUser().getId(), request));
+        throw new com.solapur.turf.exception.ApiException("Wallet credits require verified gateway payment", org.springframework.http.HttpStatus.FORBIDDEN);
     }
 
     @GetMapping("/transactions")
