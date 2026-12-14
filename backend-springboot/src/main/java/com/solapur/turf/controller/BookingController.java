@@ -163,7 +163,9 @@ public class BookingController {
     /** GET /api/bookings/{id}/cancellation-policy */
     @GetMapping("/{id}/cancellation-policy")
     public ResponseEntity<ApiResponse<Map<String, Object>>> getCancellationPolicy(
-            @PathVariable UUID id) {
+            @PathVariable UUID id,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        bookingService.getBookingById(id, userDetails.getUser().getId());
         Map<String, Object> policy = bookingService.getCancellationPolicy(id);
         return ResponseEntity.ok(ApiResponse.success(policy, "Cancellation policy retrieved"));
     }
