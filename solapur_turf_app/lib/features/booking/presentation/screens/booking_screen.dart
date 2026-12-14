@@ -61,7 +61,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
     _pendingOrderId = result.razorpayOrderId;
     _razorpay.open({
       'key': AppConstants.razorpayKeyId,
-      'amount': (result.onlineAmount * 100).toInt(), 
+      'amount': (result.onlineAmount * 100).round(), 
       'name': AppConstants.razorpayAppName,
       'description': 'Turf Booking',
       'order_id': result.razorpayOrderId,
@@ -72,7 +72,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
   }
 
   void _onPaymentSuccess(PaymentSuccessResponse response) {
-    if (_pendingBookingId == null) return;
+    if (!mounted || _pendingBookingId == null) return;
     ref.read(bookingNotifierProvider.notifier).verifyPayment(
           bookingId: _pendingBookingId!,
           paymentId: response.paymentId ?? '',
@@ -82,6 +82,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
   }
 
   void _onPaymentError(PaymentFailureResponse response) {
+    if (!mounted) return;
     if (_pendingOrderId != null) {
       ref.read(bookingNotifierProvider.notifier).reportPaymentFailure(
         orderId: _pendingOrderId!,
@@ -765,7 +766,6 @@ class _PaymentMethodSelector extends StatelessWidget {
   Widget build(BuildContext context) {
     final methods = [
       PaymentMethod.fullOnline,
-      PaymentMethod.cashOnBooking,
     ];
 
     return Column(
