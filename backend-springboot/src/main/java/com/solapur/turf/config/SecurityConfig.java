@@ -61,8 +61,9 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET,   "/api/auth/me").authenticated()
                 .requestMatchers(HttpMethod.POST,  "/api/auth/change-password").authenticated()
                 // ── Public browse/discovery endpoints ────────────────────
+                .requestMatchers("/api/turfs/owner/**").hasRole("OWNER")
                 .requestMatchers(HttpMethod.GET, "/api/turfs/**").permitAll()
-                .requestMatchers("/api/tournaments/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/tournaments/**").permitAll()
                 .requestMatchers("/api/health").permitAll()
                 .requestMatchers("/api/public/**").permitAll()
                 .requestMatchers("/api/test/**").permitAll()
@@ -82,7 +83,6 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST,   "/api/turfs").hasRole("OWNER")
                 .requestMatchers(HttpMethod.PUT,    "/api/turfs/**").hasRole("OWNER")
                 .requestMatchers(HttpMethod.DELETE, "/api/turfs/**").hasRole("OWNER")
-                .requestMatchers("/api/turfs/owner/**").hasRole("OWNER")
                 .requestMatchers("/api/availability-slots/**").hasRole("OWNER")
                 .requestMatchers("/api/settlements/**").hasRole("OWNER")
                 // ── Authenticated user endpoints ──────────────────────────
