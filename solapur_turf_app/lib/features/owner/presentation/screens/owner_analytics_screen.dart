@@ -331,7 +331,6 @@ class _HeatmapChart extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: heatmap.map((day) {
                 final bookings = _parseNum(day['bookings']);
-                final revenue = _parseNum(day['revenue']);
                 final ratio =
                     maxBookings > 0 ? bookings / maxBookings : 0.0;
                 final isHighest = bookings == maxBookings && bookings > 0;
