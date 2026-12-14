@@ -47,7 +47,10 @@ public class PaymentService {
     public void handleWebhook(String payload, String signature) {
         try {
             // Verify signature
-            if (webhookSecret != null && !webhookSecret.isEmpty()) {
+            if (webhookSecret == null || webhookSecret.isBlank()) {
+                throw new ApiException("Webhook secret not configured", HttpStatus.SERVICE_UNAVAILABLE);
+            }
+            {
                 boolean isValid = Utils.verifyWebhookSignature(payload, signature, webhookSecret);
                 if (!isValid) {
                     log.error("Invalid webhook signature received from Razorpay");
@@ -85,6 +88,8 @@ public class PaymentService {
             }
         } catch (Exception e) {
             log.error("Error processing Razorpay webhook: {}", e.getMessage());
+            if (e instanceof ApiException apiException) throw apiException;
+            throw new ApiException("Webhook processing failed", HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 
@@ -278,6 +283,7 @@ public class PaymentService {
                 throw new ApiException("Transaction does not belong to you", HttpStatus.FORBIDDEN);
             }
 
+            if (transaction.getStatus() != TransactionStatus.PENDING) return;
             transaction.setStatus(TransactionStatus.FAILED);
             transaction.setGatewayPaymentId(request.getRazorpayPaymentId());
             transaction.setError(request.getErrorCode() + ": " + request.getErrorDescription());
