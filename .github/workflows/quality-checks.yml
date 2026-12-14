@@ -5,6 +5,9 @@ on:
   push:
     branches: [security/production-hardening]
   workflow_dispatch:
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -42,4 +45,6 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
+        if: ${{ !cancelled() }}
       - run: flutter build apk --debug
+        if: ${{ !cancelled() }}
