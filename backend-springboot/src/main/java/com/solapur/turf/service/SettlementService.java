@@ -53,12 +53,13 @@ public class SettlementService {
                 .collect(Collectors.toList());
     }
 
+    @Transactional
     public void markAsProcessed(UUID id, Map<String, String> data) {
-        Settlement settlement = settlementRepository.findById(id)
+        Settlement settlement = settlementRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new ApiException("Settlement not found", HttpStatus.NOT_FOUND));
 
-        if (settlement.getStatus() == SettlementStatus.COMPLETED) {
-            throw new ApiException("Settlement is already processed", HttpStatus.BAD_REQUEST);
+        if (settlement.getStatus() != SettlementStatus.PENDING) {
+            throw new ApiException("Only pending settlements can be completed", HttpStatus.BAD_REQUEST);
         }
 
         String bankTransactionId = data.get("bankTransactionId");
@@ -67,7 +68,7 @@ public class SettlementService {
         }
 
         settlement.setStatus(SettlementStatus.COMPLETED);
-        settlement.setBankReference(bankTransactionId);
+        settlement.setBankReference(bankTransactionId.trim());
         settlement.setProcessedAt(LocalDateTime.now());
 
         settlementRepository.save(settlement);
