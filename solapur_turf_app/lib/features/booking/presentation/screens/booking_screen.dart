@@ -453,9 +453,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            _paymentMethod == PaymentMethod.partialOnlineCash 
-                                ? 'Pay Now (${AppFormatters.formatCurrency(AppConstants.cashBookingAdvanceAmount)})' 
-                                : (_paymentMethod == PaymentMethod.cashOnBooking ? 'Pay at Venue' : 'Total Amount'),
+                            _paymentMethod == PaymentMethod.cashOnBooking ? 'Pay at Venue' : 'Total Amount',
                             style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
@@ -464,9 +462,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                           ),
                           Text(
                             AppFormatters.formatCurrency(
-                              _paymentMethod == PaymentMethod.partialOnlineCash
-                                  ? AppConstants.cashBookingAdvanceAmount
-                                  : (_paymentMethod == PaymentMethod.cashOnBooking ? 0.0 : _totalAmount),
+                              _totalAmount,
                             ),
                             style: const TextStyle(
                               fontSize: 24,
@@ -770,16 +766,13 @@ class _PaymentMethodSelector extends StatelessWidget {
   Widget build(BuildContext context) {
     final methods = [
       PaymentMethod.fullOnline,
-      PaymentMethod.partialOnlineCash,
       PaymentMethod.cashOnBooking,
     ];
 
     return Column(
       children: methods.map((pm) {
         final isSelected = selected == pm;
-        final advanceAmount = pm == PaymentMethod.partialOnlineCash
-            ? AppConstants.cashBookingAdvanceAmount
-            : (pm == PaymentMethod.cashOnBooking ? 0.0 : totalAmount);
+        final advanceAmount = totalAmount;
 
         return GestureDetector(
           onTap: () => onChanged(pm),
@@ -826,7 +819,7 @@ class _PaymentMethodSelector extends StatelessWidget {
                       const Gap(4),
                       Text(
                         totalAmount > 0 
-                            ? 'Pay ${AppFormatters.formatCurrency(advanceAmount)} now to reserve'
+                            ? (pm == PaymentMethod.cashOnBooking ? 'Pay ${AppFormatters.formatCurrency(totalAmount)} at the venue' : 'Pay ${AppFormatters.formatCurrency(advanceAmount)} now to reserve')
                             : 'Select slots to see pricing',
                         style: const TextStyle(
                           fontSize: 13,
@@ -863,9 +856,7 @@ class _CheckoutReceipt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final onlineAmount =
-        paymentMethod == PaymentMethod.partialOnlineCash
-            ? 50.0
-            : (paymentMethod == PaymentMethod.cashOnBooking ? 0.0 : totalAmount);
+        paymentMethod == PaymentMethod.cashOnBooking ? 0.0 : totalAmount;
     final cashAmount = totalAmount - onlineAmount;
 
     return Container(
