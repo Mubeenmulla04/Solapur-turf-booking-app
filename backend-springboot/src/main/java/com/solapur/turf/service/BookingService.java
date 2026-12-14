@@ -187,9 +187,9 @@ public class BookingService {
         // ── Payment status assignment ──────────────────────────────────────────
         BigDecimal advanceRequired = BigDecimal.ZERO;
         if (request.getPaymentMethod() == com.solapur.turf.enums.PaymentMethod.PARTIAL_ONLINE_CASH) {
-            advanceRequired = (settings != null && settings.getPartialAdvanceAmount() != null)
-                    ? settings.getPartialAdvanceAmount() : BigDecimal.valueOf(50);
-        } else if (request.getPaymentMethod().requiresPrepayment()) {
+            throw new InvalidRequestException("Partial advance bookings are no longer supported. Choose full online, cash or wallet.");
+        }
+        if (request.getPaymentMethod().requiresPrepayment()) {
             advanceRequired = finalAmount;
         }
 
@@ -202,10 +202,7 @@ public class BookingService {
                 booking.setPaymentStatus(PaymentStatus.PAID);
                 booking.setBookingStatus(BookingStatus.CONFIRMED);
             }
-            case PARTIAL_ONLINE_CASH -> {
-                booking.setPaymentStatus(PaymentStatus.PARTIAL);
-                booking.setBookingStatus(BookingStatus.CONFIRMED);
-            }
+            case PARTIAL_ONLINE_CASH -> throw new InvalidRequestException("Partial advance bookings are no longer supported");
             case CASH, CASH_ON_BOOKING -> {
                 // Pay at venue — confirm immediately
                 booking.setPaymentStatus(PaymentStatus.PENDING);
@@ -240,8 +237,7 @@ public class BookingService {
 
         // ── Razorpay order generation ──────────────────────────────────────────
         boolean needsPaymentOrder = (request.getPaymentMethod() == com.solapur.turf.enums.PaymentMethod.ONLINE 
-                || request.getPaymentMethod() == com.solapur.turf.enums.PaymentMethod.FULL_ONLINE
-                || request.getPaymentMethod() == com.solapur.turf.enums.PaymentMethod.PARTIAL_ONLINE_CASH);
+                || request.getPaymentMethod() == com.solapur.turf.enums.PaymentMethod.FULL_ONLINE);
 
         if (needsPaymentOrder && advanceRequired.compareTo(BigDecimal.ZERO) > 0) {
             try {
