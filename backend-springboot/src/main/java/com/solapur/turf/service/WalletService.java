@@ -33,9 +33,16 @@ public class WalletService {
 
     @org.springframework.transaction.annotation.Transactional
     public UserWalletDto addFunds(UUID userId, com.solapur.turf.dto.TopUpRequest request) {
-        UserWallet wallet = userWalletRepository.findByUserId(userId)
+        UserWallet wallet = userWalletRepository.findByUserIdForUpdate(userId)
                 .orElseThrow(() -> new ApiException("Wallet not found", HttpStatus.NOT_FOUND));
 
+        if (request.getAmount() == null || request.getAmount().signum() <= 0
+                || request.getTransactionReference() == null || request.getTransactionReference().isBlank()) {
+            throw new ApiException("Invalid wallet credit", HttpStatus.BAD_REQUEST);
+        }
+        if (walletTransactionRepository.existsByWalletIdAndTransactionReference(wallet.getId(), request.getTransactionReference())) {
+            return getWalletByUserId(userId);
+        }
         wallet.setBalance(wallet.getBalance().add(request.getAmount()));
         wallet.setTotalAdded(wallet.getTotalAdded().add(request.getAmount()));
         userWalletRepository.save(wallet);
@@ -54,9 +61,12 @@ public class WalletService {
 
     @org.springframework.transaction.annotation.Transactional
     public UserWalletDto debitFunds(UUID userId, java.math.BigDecimal amount, String description) {
-        UserWallet wallet = userWalletRepository.findByUserId(userId)
+        UserWallet wallet = userWalletRepository.findByUserIdForUpdate(userId)
                 .orElseThrow(() -> new ApiException("Wallet not found", HttpStatus.NOT_FOUND));
 
+        if (amount == null || amount.signum() <= 0) {
+            throw new ApiException("Invalid wallet debit", HttpStatus.BAD_REQUEST);
+        }
         if (wallet.getBalance().compareTo(amount) < 0) {
             throw new ApiException("Insufficient wallet balance", HttpStatus.BAD_REQUEST);
         }
