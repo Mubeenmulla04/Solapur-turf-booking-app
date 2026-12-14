@@ -8,7 +8,6 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../core/network/api_client.dart';
 import '../../domain/entities/booking.dart';
 import '../providers/booking_provider.dart';
 import '../../../profile/presentation/providers/profile_provider.dart';
