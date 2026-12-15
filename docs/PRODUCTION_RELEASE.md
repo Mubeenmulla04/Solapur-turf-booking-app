@@ -13,7 +13,7 @@ Do not merge `security/production-hardening` to `main` or deploy to production u
 ## Dev / Verification Gates Completed on `security/production-hardening`
 
 - [x] `.\mvnw.cmd -B clean verify` passes (`13/13` tests including real PostgreSQL concurrency, financial ledger, and auth/security tests).
-- [x] `flutter analyze --no-pub --fatal-infos` passes with `0` issues and `flutter test --no-pub` passes `15/15` tests.
+- [x] `flutter analyze --no-pub --fatal-infos` passes with `0` issues and `flutter test --no-pub` passes `17/17` tests.
 - [x] 100 concurrent slot contention test passes (`1` booked, `99` rejected) with GiST `excl_bookings_no_overlap` constraint.
 - [x] Full online checkout enforced on all new bookings while preserving legacy historical records (`turf_booking_db`: `27` bookings intact).
 - [x] Local backup + restore parity check passes (`.\scripts\backup-restore-test.ps1`).

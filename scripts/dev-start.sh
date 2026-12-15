@@ -64,6 +64,7 @@ export SPRING_PROFILES_ACTIVE=dev
 export DB_URL="jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}"
 export FLYWAY_ENABLED=true
 export DDL_AUTO=validate
+export SEED_DEMO_DATA=true
 export APP_SEED_DEMO_DATA=true
 export TEST_ENDPOINTS_ENABLED=false
 export CLOUDFLARE_TUNNEL_ACTIVE="$([ "$NO_TUNNEL" = "true" ] && echo false || echo true)"

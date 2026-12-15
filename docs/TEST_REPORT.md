@@ -22,11 +22,12 @@ All tests reported below were executed locally after the final code modification
 
 ## 2. Flutter Static Analysis, Tests & Android APK Build
 
-- **Flutter Analyzer:** `flutter analyze --no-pub --fatal-infos` -> **`No issues found!`** (`33.2s`, down from 253 pre-fix issues).
-- **Flutter Tests:** `flutter test --no-pub` -> **`15/15 All tests passed!`**:
+- **Flutter Analyzer:** `flutter analyze --no-pub --fatal-infos` -> **`No issues found!`** (`8.7s`, down from 253 pre-fix issues).
+- **Flutter Tests:** `flutter test --no-pub` -> **`17/17 All tests passed!`**:
   - `test/widget_test.dart` (9 unit tests: slot time conversion, adjacency/gap detection, duration, status labels).
-  - `test/hardening_test.dart` (6 tests: Cloudflare URL normalization to `/api`, `EXPIRED` & legacy payment method enum parsing, `CacheInterceptor` bypassing `/slots` and `/bookings`, `UnauthorizedInterceptor` terminal 401 token clearing + callback, `UserRefundsScreen` widget test, `OwnerSlotsScreen` widget test).
-- **Android Demo APK:** Built cleanly via `.\scripts\build-demo-apk.ps1` -> `solapur_turf_app/build/app/outputs/flutter-apk/app-debug.apk` (`177.7 MB`, SHA-256 `52ABDFF1D5E37306286BAB0C947BE52529E33BF741E6D371BD6BA622E93429A8`, configured for `https://row-memory-assumed-tasks.trycloudflare.com/api`).
+  - `test/hardening_test.dart` (7 tests: Cloudflare URL normalization to `/api`, `EXPIRED` & legacy payment method enum parsing, `CacheInterceptor` bypassing `/slots` and `/bookings`, `UnauthorizedInterceptor` terminal 401 token clearing + callback, `ErrorInterceptor` mapping `connectionError`/`connectionTimeout` to `NetworkException`, `UserRefundsScreen` widget test, `OwnerSlotsScreen` widget test).
+  - `test/multi_role_workflow_test.dart` (1 multi-screen workflow test covering Login, Customer Refunds, Owner Slot Blocking, and Admin Refunds/Payment Exceptions tab — also wrapped by `integration_test/app_flow_test.dart` for on-device `integration_test` runs).
+- **Android Demo APK:** Built cleanly via `.\scripts\build-demo-apk.ps1` -> `solapur_turf_app/build/app/outputs/flutter-apk/app-debug.apk` (`177.7 MB`, SHA-256 `2DAF9CF7672E08E48036274BC5F17D387F620E40748F0183129ACD9ADE57E3DD`, without `.env` bundled into assets).
 
 ---
 
@@ -64,7 +65,7 @@ Executed end-to-end against running `dev` Spring Boot backend (`turf_dev_db`) be
 | Concurrent bookings (100 threads), overlaps, expired release | **Passed** | Real PostgreSQL 17 `excl_bookings_no_overlap` (`BookingConcurrencyAndPaymentPgTest`) |
 | Payments: success, fail/retry, dup webhooks, delayed payment | **Passed** | Real PostgreSQL + HMAC verification + mocked Razorpay SDK response in `BookingConcurrencyAndPaymentPgTest` |
 | Cancellation, refunds, duplicate refund prevention, wallet & settlements | **Passed** | Real PostgreSQL (`RefundWalletSettlementPgTest`) + unit tests (`WalletServiceTest`) |
-| Network disconnect, offline/timeout states, Flutter widget flows | **Passed (Unit/Widget)** | Flutter `hardening_test.dart` (`OfflineInterceptor`/cache/401) + UI widget render tests (`UserRefundsScreen`, `OwnerSlotsScreen`) |
-| Flutter `integration_test` / Physical Android Device E2E | **Not Run Locally** | No connected Android emulator/physical handset in this headless session; manual remote testing steps documented in [DEMO_TESTING.md](DEMO_TESTING.md). |
+| Network disconnect, offline/timeout states, Flutter widget flows | **Passed (Unit/Widget)** | `hardening_test.dart` (`ErrorInterceptor` -> `NetworkException` on `connectionError`/`connectionTimeout`, cache bypass, 401) + `multi_role_workflow_test.dart` |
+| Flutter `integration_test` / Physical Android Device E2E | **Device Run Pending** | `integration_test/app_flow_test.dart` compiles cleanly (`flutter analyze --fatal-infos`) and shares the verified multi-role suite (`flutter test`); physical device execution requires a connected Android device/emulator ([DEMO_TESTING.md](DEMO_TESTING.md)). |
 | OWASP ZAP Dynamic Scan & Local Trivy CLI | **Not Installed Locally** | `zap.bat` and `trivy` are not installed on this Windows host (`NOT_FOUND`). Trivy `secret,misconfig,vuln` CI scanning is configured in [quality-checks.yml](../.github/workflows/quality-checks.yml). |
 | Live Razorpay Checkout WebView & External Cellular Test | **Pending Manual Device Test** | Verified backend order creation/verification & Cloudflare tunnel HTTPS from workstation; requires physical Android phone on mobile data + `rzp_test_*` SDK sheet. |

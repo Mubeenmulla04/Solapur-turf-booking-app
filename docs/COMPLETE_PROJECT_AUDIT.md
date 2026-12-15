@@ -22,7 +22,7 @@
 |---|---|---|
 | Backend Maven Verify (`.\mvnw.cmd -B clean verify`) | **PASSED (13/13)** | 0 failures, 0 errors, 0 skipped on Java 21 LTS (`turf_test_db` PostgreSQL 17 + H2 test context), 100 concurrent slot contention verified (`1` succeeded, `99` rejected). |
 | Flutter Static Analysis (`flutter analyze --no-pub --fatal-infos`) | **PASSED (0 issues)** | All 253 pre-existing warnings and infos resolved cleanly. |
-| Flutter Automated Tests (`flutter test --no-pub`) | **PASSED (15/15)** | 9 domain tests + 6 hardening/interceptor/widget tests passing. |
+| Flutter Automated Tests (`flutter test --no-pub`) | **PASSED (17/17)** | 9 domain unit tests + 7 hardening/offline-interceptor/widget tests + 1 multi-role workflow test passing. |
 | Android Demo APK Build (`.\scripts\build-demo-apk.ps1`) | **PASSED** | Generated `app-debug.apk` configured via `--dart-define=API_BASE_URL=...` and Razorpay Test Mode key. |
 | Local Stack + Cloudflare Tunnel + Mailpit E2E | **PASSED** | Health (`200`), security headers, RBAC (`403`), disabled test endpoint (`404`), slot booking conflict check (`409`), Mailpit OTP delivery (`total=1`). |
 | Backup & Restore Parity (`.\scripts\backup-restore-test.ps1`) | **PASSED** | `pg_dump` -> `pg_restore` into `turf_backup_verify_db` matched exact row counts (`users=5`, `turf_owners=2`, `turf_listings=2`, `bookings=27`), historical `turf_booking_db` untouched. |

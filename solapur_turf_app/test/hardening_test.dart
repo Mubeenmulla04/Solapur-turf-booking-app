@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:solapur_turf_app/core/constants/app_constants.dart';
+import 'package:solapur_turf_app/core/errors/exceptions.dart';
 import 'package:solapur_turf_app/core/network/api_client.dart';
 import 'package:solapur_turf_app/core/network/interceptors.dart';
 import 'package:solapur_turf_app/core/network/token_storage.dart';
@@ -234,6 +235,57 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Slot Calendar & Blocking'), findsOneWidget);
       expect(find.text('Open (Tap to block)'), findsOneWidget);
+    });
+  });
+
+  group('Network disconnection and timeout resilience', () {
+    test('ErrorInterceptor maps connectionError and connectionTimeout to NetworkException', () async {
+      final dio = Dio(BaseOptions(baseUrl: 'http://localhost:8080/api'));
+      dio.interceptors.add(ErrorInterceptor());
+
+      dio.httpClientAdapter = _StubHttpAdapter((opts) async {
+        throw DioException.connectionError(
+          requestOptions: opts,
+          reason: 'SocketException: Failed host lookup',
+        );
+      });
+
+      await expectLater(
+        () => dio.get('/turfs'),
+        throwsA(
+          isA<DioException>().having(
+            (e) => e.error,
+            'error',
+            isA<NetworkException>().having(
+              (n) => n.message,
+              'message',
+              contains('No internet connection'),
+            ),
+          ),
+        ),
+      );
+
+      dio.httpClientAdapter = _StubHttpAdapter((opts) async {
+        throw DioException.connectionTimeout(
+          requestOptions: opts,
+          timeout: const Duration(seconds: 5),
+        );
+      });
+
+      await expectLater(
+        () => dio.get('/turfs'),
+        throwsA(
+          isA<DioException>().having(
+            (e) => e.error,
+            'error',
+            isA<NetworkException>().having(
+              (n) => n.message,
+              'message',
+              contains('Connection timed out'),
+            ),
+          ),
+        ),
+      );
     });
   });
 }

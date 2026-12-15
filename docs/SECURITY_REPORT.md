@@ -49,11 +49,12 @@
 ## 4. Network Exposure, Secrets & Vulnerability Scanning Status
 
 - **Zero Exposed Internal Services:** `deploy/compose.dev.yaml`, `scripts/dev-start.ps1`, and `mailpit` bind PostgreSQL (`5432`) and Mailpit (`1025`/`8025`) strictly to loopback (`127.0.0.1`/`localhost`). Only HTTP port `8080` is exposed via ephemeral Cloudflare Quick Tunnel during remote demos.
-- **Zero Secrets in Git / APK:**
-  - `.gitignore` excludes `deploy/.env`, `.local-dev/`, `*.dump`, `*.apk`, `serviceAccountKey*.json`, Firebase `google-services.json`, and Keystore files.
+- **Zero Secrets in New Commits / APK:**
+  - `.gitignore` excludes `deploy/.env`, `.local-dev/`, `*.dump`, `*.apk`, `serviceAccountKey*.json`, new/untracked `google-services.json`, and Keystore files. (`pubspec.yaml` also no longer bundles `.env` as a Flutter asset.)
+  - Note: Pre-existing tracked `solapur_turf_app/android/app/google-services.json` contains a Firebase client app config/API key from prior repository history; configure Android package + SHA-1 restriction in Google Cloud Console before release.
   - `build-demo-apk.ps1` / `.sh` and `dev-start.ps1` / `.sh` reject `rzp_live_*` credentials in local dev/demo.
 - **Vulnerability & DAST Scanning Status:**
-  - `.github/workflows/quality-checks.yml` runs Aquasecurity **Trivy** (`secret`, `misconfig` with `exit-code: 1` on `CRITICAL,HIGH`, plus `vuln` audit) in CI.
+  - `.github/workflows/quality-checks.yml` runs Aquasecurity **Trivy** `v0.36.0` (`secret`, `misconfig` with `exit-code: 1` on `CRITICAL,HIGH`, skipping only pre-existing `google-services.json`, plus `vuln` audit).
   - **Local CLI availability check:** Neither `trivy` nor `zap.bat` (OWASP ZAP) is installed on this Windows machine (`NOT_FOUND` verified), so automated Trivy runs execute in GitHub Actions and dynamic OWASP ZAP baseline scan remains to be run against staging before production cutover.
 
 ---

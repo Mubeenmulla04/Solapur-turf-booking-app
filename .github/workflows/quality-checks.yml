@@ -5,11 +5,20 @@ on:
     branches: [main, security/production-hardening]
   pull_request:
     branches: [main, security/production-hardening]
+  workflow_dispatch:
+
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   backend-quality:
     name: Backend Build, Flyway & PostgreSQL Tests
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     services:
       postgres:
@@ -36,6 +45,7 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
           cache: maven
+          cache-dependency-path: backend-springboot/pom.xml
 
       - name: Build, Flyway Validate & Run PostgreSQL Integration Tests
         working-directory: backend-springboot
@@ -43,7 +53,7 @@ jobs:
           TEST_DB_URL: jdbc:postgresql://localhost:5432/turf_test_db
           TEST_DB_USER: postgres
           TEST_DB_PASSWORD: root
-        run: ./mvnw -B clean verify
+        run: chmod +x mvnw && ./mvnw -B clean verify
 
       - name: Upload Backend Test Reports
         if: always()
@@ -56,6 +66,7 @@ jobs:
   flutter-quality:
     name: Flutter Analyze, Test & Debug APK
     runs-on: ubuntu-latest
+    timeout-minutes: 25
 
     steps:
       - name: Checkout repository
@@ -82,7 +93,7 @@ jobs:
         working-directory: solapur_turf_app
         run: flutter analyze --no-pub --fatal-infos
 
-      - name: Run Flutter Tests
+      - name: Run Flutter Unit, Widget & Workflow Tests
         working-directory: solapur_turf_app
         run: flutter test --no-pub
 
@@ -102,22 +113,25 @@ jobs:
   security-scan:
     name: Dependency & Secret Vulnerability Scan
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Run Trivy Secret & Misconfig Scan (Fail on Critical/High Secrets)
-        uses: aquasecurity/trivy-action@0.28.0
+      - name: Run Trivy Secret & Misconfig Scan (Fail on Critical/High)
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: 'fs'
           scan-ref: '.'
           scanners: 'secret,misconfig'
           severity: 'CRITICAL,HIGH'
+          # Pre-existing Firebase client config requires Console API-key restriction; excluded here so backend/script secret enforcement remains strict
+          skip-files: 'solapur_turf_app/android/app/google-services.json'
           exit-code: '1'
 
       - name: Run Trivy Dependency Vulnerability Audit
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: 'fs'
           scan-ref: '.'

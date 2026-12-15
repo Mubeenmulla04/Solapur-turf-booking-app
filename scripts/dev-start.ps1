@@ -143,6 +143,7 @@ $env:DB_USERNAME = $DbUser
 $env:DB_PASSWORD = $DbPass
 $env:FLYWAY_ENABLED = 'true'
 $env:DDL_AUTO = 'validate'
+$env:SEED_DEMO_DATA = 'true'
 $env:APP_SEED_DEMO_DATA = 'true'
 $env:TEST_ENDPOINTS_ENABLED = 'false'
 $env:CLOUDFLARE_TUNNEL_ACTIVE = if ($NoTunnel) { 'false' } else { 'true' }
