@@ -32,7 +32,13 @@ for _ in $(seq 1 30); do
 done
 
 if [[ -z "$TUNNEL_URL" ]]; then
-  echo "[tunnel-start] Failed to obtain trycloudflare.com URL." >&2
+  tail -n 20 "$STATE_DIR/cloudflared.err.log" >&2 || true
+  if grep -qE '429|Tunnelstore request failed' "$STATE_DIR/cloudflared.err.log" 2>/dev/null; then
+    echo "[tunnel-start] Cloudflare Quick Tunnel provisioning returned HTTP 429 (rate-limited). Wait a few minutes and re-run ./scripts/tunnel-start.sh, or run ./scripts/dev-start.sh --no-tunnel." >&2
+  else
+    echo "[tunnel-start] Failed to obtain trycloudflare.com URL." >&2
+  fi
+  rm -f "$STATE_DIR/tunnel.pid"
   exit 1
 fi
 

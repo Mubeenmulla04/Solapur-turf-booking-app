@@ -53,7 +53,13 @@ $proc.Id | Set-Content $tunnelPidFile
 $TunnelUrl = $null
 for ($i = 0; $i -lt 30; $i++) {
     if ($proc.HasExited) {
-        Get-Content $cfErr -Tail 25 -ErrorAction SilentlyContinue
+        $null = $proc.WaitForExit(1000)
+        $errTail = (Get-Content $cfErr -Tail 25 -ErrorAction SilentlyContinue) -join "`n"
+        if ($errTail) { Write-Host $errTail -ForegroundColor Yellow }
+        Remove-Item $tunnelPidFile -Force -ErrorAction SilentlyContinue
+        if ($errTail -match '429|Tunnelstore request failed') {
+            throw "Cloudflare Quick Tunnel provisioning is temporarily rate-limited (HTTP 429). Wait a few minutes and run '.\scripts\tunnel-start.ps1', or use '.\scripts\dev-start.ps1 -NoTunnel' for local testing (run '.\scripts\dev-stop.ps1' to stop running local services)."
+        }
         throw "cloudflared exited unexpectedly with code $($proc.ExitCode)."
     }
     $combined = ''
