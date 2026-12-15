@@ -18,11 +18,12 @@ Do not merge `security/production-hardening` to `main` or deploy to production u
 - [x] Full online checkout enforced on all new bookings while preserving legacy historical records (`turf_booking_db`: `27` bookings intact).
 - [x] Local backup + restore parity check passes (`.\scripts\backup-restore-test.ps1`).
 - [x] Isolated local `k6` load benchmark passes (`80.12 req/s`, `p95 = 55.52 ms`, `0.00%` unexpected errors).
+- [x] All 3 GitHub Actions CI jobs (`Backend Build, Flyway & PostgreSQL Tests`, `Flutter Analyze, Test & Debug APK`, `Dependency & Secret Vulnerability Scan`) pass green on `security/production-hardening` (Run `49522596952`).
 
 ## Pending Physical Device & Release Operations
 
 - [ ] Perform full manual QA across all 3 roles (Customer Razorpay SDK test checkout, Owner slot/settlement workflow, Admin refunds/settlements) on an Android phone over external cellular network using Quick Tunnel demo APK ([DEMO_TESTING.md](DEMO_TESTING.md)).
-- [ ] Approve draft Pull Request and confirm all `.github/workflows/quality-checks.yml` CI jobs pass on GitHub Actions before merging to `main`.
+- [ ] Approve draft Pull Request before merging to `main`.
 - [ ] Configure Android release keystore signing outside Git, production `API_BASE_URL` & Firebase `google-services.json`, Play Console Data Safety / Privacy Policy / Account Deletion links, and internal test App Bundle (`flutter build appbundle`) before release.
 
 Starting infrastructure estimate for staging validation: 2 vCPU, 4 GB RAM, private PostgreSQL, and HTTPS reverse proxy; benchmark against staging traffic before committing capacity. No paid hosting purchase is authorized by this document.
