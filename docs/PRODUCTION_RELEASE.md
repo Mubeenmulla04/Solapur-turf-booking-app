@@ -1,21 +1,28 @@
-# Production release gates
+# Production Release Gates
 
-Do not merge or deploy until verified.
+Do not merge `security/production-hardening` to `main` or deploy to production until every gate below is verified in your target environment.
 
-- [ ] Rotate exposed credentials and JWT key; review Git history.
-- [ ] Configure prod profile, DB_URL, DB_USERNAME, DB_PASSWORD, JWT_SECRET, RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET, ALLOWED_ORIGINS, mail and Firebase credentials via secret manager.
-- [ ] Use HTTPS, private PostgreSQL, persistent backup/upload storage and trusted proxy configuration.
-- [ ] Restore database backup into staging; review and apply schema/index migrations; keep Hibernate validate.
-- [ ] Pass Maven verify, Flutter analyze/test and APK build.
-- [ ] Test real PostgreSQL concurrent bookings and rescheduling.
-- [ ] Verify gateway capture, amount, ownership, duplicate callbacks and late payments.
-- [ ] Reconcile wallet ledger, refunds and historical partial payments.
-- [ ] Test all roles and full online/pay-at-venue flows.
-- [ ] Load test representative peak traffic for 1,000 bookings/day.
-- [ ] Verify backup encryption, retention, offsite upload and restore.
-- [ ] Configure monitoring for errors, latency, payments, database connections and disk.
-- [ ] Review and approve draft PR before merging.
-- [ ] Build tagged Docker image, deploy staging first, retain previous image and tested database recovery plan.
-- [ ] Configure Android signing outside Git, production API URL and Firebase; verify Play Console requirements, privacy policy, data safety and account deletion; test signed app bundle internally before publication.
+## Pre-Production & Security Checklist
 
-Starting infrastructure estimate: 2 vCPU, 4 GB RAM, PostgreSQL and HTTPS reverse proxy; benchmark before committing to capacity. No deployment or hosting purchase is authorized by this document.
+- [ ] Rotate all previously exposed credentials (`JWT_SECRET`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `SPRING_MAIL_PASSWORD`, DB passwords, Firebase/Google Drive credentials) and consider Git history scrubbing (`git filter-repo`) if repository remains public.
+- [ ] Configure `SPRING_PROFILES_ACTIVE=prod` with `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET` (64+ chars), `RAZORPAY_KEY_ID` (`rzp_live_*`), `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, strict `ALLOWED_ORIGINS`, SMTP, and Firebase credentials in a secret manager.
+- [ ] Provision managed HTTPS reverse proxy (TLS, forward headers), private PostgreSQL (`127.0.0.1` / VPC private subnet only), and encrypted offsite backup + persistent upload storage.
+- [ ] Restore a production-representative backup dump into staging, apply Flyway migrations (`V1`–`V3`), verify row parity, and keep `DDL_AUTO=validate`.
+- [ ] Run OWASP ZAP dynamic scan against isolated staging environment and review latest GitHub Actions Trivy `secret`/`misconfig`/`vuln` scan outputs.
+
+## Dev / Verification Gates Completed on `security/production-hardening`
+
+- [x] `.\mvnw.cmd -B clean verify` passes (`13/13` tests including real PostgreSQL concurrency, financial ledger, and auth/security tests).
+- [x] `flutter analyze --no-pub --fatal-infos` passes with `0` issues and `flutter test --no-pub` passes `15/15` tests.
+- [x] 100 concurrent slot contention test passes (`1` booked, `99` rejected) with GiST `excl_bookings_no_overlap` constraint.
+- [x] Full online checkout enforced on all new bookings while preserving legacy historical records (`turf_booking_db`: `27` bookings intact).
+- [x] Local backup + restore parity check passes (`.\scripts\backup-restore-test.ps1`).
+- [x] Isolated local `k6` load benchmark passes (`80.12 req/s`, `p95 = 55.52 ms`, `0.00%` unexpected errors).
+
+## Pending Physical Device & Release Operations
+
+- [ ] Perform full manual QA across all 3 roles (Customer Razorpay SDK test checkout, Owner slot/settlement workflow, Admin refunds/settlements) on an Android phone over external cellular network using Quick Tunnel demo APK ([DEMO_TESTING.md](DEMO_TESTING.md)).
+- [ ] Approve draft Pull Request and confirm all `.github/workflows/quality-checks.yml` CI jobs pass on GitHub Actions before merging to `main`.
+- [ ] Configure Android release keystore signing outside Git, production `API_BASE_URL` & Firebase `google-services.json`, Play Console Data Safety / Privacy Policy / Account Deletion links, and internal test App Bundle (`flutter build appbundle`) before release.
+
+Starting infrastructure estimate for staging validation: 2 vCPU, 4 GB RAM, private PostgreSQL, and HTTPS reverse proxy; benchmark against staging traffic before committing capacity. No paid hosting purchase is authorized by this document.

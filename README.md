@@ -1,127 +1,61 @@
-# 🏟️ Solapur Turf Booking Ecosystem
+# Solapur Turf Booking App
 
-A high-performance, full-stack platform for sports facility management, turf bookings, team formation, and tournament hosting.
-
----
-
-## 🚀 Quick Start (Running the App)
-
-### 1. Backend (Spring Boot)
-The backend service handles REST APIs, JWT authentication, and Razorpay integration.
-
-**Prerequisites:** Java 17+, PostgreSQL.
-
-```bash
-cd backend-springboot
-# Ensure local database 'turf_db' exists
-./mvnw spring-boot:run
-```
-
-### 2. Mobile App (Flutter)
-The cross-platform mobile application for Players, Turf Owners, and Admins.
-
-**Prerequisites:** Flutter SDK 3.10+, Android Studio/Xcode.
-
-```bash
-cd solapur_turf_app
-flutter pub get
-# ⚠️ Update LAN IP in lib/core/constants/app_constants.dart
-flutter run
-```
+Full-stack sports facility discovery, concurrency-safe slot booking, 100% online Razorpay test/live payments, refund/settlement accounting, and tournament management platform built with **Java 21 LTS + Spring Boot 3.4**, **PostgreSQL**, and **Flutter**.
 
 ---
 
-## 🏗️ Architecture & Tech Stack
+## Architecture Overview
 
-### 🔙 Backend (Java/Spring Boot)
-- **Framework:** Spring Boot 3.4.0 (Robust, scalable)
-- **Security:** Spring Security with JWT (Stateless OAuth2 style)
-- **Persistence:** Hibernate/ORM over PostgreSQL
-- **Logic:** Feature-driven Service layer for Bookings, Teams, Tournaments
-- **Payments:** Razorpay Java SDK for order creation and verification
-- **Validation:** Jakarta / Spring Boot Validation
-
-### 📱 Frontend (Flutter/Dart)
-- **Framework:** Flutter (Material 3 Adaptive Design)
-- **State Mgmt:** Riverpod 2.6 (Highly reactive, typed providers)
-- **Navigation:** GoRouter (Declarative, conditional redirects)
-- **Async:** Dio + Pretty Dio Logger (Intercepted network calls)
-- **UI:** Custom design tokens, glassmorphic elements, gap-utility spacing
+- **Backend (`backend-springboot/`):** Modular monolith organized by business domain (`auth`, `user`, `turf`, `booking`, `payment`, `refund`, `wallet`, `settlement`, `notification`, `admin`, `team`, `tournament`, `common`, `config`), Flyway schema migrations (`V1`–`V3`), PostgreSQL `btree_gist` exclusion constraints against double/overlapping bookings, server-side Razorpay order + HMAC-SHA256 webhook verification, durable refund/settlement ledgers, and `Asia/Kolkata` business timezone handling.
+- **Mobile App (`solapur_turf_app/`):** Flutter application with Riverpod state management, GoRouter role guards (`/user/*`, `/owner/*`, `/admin/*`), Dio automatic single-flight refresh-token rotation, `--dart-define` API configuration, and 100% online checkout (`FULL_ONLINE` for all new bookings while preserving historical records).
+- **Zero-Cost Remote Demo Environment:** Local PostgreSQL + Mailpit (`127.0.0.1:1025`/`8025`) + Spring Boot API + Cloudflare Quick Tunnel (`trycloudflare.com`) + custom Android APK build scripts.
 
 ---
 
-## ✨ Features Breakdown
+## One-Command Local & Remote Demo Startup
 
-### 👤 User Roles & Dashboard
-- **PLAYER:** Dashboard with "Quick Connect" teams and "Active Tickets" booking pass.
-- **OWNER:** Full business KPI suite (Revenue stats, settlement tracking, listing mgmt).
-- **ADMIN:** Central control for audit logs, global settings, platform-wide stats.
+### Windows (PowerShell)
 
-### 💳 Modern Booking Engine
-- **Payments:** Choose full online or pay at the venue without an advance.
-- **Real-time Availability:** Prevent double-booking for the same turf and time slot.
-- **Digital Passes:** Confirmations come with beautiful, ticket-style layouts.
-
-### 🏆 Social Teams & Competition
-- **Squad Building:** Create teams, share 8-character invite codes, and manage rosters.
-- **Tournament Engine:** Owners can create leagues; teams register/pay directly through the app.
-
----
-
-## 🛠️ Project Structure
-
-```text
-.
-├── backend-springboot/      # Java Spring Boot REST API
-│   ├── src/main/java/       # Entities, Controllers, Services, DTOs
-│   └── src/main/resources/  # Database migration & security config
-├── solapur_turf_app/        # Flutter Mobile App
-│   ├── lib/core/            # Global UI, Network, and Utils
-│   └── lib/features/        # Domain-driven features (Auth, Booking, Owner)
-├── database/                # PostgreSQL Schema & Indexes
-└── README.md                # Project documentation
-```
-
----
-
-## ⚙️ Configuration & Environment
-
-### 1. Database (PostgreSQL)
-Ensure your `application.properties` matches your local setup:
-```properties
-spring.datasource.url=jdbc:postgresql://localhost:5432/turf_db
-spring.datasource.username=postgres
-spring.datasource.password=your_password
-```
-
-### 2. Network (Flutter)
-When running on physical devices, update your PC's LAN IP in `solapur_turf_app/lib/core/constants/app_constants.dart`:
-```dart
-static const String _deviceUrl = 'http://192.168.X.X:8080/api'; 
-```
-
----
-
-## � Troubleshooting
-
-### Port 8080 Conflict
-If the backend fails to start because port 8080 is Busy:
 ```powershell
-# PowerShell command to kill the existing process
-Get-NetTCPConnection -LocalPort 8080 -State Listen | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }
+# Start PostgreSQL check, Mailpit, Spring Boot (dev profile + Flyway), and Cloudflare Quick Tunnel:
+.\scripts\dev-start.ps1
+
+# Build Android APK pointing at the active Cloudflare HTTPS URL:
+.\scripts\build-demo-apk.ps1
+
+# Stop tunnel, backend, and Mailpit cleanly without touching PostgreSQL volumes/data:
+.\scripts\dev-stop.ps1
 ```
 
-### Connection Timeout (Mobile)
-- Ensure your Phone and PC are on the **Same WiFi**.
-- Check if your Windows Firewall is blocking Port 8080.
-- Verify the `_deviceUrl` in `app_constants.dart` matches your current IP.
+### Linux / macOS (Bash)
+
+```bash
+./scripts/dev-start.sh
+./scripts/build-demo-apk.sh https://<your-tunnel>.trycloudflare.com/api
+./scripts/dev-stop.sh
+```
+
+> **Note:** Configure `--dart-define=API_BASE_URL=https://.../api` at build time rather than editing source files. Never hardcode temporary `trycloudflare.com` URLs into Git.
 
 ---
 
-## 📜 Technical Details
-- **Auth:** Stateless JWT Token with 24h expiry.
-- **Currency:** INR (₹)
-- **Booking Rule:** No compulsory advance for pay-at-venue bookings.
-- **Audit Logs:** Track all Admin and System actions for accountability.
+## Key Business & Security Guarantees
 
-Developed with ❤️ for the Solapur Sports Community.
+- **100% Online Booking Payments:** New customer bookings accept online gateway checkout (`FULL_ONLINE`) only. Historical records from legacy payment methods (`CASH_AT_VENUE`, `PARTIAL_ONLINE`, ₹50 advance, `WALLET`) are preserved cleanly for viewing and reconciliation.
+- **No Double Bookings:** Protected at both service lock level and PostgreSQL `excl_bookings_no_overlap` GiST index, with automatic 10-minute `PENDING` reservation expiry.
+- **Zero Public Admin Tools:** PostgreSQL (`5432`) and Mailpit (`1025`/`8025`) bind strictly to `127.0.0.1`; dev/test seeding endpoints are disabled when Cloudflare Quick Tunnel is active.
+- **CI Quality Gates:** Backend PostgreSQL integration suite (`./mvnw -B clean verify`), Flutter strict analyzer (`flutter analyze --no-pub --fatal-infos`), Flutter tests, Android debug APK build, and Trivy secret/vulnerability scanning in `.github/workflows/quality-checks.yml`.
+
+---
+
+## Documentation
+
+- [Complete Project Audit](docs/COMPLETE_PROJECT_AUDIT.md)
+- [Implementation Report](docs/IMPLEMENTATION_REPORT.md)
+- [Test Report](docs/TEST_REPORT.md)
+- [Security Report](docs/SECURITY_REPORT.md)
+- [Performance Report](docs/PERFORMANCE_REPORT.md)
+- [Local Development Guide](docs/LOCAL_DEVELOPMENT.md)
+- [Cloudflare Quick Tunnel Setup](docs/CLOUDFLARE_SETUP.md)
+- [Demo APK Testing Guide](docs/DEMO_TESTING.md)
+- [Production Release Gates](docs/PRODUCTION_RELEASE.md)
