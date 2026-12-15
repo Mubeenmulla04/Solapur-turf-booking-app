@@ -1,5 +1,10 @@
 # Environments
 .env
+deploy/.env
+backend-springboot/.env
+.local-dev/
+backend-springboot/uploads/
+*.apk
 
 # Logs
 *.log

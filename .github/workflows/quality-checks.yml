@@ -1,72 +1,127 @@
-name: Quality checks
+name: CI Quality & Security Checks
+
 on:
-  pull_request:
-    branches: [main]
   push:
-    branches: [security/production-hardening]
-  workflow_dispatch:
-concurrency:
-  group: quality-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-permissions:
-  contents: read
+    branches: [main, security/production-hardening]
+  pull_request:
+    branches: [main, security/production-hardening]
+
 jobs:
-  backend:
+  backend-quality:
+    name: Backend Build, Flyway & PostgreSQL Tests
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+
     services:
       postgres:
-        image: postgres:16
+        image: postgres:16-alpine
         env:
-          POSTGRES_DB: turf_ci
-          POSTGRES_USER: turf_ci
-          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: turf_test_db
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: root
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U turf_ci -d turf_ci"
-          --health-interval 10s
+          --health-cmd pg_isready
+          --health-interval 5s
           --health-timeout 5s
-          --health-retries 5
-    defaults:
-      run:
-        working-directory: backend-springboot
-    env:
-      DB_URL: jdbc:postgresql://localhost:5432/turf_ci
-      DB_USERNAME: turf_ci
-      DB_PASSWORD: ci-only-password
-      DDL_AUTO: create-drop
-      JWT_SECRET: ci-only-not-a-production-secret-0123456789
+          --health-retries 10
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21 LTS
+        uses: actions/setup-java@v4
         with:
-          distribution: temurin
-          java-version: '17'
+          java-version: '21'
+          distribution: 'temurin'
           cache: maven
-          cache-dependency-path: backend-springboot/pom.xml
-      - run: mvn -B clean verify
-  flutter:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    defaults:
-      run:
-        working-directory: solapur_turf_app
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+
+      - name: Build, Flyway Validate & Run PostgreSQL Integration Tests
+        working-directory: backend-springboot
+        env:
+          TEST_DB_URL: jdbc:postgresql://localhost:5432/turf_test_db
+          TEST_DB_USER: postgres
+          TEST_DB_PASSWORD: root
+        run: ./mvnw -B clean verify
+
+      - name: Upload Backend Test Reports
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
-          distribution: temurin
-          java-version: '17'
-      - uses: subosito/flutter-action@v2
+          name: backend-surefire-reports
+          path: backend-springboot/target/surefire-reports/*.xml
+          if-no-files-found: ignore
+
+  flutter-quality:
+    name: Flutter Analyze, Test & Debug APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21 (Gradle compatibility)
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.38.7'
           channel: stable
           cache: true
-      - run: printf 'API_BASE_URL=http://localhost:8080\n' > .env
-      - run: flutter pub get
-      - run: flutter analyze
-      - run: flutter test
-        if: ${{ !cancelled() }}
-      - run: flutter build apk --debug
-        if: ${{ !cancelled() }}
+
+      - name: Install Flutter dependencies
+        working-directory: solapur_turf_app
+        run: flutter pub get
+
+      - name: Run Flutter Analyze
+        working-directory: solapur_turf_app
+        run: flutter analyze --no-pub --fatal-infos
+
+      - name: Run Flutter Tests
+        working-directory: solapur_turf_app
+        run: flutter test --no-pub
+
+      - name: Build Demo Debug APK
+        working-directory: solapur_turf_app
+        run: >
+          flutter build apk --debug
+          --dart-define=API_BASE_URL=https://demo-placeholder.trycloudflare.com/api
+          --dart-define=RAZORPAY_KEY_ID=rzp_test_1DP5mmOlF5G5ag
+
+      - name: Upload Demo APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: solapur-turf-demo-debug-apk
+          path: solapur_turf_app/build/app/outputs/flutter-apk/app-debug.apk
+
+  security-scan:
+    name: Dependency & Secret Vulnerability Scan
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run Trivy Secret & Misconfig Scan (Fail on Critical/High Secrets)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          scanners: 'secret,misconfig'
+          severity: 'CRITICAL,HIGH'
+          exit-code: '1'
+
+      - name: Run Trivy Dependency Vulnerability Audit
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          scanners: 'vuln'
+          severity: 'CRITICAL,HIGH'
+          format: 'table'
+          exit-code: '0'
