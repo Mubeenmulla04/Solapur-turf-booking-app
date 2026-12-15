@@ -143,14 +143,14 @@ class _SubmitReviewScreenState extends ConsumerState<SubmitReviewScreen>
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         colors: [
-                          AppColors.primaryContainer.withOpacity(0.5),
-                          AppColors.primaryContainer.withOpacity(0.2),
+                          AppColors.primaryContainer.withValues(alpha: 0.5),
+                          AppColors.primaryContainer.withValues(alpha: 0.2),
                         ],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: AppColors.primary.withOpacity(0.2)),
+                      border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
                     ),
                     child: Row(
                       children: [
@@ -158,7 +158,7 @@ class _SubmitReviewScreenState extends ConsumerState<SubmitReviewScreen>
                           width: 56,
                           height: 56,
                           decoration: BoxDecoration(
-                            color: AppColors.primary.withOpacity(0.1),
+                            color: AppColors.primary.withValues(alpha: 0.1),
                             shape: BoxShape.circle,
                           ),
                           child: const Icon(
@@ -300,7 +300,7 @@ class _SubmitReviewScreenState extends ConsumerState<SubmitReviewScreen>
                     onPressed: isLoading ? null : _submit,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primary,
-                      disabledBackgroundColor: AppColors.primary.withOpacity(0.5),
+                      disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.5),
                       padding: const EdgeInsets.symmetric(vertical: 18),
                       elevation: 0,
                       shape: RoundedRectangleBorder(

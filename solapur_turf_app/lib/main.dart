@@ -10,7 +10,11 @@ import 'core/services/notification_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await dotenv.load(fileName: '.env');
+  try {
+    await dotenv.load(fileName: '.env');
+  } catch (e) {
+    debugPrint('Optional .env load skipped: $e');
+  }
   
   try {
     if (Firebase.apps.isEmpty) {

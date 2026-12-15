@@ -96,7 +96,7 @@ class TournamentDetailScreen extends ConsumerWidget {
                             gradient: LinearGradient(
                               colors: [
                                 AppColors.primaryDark,
-                                AppColors.primary.withOpacity(0.8),
+                                AppColors.primary.withValues(alpha: 0.8),
                               ],
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
@@ -107,7 +107,7 @@ class TournamentDetailScreen extends ConsumerWidget {
                               Positioned(
                                 right: -40,
                                 top: 40,
-                                child: Icon(Icons.emoji_events, size: 240, color: Colors.white.withOpacity(0.05)),
+                                child: Icon(Icons.emoji_events, size: 240, color: Colors.white.withValues(alpha: 0.05)),
                               ),
                               Positioned(
                                 left: 24,
@@ -155,7 +155,7 @@ class TournamentDetailScreen extends ConsumerWidget {
                         labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                         unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500),
                         labelColor: Colors.white,
-                        unselectedLabelColor: Colors.white.withOpacity(0.6),
+                        unselectedLabelColor: Colors.white.withValues(alpha: 0.6),
                         tabs: const [
                           Tab(text: 'INFO'),
                           Tab(text: 'BRACKET'),
@@ -198,7 +198,7 @@ class TournamentDetailScreen extends ConsumerWidget {
                         child: Container(
                           padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
                           decoration: BoxDecoration(
-                            color: AppColors.surfaceLight.withOpacity(0.85),
+                            color: AppColors.surfaceLight.withValues(alpha: 0.85),
                             border: const Border(top: BorderSide(color: AppColors.dividerLight, width: 0.5)),
                           ),
                           child: Row(
@@ -269,17 +269,17 @@ class TournamentDetailScreen extends ConsumerWidget {
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    AppColors.warning.withOpacity(0.15),
-                    AppColors.warning.withOpacity(0.05),
+                    AppColors.warning.withValues(alpha: 0.15),
+                    AppColors.warning.withValues(alpha: 0.05),
                   ],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppColors.warning.withOpacity(0.5)),
+                border: Border.all(color: AppColors.warning.withValues(alpha: 0.5)),
                 boxShadow: [
                   BoxShadow(
-                    color: AppColors.warning.withOpacity(0.1),
+                    color: AppColors.warning.withValues(alpha: 0.1),
                     blurRadius: 10,
                     offset: const Offset(0, 4),
                   ),
@@ -290,7 +290,7 @@ class TournamentDetailScreen extends ConsumerWidget {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppColors.warning.withOpacity(0.2),
+                      color: AppColors.warning.withValues(alpha: 0.2),
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(Icons.military_tech, color: AppColors.warning, size: 32),
@@ -449,12 +449,14 @@ class TournamentDetailScreen extends ConsumerWidget {
         'tournamentId': t.tournamentId,
         'teamId': team.teamId,
       });
-       ScaffoldMessenger.of(context).showSnackBar(
+      ref.invalidate(_tournamentDetailProvider(tournamentId));
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Registration successful! 🎉'), backgroundColor: AppColors.success),
       );
-      ref.invalidate(_tournamentDetailProvider(tournamentId));
     } on DioException catch (e) {
-       ScaffoldMessenger.of(context).showSnackBar(
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Registration failed: ${e.response?.data['message'] ?? e.message}'), backgroundColor: AppColors.error),
       );
     }

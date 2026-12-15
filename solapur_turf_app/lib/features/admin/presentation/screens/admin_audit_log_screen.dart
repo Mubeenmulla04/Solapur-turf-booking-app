@@ -50,7 +50,7 @@ class AdminAuditLogScreen extends ConsumerWidget {
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Icon(Icons.history_rounded,
                     size: 64,
-                    color: AppColors.textSecondaryLight.withOpacity(0.3)),
+                    color: AppColors.textSecondaryLight.withValues(alpha: 0.3)),
                 const Gap(12),
                 const Text('No audit logs yet',
                     style: TextStyle(color: AppColors.textSecondaryLight)),
@@ -85,7 +85,7 @@ class AdminAuditLogScreen extends ConsumerWidget {
                           width: 36,
                           height: 36,
                           decoration: BoxDecoration(
-                            color: color.withOpacity(0.12),
+                            color: color.withValues(alpha: 0.12),
                             shape: BoxShape.circle,
                           ),
                           child: Icon(icon, color: color, size: 18),
@@ -112,7 +112,7 @@ class AdminAuditLogScreen extends ConsumerWidget {
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 8, vertical: 3),
                                   decoration: BoxDecoration(
-                                    color: color.withOpacity(0.1),
+                                    color: color.withValues(alpha: 0.1),
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Text(actor,

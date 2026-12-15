@@ -41,7 +41,7 @@ class _OwnerCreateTurfScreenState extends ConsumerState<OwnerCreateTurfScreen> {
   String _surface = 'ARTIFICIAL_GRASS';
   bool _isIndoor = false;
   bool _isLoading = false;
-  List<File> _uploadedImages = [];
+  final List<File> _uploadedImages = [];
   TimeOfDay _openTime = const TimeOfDay(hour: 6, minute: 0); // 6 AM
   TimeOfDay _closeTime = const TimeOfDay(hour: 23, minute: 0); // 11 PM
 
@@ -279,24 +279,24 @@ class _OwnerCreateTurfScreenState extends ConsumerState<OwnerCreateTurfScreen> {
                       end: Alignment.bottomRight,
                     ),
                     borderRadius: BorderRadius.circular(24),
-                    boxShadow: [BoxShadow(color: const Color(0xFF0F172A).withOpacity(0.15), blurRadius: 20, offset: const Offset(0, 8))],
+                    boxShadow: [BoxShadow(color: const Color(0xFF0F172A).withValues(alpha: 0.15), blurRadius: 20, offset: const Offset(0, 8))],
                   ),
                   child: Stack(
                     clipBehavior: Clip.none,
                     children: [
-                      Positioned(right: -30, top: -30, child: Icon(Icons.stadium_rounded, size: 140, color: Colors.white.withOpacity(0.05))),
+                      Positioned(right: -30, top: -30, child: Icon(Icons.stadium_rounded, size: 140, color: Colors.white.withValues(alpha: 0.05))),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(color: const Color(0xFF10B981).withOpacity(0.2), borderRadius: BorderRadius.circular(20)),
+                            decoration: BoxDecoration(color: const Color(0xFF10B981).withValues(alpha: 0.2), borderRadius: BorderRadius.circular(20)),
                             child: const Text('NEW PROPERTY', style: TextStyle(color: Color(0xFF10B981), fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1)),
                           ),
                           const Gap(16),
                           Text(widget.editTurf != null ? 'Update Details' : 'Register Turf', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, letterSpacing: -1, color: Colors.white)),
                           const Gap(8),
-                          Text(widget.editTurf != null ? 'Modify your property specifications and pricing.' : 'Expand your business by listing a new playground and accepting bookings instantly.', style: TextStyle(fontSize: 14, color: Colors.white.withOpacity(0.7), height: 1.4, fontWeight: FontWeight.w500)),
+                          Text(widget.editTurf != null ? 'Modify your property specifications and pricing.' : 'Expand your business by listing a new playground and accepting bookings instantly.', style: TextStyle(fontSize: 14, color: Colors.white.withValues(alpha: 0.7), height: 1.4, fontWeight: FontWeight.w500)),
                         ],
                       ),
                     ],
@@ -366,7 +366,7 @@ class _OwnerCreateTurfScreenState extends ConsumerState<OwnerCreateTurfScreen> {
                       Expanded(
                         child: DropdownButtonHideUnderline(
                           child: DropdownButtonFormField<String>(
-                            value: _sport,
+                            initialValue: _sport,
                             isExpanded: true,
                             icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.textHint),
                             decoration: const InputDecoration(labelText: 'Primary Sport', border: InputBorder.none, isDense: true),
@@ -380,7 +380,7 @@ class _OwnerCreateTurfScreenState extends ConsumerState<OwnerCreateTurfScreen> {
                       Expanded(
                         child: DropdownButtonHideUnderline(
                           child: DropdownButtonFormField<String>(
-                            value: _surface,
+                            initialValue: _surface,
                             isExpanded: true,
                             icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.textHint),
                             decoration: const InputDecoration(labelText: 'Surface Type', border: InputBorder.none, isDense: true),
@@ -410,7 +410,7 @@ class _OwnerCreateTurfScreenState extends ConsumerState<OwnerCreateTurfScreen> {
                           title: Text('Indoor Turf?', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: t.colorScheme.onSurface)),
                           trailing: Switch(
                             value: _isIndoor,
-                            activeColor: const Color(0xFF10B981),
+                            activeThumbColor: const Color(0xFF10B981),
                             onChanged: _isLoading ? null : (v) => setState(() => _isIndoor = v),
                           ),
                         ),
@@ -491,7 +491,7 @@ class _OwnerCreateTurfScreenState extends ConsumerState<OwnerCreateTurfScreen> {
                               Container(
                                 padding: const EdgeInsets.all(12),
                                 decoration: BoxDecoration(
-                                  color: AppColors.primary.withOpacity(0.1),
+                                  color: AppColors.primary.withValues(alpha: 0.1),
                                   shape: BoxShape.circle,
                                 ),
                                 child: const Icon(Icons.add_photo_alternate_rounded, color: AppColors.primary, size: 28),
@@ -542,7 +542,7 @@ class _OwnerCreateTurfScreenState extends ConsumerState<OwnerCreateTurfScreen> {
                                     },
                                     child: Container(
                                       padding: const EdgeInsets.all(4),
-                                      decoration: BoxDecoration(color: Colors.black.withOpacity(0.5), shape: BoxShape.circle),
+                                      decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.5), shape: BoxShape.circle),
                                       child: const Icon(Icons.close_rounded, color: Colors.white, size: 12),
                                     ),
                                   ),
@@ -598,7 +598,7 @@ class _OwnerCreateTurfScreenState extends ConsumerState<OwnerCreateTurfScreen> {
                     padding: const EdgeInsets.symmetric(vertical: 20),
                     elevation: 0,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                    shadowColor: const Color(0xFF10B981).withOpacity(0.5),
+                    shadowColor: const Color(0xFF10B981).withValues(alpha: 0.5),
                   ),
                   child: _isLoading
                       ? const SizedBox(height: 24, width: 24, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
@@ -646,7 +646,7 @@ class _OwnerCreateTurfScreenState extends ConsumerState<OwnerCreateTurfScreen> {
         color: t.colorScheme.surface,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: isDark ? const Color(0xFF334155) : const Color(0xFFF1F5F9), width: 1.5),
-        boxShadow: [if (!isDark) BoxShadow(color: const Color(0xFF0F172A).withOpacity(0.04), blurRadius: 20, offset: const Offset(0, 8))],
+        boxShadow: [if (!isDark) BoxShadow(color: const Color(0xFF0F172A).withValues(alpha: 0.04), blurRadius: 20, offset: const Offset(0, 8))],
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
     );

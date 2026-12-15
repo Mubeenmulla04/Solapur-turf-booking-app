@@ -55,7 +55,7 @@ class AppTheme {
               letterSpacing: 0.1,
             ),
             elevation: 4, // Soft primary elevation
-            shadowColor: AppColors.primary.withOpacity(0.4), // Tinted shadow mimicking neon glow
+            shadowColor: AppColors.primary.withValues(alpha: 0.4), // Tinted shadow mimicking neon glow
           ),
         ),
 
@@ -227,7 +227,7 @@ class AppTheme {
               fontWeight: FontWeight.w600,
             ),
             elevation: 8,
-            shadowColor: AppColors.primaryLight.withOpacity(0.3),
+            shadowColor: AppColors.primaryLight.withValues(alpha: 0.3),
           ),
         ),
 

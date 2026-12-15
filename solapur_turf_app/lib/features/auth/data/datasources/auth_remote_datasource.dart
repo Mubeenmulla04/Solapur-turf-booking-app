@@ -37,7 +37,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
   AuthRemoteDataSourceImpl(this._dio);
 
-  /// Unwraps the standard ApiResponse<T> envelope from the backend.
+  /// Unwraps the standard `ApiResponse<T>` envelope from the backend.
   /// Backend now returns: { success, message, data: {...}, timestamp }
   /// We extract the 'data' field and pass it to fromJson.
   T _unwrap<T>(

@@ -9,6 +9,7 @@ abstract class BookingRepository {
     required String startTime,
     required String endTime,
     required String paymentMethod,
+    String? idempotencyKey,
   });
 
   Future<Either<Failure, void>> verifyPayment({
@@ -18,6 +19,7 @@ abstract class BookingRepository {
     required String orderId,
   });
 
+  Future<Either<Failure, Booking>> reconcilePayment(String bookingId);
   Future<Either<Failure, List<Booking>>> getMyBookings({int page, int limit});
   Future<Either<Failure, Booking>> getBookingById(String bookingId);
   Future<Either<Failure, void>> cancelBooking(String bookingId);

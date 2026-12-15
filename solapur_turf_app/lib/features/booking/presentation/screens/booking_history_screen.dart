@@ -35,6 +35,13 @@ class BookingHistoryScreen extends ConsumerWidget {
             color: AppColors.textPrimaryLight,
           ),
         ),
+        actions: [
+          TextButton.icon(
+            onPressed: () => context.push('/user/refunds'),
+            icon: const Icon(Icons.receipt_long_outlined, size: 18, color: AppColors.primary),
+            label: const Text('Refunds', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
+          ),
+        ],
       ),
       body: bookingsAsync.when(
         loading: () => const AppLoadingIndicator(message: 'Fetching your bookings...'),
@@ -83,6 +90,7 @@ class _BookingTicketCardState extends ConsumerState<_BookingTicketCard> {
         BookingStatus.confirmed => AppColors.success,
         BookingStatus.completed => AppColors.textSecondaryLight,
         BookingStatus.cancelled => AppColors.error,
+        BookingStatus.expired => AppColors.textHint,
         BookingStatus.inProgress => AppColors.warning,
         _ => AppColors.primary,
       };
@@ -91,6 +99,7 @@ class _BookingTicketCardState extends ConsumerState<_BookingTicketCard> {
         BookingStatus.confirmed => Icons.check_circle_rounded,
         BookingStatus.completed => Icons.history_rounded,
         BookingStatus.cancelled => Icons.cancel_rounded,
+        BookingStatus.expired => Icons.timer_off_rounded,
         BookingStatus.inProgress => Icons.directions_run_rounded,
         _ => Icons.pending_actions_rounded,
       };
@@ -224,12 +233,12 @@ class _BookingTicketCardState extends ConsumerState<_BookingTicketCard> {
           color: AppColors.surfaceLight,
           borderRadius: BorderRadius.circular(24),
           border: Border.all(
-            color: isCancelled ? AppColors.error.withOpacity(0.3) : AppColors.dividerLight,
+            color: isCancelled ? AppColors.error.withValues(alpha: 0.3) : AppColors.dividerLight,
             width: isCancelled ? 1.5 : 1,
           ),
           boxShadow: [
             BoxShadow(
-              color: AppColors.shadowLight.withOpacity(isFaded ? 0.02 : 0.08),
+              color: AppColors.shadowLight.withValues(alpha: isFaded ? 0.02 : 0.08),
               blurRadius: 20,
               offset: const Offset(0, 4),
             ),
@@ -250,7 +259,7 @@ class _BookingTicketCardState extends ConsumerState<_BookingTicketCard> {
                         width: 48,
                         height: 48,
                         decoration: BoxDecoration(
-                          color: _statusColor.withOpacity(0.1),
+                          color: _statusColor.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: Icon(_statusIcon, color: _statusColor, size: 24),
@@ -370,7 +379,7 @@ class _BookingTicketCardState extends ConsumerState<_BookingTicketCard> {
             Container(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
               decoration: BoxDecoration(
-                color: isCancelled ? AppColors.errorContainer.withOpacity(0.3) : AppColors.surfaceVariantLight.withOpacity(0.4),
+                color: isCancelled ? AppColors.errorContainer.withValues(alpha: 0.3) : AppColors.surfaceVariantLight.withValues(alpha: 0.4),
                 borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
               ),
               child: Row(

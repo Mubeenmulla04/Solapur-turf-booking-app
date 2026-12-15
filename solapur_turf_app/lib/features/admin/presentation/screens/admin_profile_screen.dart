@@ -65,7 +65,7 @@ class AdminProfileScreen extends ConsumerWidget {
                             child: CircleAvatar(
                               radius: 52,
                               backgroundColor:
-                                  Colors.white.withOpacity(0.15),
+                                  Colors.white.withValues(alpha: 0.15),
                               child: Text(
                                 initial,
                                 style: const TextStyle(
@@ -110,7 +110,7 @@ class AdminProfileScreen extends ConsumerWidget {
                         email,
                         style: TextStyle(
                           fontSize: 14,
-                          color: Colors.white.withOpacity(0.75),
+                          color: Colors.white.withValues(alpha: 0.75),
                         ),
                       ),
                       const Gap(12),
@@ -118,10 +118,10 @@ class AdminProfileScreen extends ConsumerWidget {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 14, vertical: 6),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.15),
+                          color: Colors.white.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
-                              color: Colors.white.withOpacity(0.3)),
+                              color: Colors.white.withValues(alpha: 0.3)),
                         ),
                         child: const Row(
                           mainAxisSize: MainAxisSize.min,
@@ -351,10 +351,10 @@ class AdminProfileScreen extends ConsumerWidget {
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
                         color:
-                            AppColors.errorContainer.withOpacity(0.5),
+                            AppColors.errorContainer.withValues(alpha: 0.5),
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
-                            color: AppColors.error.withOpacity(0.2)),
+                            color: AppColors.error.withValues(alpha: 0.2)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -416,7 +416,7 @@ class AdminProfileScreen extends ConsumerWidget {
                         style: TextStyle(
                           fontSize: 11,
                           color: AppColors.textSecondaryLight
-                              .withOpacity(0.6),
+                              .withValues(alpha: 0.6),
                         ),
                       ),
                     ),
@@ -611,7 +611,7 @@ class AdminProfileScreen extends ConsumerWidget {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: color.withOpacity(0.1),
+                color: color.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Icon(icon, color: color, size: 24),
@@ -689,9 +689,9 @@ class _StatChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.08),
+        color: color.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withOpacity(0.2)),
+        border: Border.all(color: color.withValues(alpha: 0.2)),
       ),
       child: Column(
         children: [

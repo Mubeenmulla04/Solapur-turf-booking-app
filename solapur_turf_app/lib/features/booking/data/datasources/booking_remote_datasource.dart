@@ -9,10 +9,12 @@ abstract class BookingRemoteDataSource {
     required String startTime,
     required String endTime,
     required String paymentMethod,
+    String? idempotencyKey,
   });
 
   Future<List<BookingModel>> getMyBookings({int page, int limit});
   Future<BookingModel> getBookingById(String bookingId);
+  Future<BookingModel> reconcilePayment(String bookingId);
   Future<void> cancelBooking(String bookingId);
   Future<void> reportPaymentFailure({
     required String orderId,
@@ -33,13 +35,15 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
 
   BookingRemoteDataSourceImpl(this._dio);
 
-  /// Unwraps the standard ApiResponse<T> envelope from the backend.
+  /// Unwraps the standard `ApiResponse<T>` envelope from the backend.
   T _unwrap<T>(
     Response response,
     T Function(Map<String, dynamic>) fromJson,
   ) {
     var body = response.data;
-    if (body is String) { body = Map<String, dynamic>.from(body as Map); }
+    if (body is String) {
+      body = Map<String, dynamic>.from(body as Map);
+    }
     final data = body['data'];
     if (data == null) {
       throw const ServerException('Server returned empty response data.');
@@ -54,15 +58,24 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
     required String startTime,
     required String endTime,
     required String paymentMethod,
+    String? idempotencyKey,
   }) async {
     try {
-      final response = await _dio.post('/bookings', data: {
-        'turfId': turfId,
-        'bookingDate': bookingDate,
-        'startTime': startTime,
-        'endTime': endTime,
-        'paymentMethod': paymentMethod,
-      });
+      final response = await _dio.post(
+        '/bookings',
+        data: {
+          'turfId': turfId,
+          'bookingDate': bookingDate,
+          'startTime': startTime,
+          'endTime': endTime,
+          'paymentMethod': paymentMethod,
+          if (idempotencyKey != null && idempotencyKey.isNotEmpty)
+            'idempotencyKey': idempotencyKey,
+        },
+        options: idempotencyKey != null && idempotencyKey.isNotEmpty
+            ? Options(headers: {'Idempotency-Key': idempotencyKey})
+            : null,
+      );
       return _unwrap(response, CreateBookingResponseModel.fromJson);
     } on DioException catch (e) {
       throw AppException.fromDioException(e);
@@ -82,6 +95,16 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
         'razorpayPaymentId': paymentId,
         'razorpaySignature': signature,
       });
+    } on DioException catch (e) {
+      throw AppException.fromDioException(e);
+    }
+  }
+
+  @override
+  Future<BookingModel> reconcilePayment(String bookingId) async {
+    try {
+      await _dio.post('/payments/bookings/$bookingId/reconcile');
+      return getBookingById(bookingId);
     } on DioException catch (e) {
       throw AppException.fromDioException(e);
     }
@@ -109,14 +132,16 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
   @override
   Future<List<BookingModel>> getMyBookings({int page = 1, int limit = 10}) async {
     try {
-      final response = await _dio.get('/bookings/my-bookings',
-          queryParameters: {'page': page, 'limit': limit});
-      
+      final response = await _dio.get(
+        '/bookings/my-bookings',
+        queryParameters: {'page': page, 'limit': limit},
+      );
+
       final body = response.data as Map<String, dynamic>;
-      final data = body['data']; // The PageResponse instance
+      final data = body['data'];
       if (data == null) throw const ServerException('Empty page data');
 
-      final list = data['content'] as List<dynamic>; // Actual list
+      final list = data['content'] as List<dynamic>;
       return list
           .map((e) => BookingModel.fromJson(e as Map<String, dynamic>))
           .toList();
@@ -140,7 +165,11 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
     try {
       await _dio.patch(
         '/bookings/$bookingId/cancel',
-        data: {'reason': 'User requested cancellation'},
+        data: {
+          'reason': 'User requested cancellation',
+          'requestRefund': true,
+          'refundMethod': 'ORIGINAL_PAYMENT',
+        },
       );
     } on DioException catch (e) {
       throw AppException.fromDioException(e);

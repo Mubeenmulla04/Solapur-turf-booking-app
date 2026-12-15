@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -62,10 +63,10 @@ class _TurfDetailScreenState extends ConsumerState<TurfDetailScreen> {
                       fit: StackFit.expand,
                       children: [
                         turf.imageUrls?.isNotEmpty == true
-                            ? Image.network(
-                                turf.imageUrls!.first,
+                            ? CachedNetworkImage(
+                                imageUrl: turf.imageUrls!.first,
                                 fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => _buildPlaceholder(),
+                                errorWidget: (_, __, ___) => _buildPlaceholder(),
                               )
                             : _buildPlaceholder(),
                         // Bottom Gradient for seamless transition
@@ -81,7 +82,7 @@ class _TurfDetailScreenState extends ConsumerState<TurfDetailScreen> {
                                 end: Alignment.topCenter,
                                 colors: [
                                   AppColors.backgroundLight,
-                                  AppColors.backgroundLight.withOpacity(0.0),
+                                  AppColors.backgroundLight.withValues(alpha: 0.0),
                                 ],
                               ),
                             ),
@@ -94,7 +95,7 @@ class _TurfDetailScreenState extends ConsumerState<TurfDetailScreen> {
                     Container(
                       margin: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: Colors.black.withOpacity(0.3),
+                        color: Colors.black.withValues(alpha: 0.3),
                         shape: BoxShape.circle,
                       ),
                       child: IconButton(
@@ -118,15 +119,19 @@ class _TurfDetailScreenState extends ConsumerState<TurfDetailScreen> {
                     Container(
                       margin: const EdgeInsets.only(top: 8, bottom: 8, right: 16),
                       decoration: BoxDecoration(
-                        color: Colors.black.withOpacity(0.3),
+                        color: Colors.black.withValues(alpha: 0.3),
                         shape: BoxShape.circle,
                       ),
                       child: IconButton(
                         icon: const Icon(Icons.share_outlined,
                             color: Colors.white, size: 22),
                         onPressed: () {
-                          Share.share(
-                              'Check out ${turf.turfName} on Solapur Turf!\n\nBook now: https://solapurturf.app/turf/${turf.turfId}');
+                          SharePlus.instance.share(
+                            ShareParams(
+                              text:
+                                  'Check out ${turf.turfName} on Solapur Turf!\n\nBook now: https://solapurturf.app/turf/${turf.turfId}',
+                            ),
+                          );
                         },
                       ),
                     ),
@@ -164,7 +169,7 @@ class _TurfDetailScreenState extends ConsumerState<TurfDetailScreen> {
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 8, vertical: 6),
                                 decoration: BoxDecoration(
-                                  color: AppColors.warning.withOpacity(0.15),
+                                  color: AppColors.warning.withValues(alpha: 0.15),
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: Row(
@@ -369,7 +374,7 @@ class _TurfDetailScreenState extends ConsumerState<TurfDetailScreen> {
                   child: Container(
                     padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceLight.withOpacity(0.85),
+                      color: AppColors.surfaceLight.withValues(alpha: 0.85),
                       border: const Border(
                         top: BorderSide(
                             color: AppColors.dividerLight, width: 0.5),
@@ -425,7 +430,7 @@ class _TurfDetailScreenState extends ConsumerState<TurfDetailScreen> {
                             minimumSize: const Size(180, 56),
                             elevation: 8,
                             shadowColor:
-                                AppColors.primary.withOpacity(0.5),
+                                AppColors.primary.withValues(alpha: 0.5),
                           ),
                           child: const Text('Book Now',
                               style: TextStyle(

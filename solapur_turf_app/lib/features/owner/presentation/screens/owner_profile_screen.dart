@@ -73,7 +73,7 @@ class OwnerProfileScreen extends ConsumerWidget {
                           padding: const EdgeInsets.all(4),
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: Colors.white.withOpacity(0.2),
+                            color: Colors.white.withValues(alpha: 0.2),
                           ),
                           child: CircleAvatar(
                             radius: 44,
@@ -105,7 +105,7 @@ class OwnerProfileScreen extends ConsumerWidget {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                               decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.2),
+                                color: Colors.white.withValues(alpha: 0.2),
                                 borderRadius: BorderRadius.circular(20),
                               ),
                               child: const Row(
@@ -398,7 +398,7 @@ class OwnerProfileScreen extends ConsumerWidget {
                       icon: Icons.no_accounts_outlined,
                       title: 'Deactivate Account',
                       subtitle: 'Temporarily stop receiving bookings',
-                      iconBg: AppColors.error.withOpacity(0.1),
+                      iconBg: AppColors.error.withValues(alpha: 0.1),
                       iconColor: AppColors.error,
                       onTap: () {},
                     ),
@@ -406,7 +406,7 @@ class OwnerProfileScreen extends ConsumerWidget {
                       icon: Icons.delete_forever_outlined,
                       title: 'Delete Data',
                       subtitle: 'Permanently remove account history',
-                      iconBg: AppColors.error.withOpacity(0.1),
+                      iconBg: AppColors.error.withValues(alpha: 0.1),
                       iconColor: AppColors.error,
                       onTap: () {},
                     ),
@@ -742,12 +742,12 @@ class _BusinessInfoCard extends StatelessWidget {
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [AppColors.primaryContainer, AppColors.primaryContainer.withOpacity(0.4)],
+          colors: [AppColors.primaryContainer, AppColors.primaryContainer.withValues(alpha: 0.4)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.primary.withOpacity(0.2)),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -809,9 +809,9 @@ class _VerificationBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.08),
+        color: color.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withOpacity(0.3)),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Row(
         children: [
@@ -833,7 +833,7 @@ class _VerificationBanner extends StatelessWidget {
                 const Gap(2),
                 Text(
                   message,
-                  style: TextStyle(fontSize: 12, color: color.withOpacity(0.8)),
+                  style: TextStyle(fontSize: 12, color: color.withValues(alpha: 0.8)),
                 ),
               ],
             ),

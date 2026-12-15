@@ -16,7 +16,7 @@ final _ownerSettlementsProvider =
     FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   final dio = ref.watch(apiClientProvider);
   try {
-    final res = await dio.get('settlement/owner');
+    final res = await dio.get('/settlement/owner');
     final data = res.data is Map ? res.data['data'] : res.data;
     final list = data is List ? data : [];
     return list.cast<Map<String, dynamic>>();
@@ -222,7 +222,7 @@ class _MiniChip extends StatelessWidget {
       padding:
           const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.15),
+        color: Colors.white.withValues(alpha: 0.15),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: Colors.white30),
       ),
@@ -289,7 +289,7 @@ class _OwnerSettlementCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(9),
                   decoration: BoxDecoration(
-                    color: accent.withOpacity(0.1),
+                    color: accent.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(
@@ -416,9 +416,9 @@ class _MoneyBlock extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.06),
+        color: color.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withOpacity(0.15)),
+        border: Border.all(color: color.withValues(alpha: 0.15)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -427,7 +427,7 @@ class _MoneyBlock extends StatelessWidget {
               style: TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w600,
-                  color: color.withOpacity(0.8),
+                  color: color.withValues(alpha: 0.8),
                   letterSpacing: 0.5)),
           const Gap(5),
           Text(AppFormatters.formatCurrency(amount),

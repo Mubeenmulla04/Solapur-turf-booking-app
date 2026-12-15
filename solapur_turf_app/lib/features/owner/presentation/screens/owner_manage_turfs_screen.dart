@@ -85,7 +85,7 @@ class _ManageTurfCard extends ConsumerWidget {
         border: Border.all(color: AppColors.dividerLight),
         boxShadow: [
           BoxShadow(
-            color: AppColors.shadowLight.withOpacity(0.05),
+            color: AppColors.shadowLight.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),

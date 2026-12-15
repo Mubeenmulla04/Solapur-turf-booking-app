@@ -846,6 +846,8 @@ mixin _$AvailabilitySlotModel {
   String get endTime => throw _privateConstructorUsedError;
   @JsonKey(defaultValue: 'AVAILABLE')
   String get status => throw _privateConstructorUsedError;
+  @JsonKey(defaultValue: 0)
+  dynamic get price => throw _privateConstructorUsedError;
 
   /// Serializes this AvailabilitySlotModel to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -869,7 +871,8 @@ abstract class $AvailabilitySlotModelCopyWith<$Res> {
       String date,
       @JsonKey(name: 'startTime') String startTime,
       @JsonKey(name: 'endTime') String endTime,
-      @JsonKey(defaultValue: 'AVAILABLE') String status});
+      @JsonKey(defaultValue: 'AVAILABLE') String status,
+      @JsonKey(defaultValue: 0) dynamic price});
 }
 
 /// @nodoc
@@ -894,6 +897,7 @@ class _$AvailabilitySlotModelCopyWithImpl<$Res,
     Object? startTime = null,
     Object? endTime = null,
     Object? status = null,
+    Object? price = freezed,
   }) {
     return _then(_value.copyWith(
       slotId: null == slotId
@@ -920,6 +924,10 @@ class _$AvailabilitySlotModelCopyWithImpl<$Res,
           ? _value.status
           : status // ignore: cast_nullable_to_non_nullable
               as String,
+      price: freezed == price
+          ? _value.price
+          : price // ignore: cast_nullable_to_non_nullable
+              as dynamic,
     ) as $Val);
   }
 }
@@ -939,7 +947,8 @@ abstract class _$$AvailabilitySlotModelImplCopyWith<$Res>
       String date,
       @JsonKey(name: 'startTime') String startTime,
       @JsonKey(name: 'endTime') String endTime,
-      @JsonKey(defaultValue: 'AVAILABLE') String status});
+      @JsonKey(defaultValue: 'AVAILABLE') String status,
+      @JsonKey(defaultValue: 0) dynamic price});
 }
 
 /// @nodoc
@@ -962,6 +971,7 @@ class __$$AvailabilitySlotModelImplCopyWithImpl<$Res>
     Object? startTime = null,
     Object? endTime = null,
     Object? status = null,
+    Object? price = freezed,
   }) {
     return _then(_$AvailabilitySlotModelImpl(
       slotId: null == slotId
@@ -988,6 +998,10 @@ class __$$AvailabilitySlotModelImplCopyWithImpl<$Res>
           ? _value.status
           : status // ignore: cast_nullable_to_non_nullable
               as String,
+      price: freezed == price
+          ? _value.price
+          : price // ignore: cast_nullable_to_non_nullable
+              as dynamic,
     ));
   }
 }
@@ -1001,7 +1015,8 @@ class _$AvailabilitySlotModelImpl implements _AvailabilitySlotModel {
       required this.date,
       @JsonKey(name: 'startTime') required this.startTime,
       @JsonKey(name: 'endTime') required this.endTime,
-      @JsonKey(defaultValue: 'AVAILABLE') required this.status});
+      @JsonKey(defaultValue: 'AVAILABLE') required this.status,
+      @JsonKey(defaultValue: 0) this.price});
 
   factory _$AvailabilitySlotModelImpl.fromJson(Map<String, dynamic> json) =>
       _$$AvailabilitySlotModelImplFromJson(json);
@@ -1023,10 +1038,13 @@ class _$AvailabilitySlotModelImpl implements _AvailabilitySlotModel {
   @override
   @JsonKey(defaultValue: 'AVAILABLE')
   final String status;
+  @override
+  @JsonKey(defaultValue: 0)
+  final dynamic price;
 
   @override
   String toString() {
-    return 'AvailabilitySlotModel(slotId: $slotId, turfId: $turfId, date: $date, startTime: $startTime, endTime: $endTime, status: $status)';
+    return 'AvailabilitySlotModel(slotId: $slotId, turfId: $turfId, date: $date, startTime: $startTime, endTime: $endTime, status: $status, price: $price)';
   }
 
   @override
@@ -1040,13 +1058,14 @@ class _$AvailabilitySlotModelImpl implements _AvailabilitySlotModel {
             (identical(other.startTime, startTime) ||
                 other.startTime == startTime) &&
             (identical(other.endTime, endTime) || other.endTime == endTime) &&
-            (identical(other.status, status) || other.status == status));
+            (identical(other.status, status) || other.status == status) &&
+            const DeepCollectionEquality().equals(other.price, price));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(
-      runtimeType, slotId, turfId, date, startTime, endTime, status);
+  int get hashCode => Object.hash(runtimeType, slotId, turfId, date, startTime,
+      endTime, status, const DeepCollectionEquality().hash(price));
 
   /// Create a copy of AvailabilitySlotModel
   /// with the given fields replaced by the non-null parameter values.
@@ -1072,7 +1091,8 @@ abstract class _AvailabilitySlotModel implements AvailabilitySlotModel {
           required final String date,
           @JsonKey(name: 'startTime') required final String startTime,
           @JsonKey(name: 'endTime') required final String endTime,
-          @JsonKey(defaultValue: 'AVAILABLE') required final String status}) =
+          @JsonKey(defaultValue: 'AVAILABLE') required final String status,
+          @JsonKey(defaultValue: 0) final dynamic price}) =
       _$AvailabilitySlotModelImpl;
 
   factory _AvailabilitySlotModel.fromJson(Map<String, dynamic> json) =
@@ -1095,6 +1115,9 @@ abstract class _AvailabilitySlotModel implements AvailabilitySlotModel {
   @override
   @JsonKey(defaultValue: 'AVAILABLE')
   String get status;
+  @override
+  @JsonKey(defaultValue: 0)
+  dynamic get price;
 
   /// Create a copy of AvailabilitySlotModel
   /// with the given fields replaced by the non-null parameter values.

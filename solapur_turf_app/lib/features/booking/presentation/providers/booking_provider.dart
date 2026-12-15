@@ -11,23 +11,17 @@ import '../../domain/repositories/booking_repository.dart';
 part 'booking_provider.freezed.dart';
 part 'booking_provider.g.dart';
 
-// ── Repository ────────────────────────────────────────────────────────────────
-
 @riverpod
-BookingRepository bookingRepository(Ref ref) =>
-    BookingRepositoryImpl(
+BookingRepository bookingRepository(Ref ref) => BookingRepositoryImpl(
       BookingRemoteDataSourceImpl(ref.watch(apiClientProvider)),
     );
-
-
-// ── Create Booking State ──────────────────────────────────────────────────────
 
 @freezed
 class BookingFlowState with _$BookingFlowState {
   const factory BookingFlowState.idle() = _Idle;
   const factory BookingFlowState.creating() = _Creating;
-  const factory BookingFlowState.awaitingPayment(
-      CreateBookingResult result) = _AwaitingPayment;
+  const factory BookingFlowState.awaitingPayment(CreateBookingResult result) =
+      _AwaitingPayment;
   const factory BookingFlowState.verifying() = _Verifying;
   const factory BookingFlowState.success(Booking booking) = _Success;
   const factory BookingFlowState.error(String message) = _FlowError;
@@ -43,7 +37,8 @@ class BookingNotifier extends _$BookingNotifier {
     required String bookingDate,
     required String startTime,
     required String endTime,
-    required String paymentMethod,
+    String paymentMethod = 'FULL_ONLINE',
+    String? idempotencyKey,
   }) async {
     state = const BookingFlowState.creating();
     final result = await ref.read(bookingRepositoryProvider).createBooking(
@@ -52,6 +47,7 @@ class BookingNotifier extends _$BookingNotifier {
           startTime: startTime,
           endTime: endTime,
           paymentMethod: paymentMethod,
+          idempotencyKey: idempotencyKey,
         );
     result.fold(
       (f) => state = BookingFlowState.error(f.userMessage),
@@ -66,7 +62,6 @@ class BookingNotifier extends _$BookingNotifier {
     required String orderId,
   }) async {
     state = const BookingFlowState.verifying();
-    // Retry up to 3 times
     for (var i = 0; i < 3; i++) {
       final result = await ref.read(bookingRepositoryProvider).verifyPayment(
             bookingId: bookingId,
@@ -74,28 +69,39 @@ class BookingNotifier extends _$BookingNotifier {
             signature: signature,
             orderId: orderId,
           );
-      final stop = result.fold(
-        (f) {
-          if (i == 2) state = BookingFlowState.error(f.userMessage);
-          return i == 2; // stop on last attempt
-        },
-        (_) {
-          // If verification succeeded, fetch the booking details again to show success
-          return false; // will continue to the success part below
-        },
-      );
-
       if (result.isRight()) {
-        final bookingResult = await ref.read(bookingRepositoryProvider).getBookingById(bookingId);
+        final bookingResult =
+            await ref.read(bookingRepositoryProvider).getBookingById(bookingId);
         bookingResult.fold(
           (f) => state = BookingFlowState.error(f.userMessage),
           (booking) => state = BookingFlowState.success(booking),
         );
-        break;
+        return;
       }
-      if (stop) break;
+      if (i == 2) {
+        await reconcilePayment(bookingId);
+        return;
+      }
       await Future.delayed(const Duration(seconds: 1));
     }
+  }
+
+  Future<void> reconcilePayment(String bookingId) async {
+    state = const BookingFlowState.verifying();
+    final result =
+        await ref.read(bookingRepositoryProvider).reconcilePayment(bookingId);
+    result.fold(
+      (f) => state = BookingFlowState.error(f.userMessage),
+      (booking) {
+        if (booking.paymentStatus == PaymentStatus.paid) {
+          state = BookingFlowState.success(booking);
+        } else {
+          state = const BookingFlowState.error(
+            'Payment not captured yet. You can retry checkout within your reservation window.',
+          );
+        }
+      },
+    );
   }
 
   Future<void> reportPaymentFailure({
@@ -121,11 +127,8 @@ class BookingNotifier extends _$BookingNotifier {
   void reset() => state = const BookingFlowState.idle();
 }
 
-// ── My Bookings ───────────────────────────────────────────────────────────────
-
 @riverpod
 Future<List<Booking>> myBookings(Ref ref) async {
-  final result =
-      await ref.watch(bookingRepositoryProvider).getMyBookings();
+  final result = await ref.watch(bookingRepositoryProvider).getMyBookings();
   return result.fold((f) => throw f, (data) => data);
 }

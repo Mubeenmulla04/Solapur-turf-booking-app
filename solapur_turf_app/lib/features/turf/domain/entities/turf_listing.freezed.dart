@@ -619,7 +619,9 @@ mixin _$AvailabilitySlot {
   String get date => throw _privateConstructorUsedError;
   String get startTime => throw _privateConstructorUsedError;
   String get endTime => throw _privateConstructorUsedError;
-  String get status => throw _privateConstructorUsedError;
+  String get status =>
+      throw _privateConstructorUsedError; // AVAILABLE, BOOKED, BLOCKED, MAINTENANCE
+  double get price => throw _privateConstructorUsedError;
 
   /// Create a copy of AvailabilitySlot
   /// with the given fields replaced by the non-null parameter values.
@@ -640,7 +642,8 @@ abstract class $AvailabilitySlotCopyWith<$Res> {
       String date,
       String startTime,
       String endTime,
-      String status});
+      String status,
+      double price});
 }
 
 /// @nodoc
@@ -664,6 +667,7 @@ class _$AvailabilitySlotCopyWithImpl<$Res, $Val extends AvailabilitySlot>
     Object? startTime = null,
     Object? endTime = null,
     Object? status = null,
+    Object? price = null,
   }) {
     return _then(_value.copyWith(
       slotId: null == slotId
@@ -690,6 +694,10 @@ class _$AvailabilitySlotCopyWithImpl<$Res, $Val extends AvailabilitySlot>
           ? _value.status
           : status // ignore: cast_nullable_to_non_nullable
               as String,
+      price: null == price
+          ? _value.price
+          : price // ignore: cast_nullable_to_non_nullable
+              as double,
     ) as $Val);
   }
 }
@@ -708,7 +716,8 @@ abstract class _$$AvailabilitySlotImplCopyWith<$Res>
       String date,
       String startTime,
       String endTime,
-      String status});
+      String status,
+      double price});
 }
 
 /// @nodoc
@@ -730,6 +739,7 @@ class __$$AvailabilitySlotImplCopyWithImpl<$Res>
     Object? startTime = null,
     Object? endTime = null,
     Object? status = null,
+    Object? price = null,
   }) {
     return _then(_$AvailabilitySlotImpl(
       slotId: null == slotId
@@ -756,6 +766,10 @@ class __$$AvailabilitySlotImplCopyWithImpl<$Res>
           ? _value.status
           : status // ignore: cast_nullable_to_non_nullable
               as String,
+      price: null == price
+          ? _value.price
+          : price // ignore: cast_nullable_to_non_nullable
+              as double,
     ));
   }
 }
@@ -769,7 +783,8 @@ class _$AvailabilitySlotImpl extends _AvailabilitySlot {
       required this.date,
       required this.startTime,
       required this.endTime,
-      required this.status})
+      required this.status,
+      this.price = 0.0})
       : super._();
 
   @override
@@ -784,10 +799,14 @@ class _$AvailabilitySlotImpl extends _AvailabilitySlot {
   final String endTime;
   @override
   final String status;
+// AVAILABLE, BOOKED, BLOCKED, MAINTENANCE
+  @override
+  @JsonKey()
+  final double price;
 
   @override
   String toString() {
-    return 'AvailabilitySlot(slotId: $slotId, turfId: $turfId, date: $date, startTime: $startTime, endTime: $endTime, status: $status)';
+    return 'AvailabilitySlot(slotId: $slotId, turfId: $turfId, date: $date, startTime: $startTime, endTime: $endTime, status: $status, price: $price)';
   }
 
   @override
@@ -801,12 +820,13 @@ class _$AvailabilitySlotImpl extends _AvailabilitySlot {
             (identical(other.startTime, startTime) ||
                 other.startTime == startTime) &&
             (identical(other.endTime, endTime) || other.endTime == endTime) &&
-            (identical(other.status, status) || other.status == status));
+            (identical(other.status, status) || other.status == status) &&
+            (identical(other.price, price) || other.price == price));
   }
 
   @override
   int get hashCode => Object.hash(
-      runtimeType, slotId, turfId, date, startTime, endTime, status);
+      runtimeType, slotId, turfId, date, startTime, endTime, status, price);
 
   /// Create a copy of AvailabilitySlot
   /// with the given fields replaced by the non-null parameter values.
@@ -825,7 +845,8 @@ abstract class _AvailabilitySlot extends AvailabilitySlot {
       required final String date,
       required final String startTime,
       required final String endTime,
-      required final String status}) = _$AvailabilitySlotImpl;
+      required final String status,
+      final double price}) = _$AvailabilitySlotImpl;
   const _AvailabilitySlot._() : super._();
 
   @override
@@ -839,7 +860,9 @@ abstract class _AvailabilitySlot extends AvailabilitySlot {
   @override
   String get endTime;
   @override
-  String get status;
+  String get status; // AVAILABLE, BOOKED, BLOCKED, MAINTENANCE
+  @override
+  double get price;
 
   /// Create a copy of AvailabilitySlot
   /// with the given fields replaced by the non-null parameter values.

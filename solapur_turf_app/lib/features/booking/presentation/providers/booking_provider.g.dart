@@ -40,7 +40,7 @@ final myBookingsProvider = AutoDisposeFutureProvider<List<Booking>>.internal(
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
 typedef MyBookingsRef = AutoDisposeFutureProviderRef<List<Booking>>;
-String _$bookingNotifierHash() => r'4d70ce07cf4955b45d80fb0a9f01fcc01a05388c';
+String _$bookingNotifierHash() => r'0602ecea951290a17795a90fd3211a74b099221c';
 
 /// See also [BookingNotifier].
 @ProviderFor(BookingNotifier)

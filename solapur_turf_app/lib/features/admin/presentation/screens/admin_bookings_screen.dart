@@ -154,7 +154,7 @@ class _AdminBookingTile extends ConsumerWidget {
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: _statusColor(status).withOpacity(0.1),
+                        color: _statusColor(status).withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Icon(Icons.confirmation_num_rounded, size: 16, color: _statusColor(status)),
@@ -242,9 +242,9 @@ class _AdminBookingTile extends ConsumerWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: payStatus.toUpperCase() == 'PAID' ? AppColors.success.withOpacity(0.1) : AppColors.warning.withOpacity(0.1),
+                    color: payStatus.toUpperCase() == 'PAID' ? AppColors.success.withValues(alpha: 0.1) : AppColors.warning.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: payStatus.toUpperCase() == 'PAID' ? AppColors.success.withOpacity(0.3) : AppColors.warning.withOpacity(0.3)),
+                    border: Border.all(color: payStatus.toUpperCase() == 'PAID' ? AppColors.success.withValues(alpha: 0.3) : AppColors.warning.withValues(alpha: 0.3)),
                   ),
                   child: Row(
                     children: [
@@ -320,16 +320,18 @@ class _AdminBookingTile extends ConsumerWidget {
               
               final dio = ref.read(apiClientProvider);
               try {
-                await dio.post('/payments/refund-booking/$bookingId', data: {
+                await dio.post('/admin/bookings/$bookingId/refund', data: {
                   'amount': refundAmount,
                   'reason': 'Admin initiated refund from Ledger',
                 });
-                Navigator.pop(context);
                 ref.invalidate(_adminBookingsProvider);
+                if (!context.mounted) return;
+                Navigator.pop(context);
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('Refund processed successfully!'), backgroundColor: AppColors.success),
                 );
               } catch (e) {
+                if (!context.mounted) return;
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(content: Text('Refund failed: $e'), backgroundColor: AppColors.error),
                 );

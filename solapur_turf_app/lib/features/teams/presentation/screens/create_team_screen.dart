@@ -104,7 +104,7 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
                   child: Container(
                     padding: const EdgeInsets.all(24),
                     decoration: BoxDecoration(
-                      color: AppColors.primaryContainer.withOpacity(0.5),
+                      color: AppColors.primaryContainer.withValues(alpha: 0.5),
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(Icons.shield_outlined, size: 64, color: AppColors.primary),
@@ -199,7 +199,7 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
                   onPressed: _isLoading ? null : _submit,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
-                    disabledBackgroundColor: AppColors.primary.withOpacity(0.5),
+                    disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.5),
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     elevation: 0,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),

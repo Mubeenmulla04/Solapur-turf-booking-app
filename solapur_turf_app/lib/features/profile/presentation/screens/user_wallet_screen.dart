@@ -134,7 +134,7 @@ class _UserWalletScreenState extends ConsumerState<UserWalletScreen> {
                     borderRadius: BorderRadius.circular(24),
                     boxShadow: [
                       BoxShadow(
-                        color: AppColors.primary.withOpacity(0.3),
+                        color: AppColors.primary.withValues(alpha: 0.3),
                         blurRadius: 15,
                         offset: const Offset(0, 8),
                       )
@@ -182,7 +182,7 @@ class _UserWalletScreenState extends ConsumerState<UserWalletScreen> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                             decoration: BoxDecoration(
-                              color: AppColors.surfaceLight.withOpacity(0.2),
+                              color: AppColors.surfaceLight.withValues(alpha: 0.2),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Row(
@@ -248,7 +248,7 @@ class _UserWalletScreenState extends ConsumerState<UserWalletScreen> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: isCredit ? AppColors.success.withOpacity(0.1) : AppColors.errorContainer,
+              color: isCredit ? AppColors.success.withValues(alpha: 0.1) : AppColors.errorContainer,
               shape: BoxShape.circle,
             ),
             child: Icon(

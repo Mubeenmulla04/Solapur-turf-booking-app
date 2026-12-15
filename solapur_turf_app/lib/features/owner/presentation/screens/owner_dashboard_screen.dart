@@ -159,7 +159,7 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
                   Container(
                     padding: const EdgeInsets.all(24),
                     decoration: BoxDecoration(
-                      color: AppColors.error.withOpacity(0.1),
+                      color: AppColors.error.withValues(alpha: 0.1),
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(Icons.block_rounded, size: 64, color: AppColors.error),
@@ -208,7 +208,7 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
                   TextButton(
                     onPressed: () {
                       ref.read(authNotifierProvider.notifier).logout();
-                      context.go('/login');
+                      context.go('/auth/login');
                     },
                     child: const Text('Logout', style: TextStyle(color: AppColors.textSecondaryLight)),
                   )
@@ -338,7 +338,7 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
                           border: Border.all(color: AppColors.dividerLight),
                           boxShadow: [
                             BoxShadow(
-                              color: AppColors.shadowLight.withOpacity(0.02),
+                              color: AppColors.shadowLight.withValues(alpha: 0.02),
                               blurRadius: 10,
                               offset: const Offset(0, 4),
                             ),
@@ -435,7 +435,7 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
                       borderRadius: BorderRadius.circular(24),
                       boxShadow: [
                         BoxShadow(
-                          color: AppColors.primary.withOpacity(0.3),
+                          color: AppColors.primary.withValues(alpha: 0.3),
                           blurRadius: 20,
                           offset: const Offset(0, 8),
                         )
@@ -458,7 +458,7 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
                                   Container(
                                     padding: const EdgeInsets.all(14),
                                     decoration: BoxDecoration(
-                                      color: Colors.white.withOpacity(0.2),
+                                      color: Colors.white.withValues(alpha: 0.2),
                                       borderRadius: BorderRadius.circular(16),
                                     ),
                                     child: const Icon(Icons.stadium_rounded, color: Colors.white, size: 32),
@@ -467,7 +467,7 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                     decoration: BoxDecoration(
-                                      color: Colors.white.withOpacity(0.2),
+                                      color: Colors.white.withValues(alpha: 0.2),
                                       borderRadius: BorderRadius.circular(12),
                                     ),
                                     child: const Text('GROW', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 0.8)),
@@ -488,7 +488,7 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
                                   const Gap(8),
                                   Container(
                                     padding: const EdgeInsets.all(6),
-                                    decoration: BoxDecoration(color: Colors.white.withOpacity(0.2), shape: BoxShape.circle),
+                                    decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), shape: BoxShape.circle),
                                     child: const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 16),
                                   ),
                                 ],
@@ -629,7 +629,7 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
                             gradient: LinearGradient(
                               colors: [
                                 AppColors.primaryContainer,
-                                AppColors.primaryContainer.withOpacity(0.5)
+                                AppColors.primaryContainer.withValues(alpha: 0.5)
                               ],
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
@@ -637,7 +637,7 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(
                                 color:
-                                    AppColors.primary.withOpacity(0.2)),
+                                    AppColors.primary.withValues(alpha: 0.2)),
                           ),
                           child: Row(
                             children: [
@@ -685,6 +685,64 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
                           ),
                         ),
                       ),
+                      const Gap(12),
+                      GestureDetector(
+                        onTap: () => context.push('/owner/slots'),
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(
+                            color: AppColors.surfaceLight,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: AppColors.dividerLight),
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: AppColors.warning.withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                child: const Icon(
+                                  Icons.calendar_month_rounded,
+                                  color: AppColors.warning,
+                                  size: 24,
+                                ),
+                              ),
+                              const Gap(16),
+                              const Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Slot Calendar & Blocking',
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppColors.textPrimaryLight,
+                                      ),
+                                    ),
+                                    Gap(2),
+                                    Text(
+                                      'Block maintenance windows or check hourly slots',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: AppColors.textSecondaryLight,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const Icon(
+                                Icons.arrow_forward_ios_rounded,
+                                size: 16,
+                                color: AppColors.textSecondaryLight,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -714,9 +772,9 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
-              color: AppColors.warning.withOpacity(0.1),
+              color: AppColors.warning.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.warning.withOpacity(0.3)),
+              border: Border.all(color: AppColors.warning.withValues(alpha: 0.3)),
             ),
             child: Row(
               children: [

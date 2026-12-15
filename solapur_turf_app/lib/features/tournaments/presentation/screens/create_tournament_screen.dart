@@ -163,7 +163,7 @@ class _CreateTournamentScreenState
                     ),
                     borderRadius: BorderRadius.circular(24),
                     boxShadow: [
-                      BoxShadow(color: const Color(0xFF0F172A).withOpacity(0.15), blurRadius: 20, offset: const Offset(0, 8)),
+                      BoxShadow(color: const Color(0xFF0F172A).withValues(alpha: 0.15), blurRadius: 20, offset: const Offset(0, 8)),
                     ],
                   ),
                   child: Stack(
@@ -172,14 +172,14 @@ class _CreateTournamentScreenState
                       Positioned(
                         right: -30,
                         top: -30,
-                        child: Icon(Icons.emoji_events_rounded, size: 140, color: Colors.white.withOpacity(0.05)),
+                        child: Icon(Icons.emoji_events_rounded, size: 140, color: Colors.white.withValues(alpha: 0.05)),
                       ),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(color: const Color(0xFF10B981).withOpacity(0.2), borderRadius: BorderRadius.circular(20)),
+                            decoration: BoxDecoration(color: const Color(0xFF10B981).withValues(alpha: 0.2), borderRadius: BorderRadius.circular(20)),
                             child: const Text('TOURNAMENT CONFIG', style: TextStyle(color: Color(0xFF10B981), fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1)),
                           ),
                           const Gap(16),
@@ -190,7 +190,7 @@ class _CreateTournamentScreenState
                           const Gap(8),
                           Text(
                             'Setup the framework, define prize pools, and open up registrations.',
-                            style: TextStyle(fontSize: 14, color: Colors.white.withOpacity(0.7), height: 1.4, fontWeight: FontWeight.w500),
+                            style: TextStyle(fontSize: 14, color: Colors.white.withValues(alpha: 0.7), height: 1.4, fontWeight: FontWeight.w500),
                           ),
                         ],
                       ),
@@ -361,7 +361,7 @@ class _CreateTournamentScreenState
                     padding: const EdgeInsets.symmetric(vertical: 20),
                     elevation: 0,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                    shadowColor: const Color(0xFF10B981).withOpacity(0.5),
+                    shadowColor: const Color(0xFF10B981).withValues(alpha: 0.5),
                   ),
                   child: _isLoading
                       ? const SizedBox(
@@ -414,7 +414,7 @@ class _CreateTournamentScreenState
         boxShadow: [
           if (!isDark)
             BoxShadow(
-              color: const Color(0xFF0F172A).withOpacity(0.04),
+              color: const Color(0xFF0F172A).withValues(alpha: 0.04),
               blurRadius: 20,
               offset: const Offset(0, 8),
             )

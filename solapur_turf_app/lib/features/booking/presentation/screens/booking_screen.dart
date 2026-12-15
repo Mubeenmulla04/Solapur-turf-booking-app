@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,10 +29,15 @@ class BookingScreen extends ConsumerStatefulWidget {
 class _BookingScreenState extends ConsumerState<BookingScreen> {
   DateTime _selectedDate = DateTime.now();
   final List<AvailabilitySlot> _selectedSlots = [];
-  PaymentMethod _paymentMethod = PaymentMethod.fullOnline;
+  final PaymentMethod _paymentMethod = PaymentMethod.fullOnline;
   late final Razorpay _razorpay;
   String? _pendingBookingId;
   String? _pendingOrderId;
+  CreateBookingResult? _pendingResult;
+  bool _submitting = false;
+  Timer? _reservationTimer;
+  Duration _remainingHold = Duration.zero;
+  int _checkoutNonce = 1;
 
   @override
   void initState() {
@@ -43,6 +50,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
 
   @override
   void dispose() {
+    _reservationTimer?.cancel();
     _razorpay.clear();
     super.dispose();
   }
@@ -52,22 +60,56 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
   double get _totalAmount {
     if (_selectedSlots.isEmpty) return 0;
     final turfAsync = ref.read(turfDetailProvider(widget.turfId));
-    final rate = turfAsync.valueOrNull?.hourlyRate ?? 0;
-    return rate * _selectedSlots.length; 
+    final fallbackRate = turfAsync.valueOrNull?.hourlyRate ?? 0;
+    return _selectedSlots.fold<double>(
+      0,
+      (sum, slot) => sum + (slot.price > 0 ? slot.price : fallbackRate),
+    );
+  }
+
+  void _startReservationCountdown(CreateBookingResult result) {
+    _reservationTimer?.cancel();
+    var target = DateTime.now().add(
+      const Duration(minutes: AppConstants.reservationExpiryMinutes),
+    );
+    if (result.reservedUntil != null && result.reservedUntil!.isNotEmpty) {
+      final parsed = DateTime.tryParse(result.reservedUntil!);
+      if (parsed != null && parsed.isAfter(DateTime.now())) {
+        target = parsed;
+      }
+    }
+    setState(() {
+      _pendingResult = result;
+      _remainingHold = target.difference(DateTime.now());
+    });
+    _reservationTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      final diff = target.difference(DateTime.now());
+      if (diff.isNegative || diff.inSeconds <= 0) {
+        timer.cancel();
+        setState(() => _remainingHold = Duration.zero);
+      } else {
+        setState(() => _remainingHold = diff);
+      }
+    });
   }
 
   void _openRazorpay(CreateBookingResult result) {
     _pendingBookingId = result.bookingId;
     _pendingOrderId = result.razorpayOrderId;
+    _startReservationCountdown(result);
     _razorpay.open({
       'key': AppConstants.razorpayKeyId,
-      'amount': (result.onlineAmount * 100).round(), 
+      'amount': (result.onlineAmount * 100).round(),
       'name': AppConstants.razorpayAppName,
-      'description': 'Turf Booking',
+      'description': '100% Online Turf Booking',
       'order_id': result.razorpayOrderId,
       'currency': result.currency,
       'prefill': {'contact': '', 'email': ''},
-      'theme': {'color': '#0E7C61'}, // Deep Green Primary
+      'theme': {'color': '#0E7C61'},
     });
   }
 
@@ -103,37 +145,49 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
   void _onExternalWallet(ExternalWalletResponse response) {}
 
   Future<void> _confirmBooking() async {
-    if (_selectedSlots.isEmpty) return;
-    HapticFeedback.mediumImpact();
-    // Sort slots by time
-    _selectedSlots.sort((a, b) => a.startTime.compareTo(b.startTime));
-
-    // Check for gaps (Item #27)
-    for (int i = 0; i < _selectedSlots.length - 1; i++) {
-      final current = AppFormatters.parseTimeString(_selectedSlots[i].endTime);
-      final next = AppFormatters.parseTimeString(_selectedSlots[i+1].startTime);
-      if (current != next) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Please select consecutive time slots (no gaps).'),
-            backgroundColor: AppColors.error,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-        return;
-      }
+    if (_selectedSlots.isEmpty || _submitting) return;
+    if (_pendingResult != null &&
+        _pendingBookingId != null &&
+        _remainingHold > Duration.zero) {
+      _openRazorpay(_pendingResult!);
+      return;
     }
 
-    final startTime = _selectedSlots.first.startTime;
-    final endTime = _selectedSlots.last.endTime;
+    setState(() => _submitting = true);
+    try {
+      HapticFeedback.mediumImpact();
+      _selectedSlots.sort((a, b) => a.startTime.compareTo(b.startTime));
 
-    await ref.read(bookingNotifierProvider.notifier).createBooking(
-          turfId: widget.turfId,
-          bookingDate: _dateString,
-          startTime: startTime,
-          endTime: endTime,
-          paymentMethod: _paymentMethod.apiValue,
-        );
+      for (int i = 0; i < _selectedSlots.length - 1; i++) {
+        final current = AppFormatters.parseTimeString(_selectedSlots[i].endTime);
+        final next = AppFormatters.parseTimeString(_selectedSlots[i + 1].startTime);
+        if (current != next) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Please select consecutive time slots (no gaps).'),
+              backgroundColor: AppColors.error,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+          return;
+        }
+      }
+
+      final startTime = _selectedSlots.first.startTime;
+      final endTime = _selectedSlots.last.endTime;
+      final idemKey = 'bk_${widget.turfId}_${_dateString}_${startTime}_${endTime}_$_checkoutNonce';
+
+      await ref.read(bookingNotifierProvider.notifier).createBooking(
+            turfId: widget.turfId,
+            bookingDate: _dateString,
+            startTime: startTime,
+            endTime: endTime,
+            paymentMethod: PaymentMethod.fullOnline.apiValue,
+            idempotencyKey: idemKey,
+          );
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
   }
 
   @override
@@ -150,7 +204,14 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
           ref.invalidate(
             availableSlotsProvider(turfId: widget.turfId, date: _dateString),
           );
-          setState(() => _selectedSlots.clear());
+          _reservationTimer?.cancel();
+          setState(() {
+            _selectedSlots.clear();
+            _pendingBookingId = null;
+            _pendingOrderId = null;
+            _pendingResult = null;
+            _checkoutNonce++;
+          });
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Booking confirmed! 🎉'),
@@ -234,7 +295,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                                 borderRadius: BorderRadius.circular(12),
                                 image: turf.imageUrls?.isNotEmpty == true
                                     ? DecorationImage(
-                                        image: NetworkImage(turf.imageUrls!.first),
+                                        image: CachedNetworkImageProvider(turf.imageUrls!.first),
                                         fit: BoxFit.cover,
                                       )
                                     : null,
@@ -299,6 +360,10 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                           setState(() {
                             _selectedDate = d;
                             _selectedSlots.clear();
+                            _pendingResult = null;
+                            _pendingBookingId = null;
+                            _reservationTimer?.cancel();
+                            _checkoutNonce++;
                           });
                         },
                       ),
@@ -361,20 +426,47 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                 
                       const Gap(32),
                 
-                      // ── Step 3: Payment Method ────────────────────────────────────
+                      // ── Step 3: 100% Online Payment Info ────────────────────────
                       const _SectionHeader(
                         number: '3',
-                        title: 'Payment Method',
+                        title: '100% Online Payment',
                       ),
                       const Gap(16),
                       _PaymentMethodSelector(
                         selected: _paymentMethod,
-                        onChanged: (pm) {
-                          HapticFeedback.selectionClick();
-                          setState(() => _paymentMethod = pm);
-                        },
                         totalAmount: _totalAmount,
                       ),
+                      if (_pendingBookingId != null && _remainingHold > Duration.zero) ...[
+                        const Gap(16),
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: AppColors.warning.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: AppColors.warning),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.timer_outlined, color: AppColors.warning),
+                              const Gap(10),
+                              Expanded(
+                                child: Text(
+                                  'Slot held for ${_remainingHold.inMinutes.toString().padLeft(2, '0')}:${(_remainingHold.inSeconds % 60).toString().padLeft(2, '0')}. Complete online payment or verify payment status.',
+                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: isLoading
+                                    ? null
+                                    : () => ref
+                                        .read(bookingNotifierProvider.notifier)
+                                        .reconcilePayment(_pendingBookingId!),
+                                child: const Text('Verify Status'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                 
                       const Gap(32),
                 
@@ -439,7 +531,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                       color: AppColors.surfaceLight,
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.05),
+                          color: Colors.black.withValues(alpha: 0.05),
                           blurRadius: 20,
                           offset: const Offset(0, -5),
                         )
@@ -452,35 +544,28 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
-                            _paymentMethod == PaymentMethod.cashOnBooking ? 'Pay at Venue' : 'Total Amount',
-                            style: const TextStyle(
+                          const Text(
+                            'Pay Online (100%)',
+                            style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
                               color: AppColors.textSecondaryLight,
                             ),
                           ),
                           Text(
-                            AppFormatters.formatCurrency(
-                              _totalAmount,
-                            ),
+                            AppFormatters.formatCurrency(_totalAmount),
                             style: const TextStyle(
                               fontSize: 24,
                               fontWeight: FontWeight.bold,
                               color: AppColors.textPrimaryLight,
                             ),
                           ),
-                          if (_paymentMethod != PaymentMethod.fullOnline)
-                            Text(
-                              'Total: ${AppFormatters.formatCurrency(_totalAmount)}',
-                              style: const TextStyle(fontSize: 10, color: AppColors.textHint),
-                            ),
                         ],
                       ),
                       const Gap(24),
                       Expanded(
                         child: ElevatedButton(
-                          onPressed: isLoading ? null : _confirmBooking,
+                          onPressed: (isLoading || _submitting) ? null : _confirmBooking,
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.primary,
                             foregroundColor: Colors.white,
@@ -596,7 +681,7 @@ class _DatePicker extends StatelessWidget {
                 boxShadow: isSelected
                     ? [
                         BoxShadow(
-                          color: AppColors.primary.withOpacity(0.3),
+                          color: AppColors.primary.withValues(alpha: 0.3),
                           blurRadius: 10,
                           offset: const Offset(0, 4),
                         )
@@ -678,13 +763,13 @@ class _SlotGrid extends StatelessWidget {
             curve: Curves.easeInOut,
             decoration: BoxDecoration(
               color: isBooked
-                  ? Colors.grey.withOpacity(0.05)
+                  ? Colors.grey.withValues(alpha: 0.05)
                   : isSelected
                       ? AppColors.primary
                       : AppColors.surfaceLight,
               border: Border.all(
                 color: isBooked
-                    ? AppColors.dividerLight.withOpacity(0.5)
+                    ? AppColors.dividerLight.withValues(alpha: 0.5)
                     : isSelected
                         ? AppColors.primary
                         : AppColors.dividerLight,
@@ -694,7 +779,7 @@ class _SlotGrid extends StatelessWidget {
               boxShadow: isSelected
                   ? [
                       BoxShadow(
-                        color: AppColors.primary.withOpacity(0.25),
+                        color: AppColors.primary.withValues(alpha: 0.25),
                         blurRadius: 10,
                         offset: const Offset(0, 4),
                       )
@@ -707,7 +792,7 @@ class _SlotGrid extends StatelessWidget {
                   Positioned(
                     top: 6,
                     right: 6,
-                    child: Icon(Icons.lock_outline, size: 12, color: AppColors.textHint.withOpacity(0.5)),
+                    child: Icon(Icons.lock_outline, size: 12, color: AppColors.textHint.withValues(alpha: 0.5)),
                   ),
                 Center(
                   child: Column(
@@ -732,7 +817,7 @@ class _SlotGrid extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 10,
                           color: isBooked
-                              ? AppColors.textHint.withOpacity(0.3)
+                              ? AppColors.textHint.withValues(alpha: 0.3)
                               : isSelected
                                   ? Colors.white70
                                   : AppColors.textSecondaryLight,
@@ -753,86 +838,53 @@ class _SlotGrid extends StatelessWidget {
 
 class _PaymentMethodSelector extends StatelessWidget {
   final PaymentMethod selected;
-  final ValueChanged<PaymentMethod> onChanged;
   final double totalAmount;
 
   const _PaymentMethodSelector({
     required this.selected,
-    required this.onChanged,
     required this.totalAmount,
   });
 
   @override
   Widget build(BuildContext context) {
-    final methods = [
-      PaymentMethod.fullOnline,
-    ];
-
-    return Column(
-      children: methods.map((pm) {
-        final isSelected = selected == pm;
-        final advanceAmount = totalAmount;
-
-        return GestureDetector(
-          onTap: () => onChanged(pm),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            margin: const EdgeInsets.only(bottom: 12),
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: isSelected ? AppColors.primaryContainer.withOpacity(0.5) : AppColors.surfaceLight,
-              border: Border.all(
-                color: isSelected ? AppColors.primary : AppColors.dividerLight,
-                width: isSelected ? 2 : 1,
-              ),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Row(
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.primaryContainer.withValues(alpha: 0.45),
+        border: Border.all(color: AppColors.primary, width: 1.5),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.verified_user_rounded, color: AppColors.primary, size: 28),
+          const Gap(14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 24,
-                  height: 24,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: isSelected ? AppColors.primary : AppColors.textHint,
-                      width: isSelected ? 6 : 2,
-                    ),
+                Text(
+                  selected.label,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.primaryDark,
                   ),
                 ),
-                const Gap(16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        pm.label,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                          color: isSelected
-                              ? AppColors.primaryDark
-                              : AppColors.textPrimaryLight,
-                        ),
-                      ),
-                      const Gap(4),
-                      Text(
-                        totalAmount > 0 
-                            ? (pm == PaymentMethod.cashOnBooking ? 'Pay ${AppFormatters.formatCurrency(totalAmount)} at the venue' : 'Pay ${AppFormatters.formatCurrency(advanceAmount)} now to reserve')
-                            : 'Select slots to see pricing',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: AppColors.textSecondaryLight,
-                        ),
-                      ),
-                    ],
+                const Gap(4),
+                Text(
+                  totalAmount > 0
+                      ? 'Pay ${AppFormatters.formatCurrency(totalAmount)} securely via Razorpay (UPI / Card / NetBanking). Reservation held for 10 minutes.'
+                      : 'Select slots above to see exact dynamic pricing.',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textSecondaryLight,
                   ),
                 ),
               ],
             ),
           ),
-        );
-      }).toList(),
+        ],
+      ),
     );
   }
 }
@@ -854,10 +906,6 @@ class _CheckoutReceipt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final onlineAmount =
-        paymentMethod == PaymentMethod.cashOnBooking ? 0.0 : totalAmount;
-    final cashAmount = totalAmount - onlineAmount;
-
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surfaceLight,
@@ -883,39 +931,28 @@ class _CheckoutReceipt extends StatelessWidget {
                 _ReceiptRow(label: 'Duration', value: '${slots.length} Hours'),
                 const Gap(12),
                 _ReceiptRow(label: 'Base Rate', value: '${AppFormatters.formatCurrency(turf.hourlyRate)} / hr'),
-                
                 const Gap(16),
                 const Divider(color: AppColors.dividerLight),
                 const Gap(16),
-                
-                _ReceiptRow(label: 'Total Required Setup', value: AppFormatters.formatCurrency(totalAmount), bold: true),
+                _ReceiptRow(label: 'Booking Total', value: AppFormatters.formatCurrency(totalAmount), bold: true),
               ],
             ),
           ),
-          
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: AppColors.primaryContainer.withOpacity(0.5),
+              color: AppColors.primaryContainer.withValues(alpha: 0.5),
               borderRadius: const BorderRadius.vertical(bottom: Radius.circular(20)),
             ),
             child: Column(
               children: [
                 _ReceiptRow(
-                  label: 'To Pay Now', 
-                  value: AppFormatters.formatCurrency(onlineAmount),
+                  label: '100% Online Checkout',
+                  value: AppFormatters.formatCurrency(totalAmount),
                   color: AppColors.primaryDark,
                   bold: true,
                   valueSize: 18,
                 ),
-                if (cashAmount > 0) ...[
-                  const Gap(8),
-                  _ReceiptRow(
-                    label: 'Pay at Venue', 
-                    value: AppFormatters.formatCurrency(cashAmount),
-                    color: AppColors.textSecondaryLight,
-                  ),
-                ]
               ],
             ),
           ),

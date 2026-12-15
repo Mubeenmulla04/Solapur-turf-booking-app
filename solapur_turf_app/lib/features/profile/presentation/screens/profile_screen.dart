@@ -39,7 +39,7 @@ class ProfileScreen extends ConsumerWidget {
               background: Container(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [AppColors.primary.withOpacity(0.8), AppColors.primaryDark],
+                    colors: [AppColors.primary.withValues(alpha: 0.8), AppColors.primaryDark],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
@@ -53,7 +53,7 @@ class ProfileScreen extends ConsumerWidget {
                         padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: AppColors.backgroundLight.withOpacity(0.2),
+                          color: AppColors.backgroundLight.withValues(alpha: 0.2),
                         ),
                         child: CircleAvatar(
                           radius: 50,
@@ -83,7 +83,7 @@ class ProfileScreen extends ConsumerWidget {
                         email,
                         style: TextStyle(
                           fontSize: 14,
-                          color: AppColors.backgroundLight.withOpacity(0.8),
+                          color: AppColors.backgroundLight.withValues(alpha: 0.8),
                         ),
                       ),
                       if (user?.phone != null && user!.phone!.isNotEmpty) ...[  
@@ -92,7 +92,7 @@ class ProfileScreen extends ConsumerWidget {
                           user.phone!,
                           style: TextStyle(
                             fontSize: 12,
-                            color: AppColors.backgroundLight.withOpacity(0.6),
+                            color: AppColors.backgroundLight.withValues(alpha: 0.6),
                           ),
                         ),
                       ],
@@ -189,6 +189,16 @@ class ProfileScreen extends ConsumerWidget {
                           onTap: () {
                             HapticFeedback.lightImpact();
                             context.push('/user/edit-profile');
+                          },
+                        ),
+                        _buildDivider(),
+                        _buildListTile(
+                          title: 'Refunds & Claims',
+                          subtitle: 'Track cancelled booking & payment refunds',
+                          icon: Icons.currency_rupee_rounded,
+                          onTap: () {
+                            HapticFeedback.lightImpact();
+                            context.push('/user/refunds');
                           },
                         ),
                         _buildDivider(),
@@ -397,7 +407,7 @@ class ProfileScreen extends ConsumerWidget {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                      color: AppColors.warning.withOpacity(0.1),
+                      color: AppColors.warning.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(20)),
                   child: const Icon(Icons.stars_rounded,
                       color: AppColors.warning, size: 36),

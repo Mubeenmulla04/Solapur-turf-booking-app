@@ -117,7 +117,7 @@ class AdminRevenueAnalyticsScreen extends ConsumerWidget {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 16, vertical: 12),
                           decoration: BoxDecoration(
-                            color: AppColors.success.withOpacity(0.08),
+                            color: AppColors.success.withValues(alpha: 0.08),
                             borderRadius: const BorderRadius.vertical(
                                 top: Radius.circular(16)),
                           ),
@@ -251,7 +251,7 @@ class _BarChart extends StatelessWidget {
                       gradient: LinearGradient(
                         colors: [
                           AppColors.success,
-                          AppColors.success.withOpacity(0.6),
+                          AppColors.success.withValues(alpha: 0.6),
                         ],
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
@@ -290,7 +290,7 @@ class _EmptyChart extends StatelessWidget {
       child: Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Icon(Icons.bar_chart_rounded,
-              size: 48, color: AppColors.textSecondaryLight.withOpacity(0.3)),
+              size: 48, color: AppColors.textSecondaryLight.withValues(alpha: 0.3)),
           const Gap(8),
           const Text('No revenue data yet',
               style: TextStyle(color: AppColors.textSecondaryLight)),
@@ -316,9 +316,9 @@ class _KpiBox extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.08),
+        color: color.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: color.withOpacity(0.2)),
+        border: Border.all(color: color.withValues(alpha: 0.2)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

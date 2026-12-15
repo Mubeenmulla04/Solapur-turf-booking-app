@@ -63,8 +63,28 @@ class SettlementReportScreen extends ConsumerWidget {
                       border: Border.all(color: AppColors.dividerLight),
                     ),
                     child: IconButton(
-                      icon: const Icon(Icons.download_rounded, color: AppColors.primary),
-                      onPressed: () {},
+                      tooltip: 'Generate Settlements',
+                      icon: const Icon(Icons.playlist_add_check_rounded, color: AppColors.primary),
+                      onPressed: () async {
+                        try {
+                          await ref.read(apiClientProvider).post('/settlement/generate');
+                          ref.invalidate(_settlementProvider);
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Settlement generation checked for unsettled bookings'),
+                                backgroundColor: AppColors.success,
+                              ),
+                            );
+                          }
+                        } catch (e) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Error: $e'), backgroundColor: AppColors.error),
+                            );
+                          }
+                        }
+                      },
                     ),
                   ),
                 ),
@@ -138,7 +158,7 @@ class SettlementReportScreen extends ConsumerWidget {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppColors.primaryContainer.withOpacity(0.5),
+                      color: AppColors.primaryContainer.withValues(alpha: 0.5),
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(Icons.security_rounded, color: AppColors.primary),
@@ -155,7 +175,7 @@ class SettlementReportScreen extends ConsumerWidget {
                 children: [
                   const Text('Total Transfer:', style: TextStyle(color: AppColors.textSecondaryLight, fontWeight: FontWeight.w600)),
                   Text(
-                    AppFormatters.formatCurrency(double.tryParse((settlement['amount'] ?? 0).toString()) ?? 0),
+                    AppFormatters.formatCurrency(double.tryParse((settlement['settlementAmount'] ?? settlement['amount'] ?? 0).toString()) ?? 0),
                     style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.primaryDark),
                   ),
                 ],
@@ -253,7 +273,7 @@ class _SettlementCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final owner = data['turf_owner'] as Map<String, dynamic>? ?? data['turfOwner'] as Map<String, dynamic>? ?? {};
     final ownerName = (owner['user'] as Map?)?['full_name'] as String? ?? (owner['user'] as Map?)?['fullName'] as String? ?? 'Owner';
-    final amount = double.tryParse((data['amount'] ?? 0).toString()) ?? 0;
+    final amount = double.tryParse((data['settlementAmount'] ?? data['amount'] ?? 0).toString()) ?? 0;
     final commission = double.tryParse((data['commission_amount'] ?? data['commissionAmount'] ?? 0).toString()) ?? 0;
     final status = data['status'] as String? ?? 'PENDING';
 
@@ -284,7 +304,7 @@ class _SettlementCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: AppColors.primaryContainer.withOpacity(0.5),
+                        color: AppColors.primaryContainer.withValues(alpha: 0.5),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: const Icon(Icons.account_balance_rounded, size: 16, color: AppColors.primary),
@@ -331,9 +351,9 @@ class _SettlementCard extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppColors.primaryContainer.withOpacity(0.5),
+                      color: AppColors.primaryContainer.withValues(alpha: 0.5),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.primary.withOpacity(0.2)),
+                      border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -353,7 +373,7 @@ class _SettlementCard extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceVariantLight.withOpacity(0.4),
+                      color: AppColors.surfaceVariantLight.withValues(alpha: 0.4),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: AppColors.dividerLight),
                     ),
@@ -386,7 +406,7 @@ class _SettlementCard extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                     side: const BorderSide(color: AppColors.primary),
-                    backgroundColor: AppColors.primaryContainer.withOpacity(0.2),
+                    backgroundColor: AppColors.primaryContainer.withValues(alpha: 0.2),
                   ),
                   child: const Row(
                     mainAxisAlignment: MainAxisAlignment.center,

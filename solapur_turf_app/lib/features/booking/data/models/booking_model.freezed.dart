@@ -22,6 +22,7 @@ BookingModel _$BookingModelFromJson(Map<String, dynamic> json) {
 mixin _$BookingModel {
   String get bookingId => throw _privateConstructorUsedError;
   String get turfId => throw _privateConstructorUsedError;
+  String? get turfName => throw _privateConstructorUsedError;
   String get bookingDate => throw _privateConstructorUsedError;
   String get startTime => throw _privateConstructorUsedError;
   String get endTime => throw _privateConstructorUsedError;
@@ -39,6 +40,8 @@ mixin _$BookingModel {
   String? get couponId => throw _privateConstructorUsedError;
   dynamic get discountAmount => throw _privateConstructorUsedError;
   dynamic get commissionAmount => throw _privateConstructorUsedError;
+  dynamic get refundAmount => throw _privateConstructorUsedError;
+  String? get reservedUntil => throw _privateConstructorUsedError;
   Map<String, dynamic>? get turf => throw _privateConstructorUsedError;
 
   /// Serializes this BookingModel to a JSON map.
@@ -60,6 +63,7 @@ abstract class $BookingModelCopyWith<$Res> {
   $Res call(
       {String bookingId,
       String turfId,
+      String? turfName,
       String bookingDate,
       String startTime,
       String endTime,
@@ -74,6 +78,8 @@ abstract class $BookingModelCopyWith<$Res> {
       String? couponId,
       dynamic discountAmount,
       dynamic commissionAmount,
+      dynamic refundAmount,
+      String? reservedUntil,
       Map<String, dynamic>? turf});
 }
 
@@ -94,6 +100,7 @@ class _$BookingModelCopyWithImpl<$Res, $Val extends BookingModel>
   $Res call({
     Object? bookingId = null,
     Object? turfId = null,
+    Object? turfName = freezed,
     Object? bookingDate = null,
     Object? startTime = null,
     Object? endTime = null,
@@ -108,6 +115,8 @@ class _$BookingModelCopyWithImpl<$Res, $Val extends BookingModel>
     Object? couponId = freezed,
     Object? discountAmount = freezed,
     Object? commissionAmount = freezed,
+    Object? refundAmount = freezed,
+    Object? reservedUntil = freezed,
     Object? turf = freezed,
   }) {
     return _then(_value.copyWith(
@@ -119,6 +128,10 @@ class _$BookingModelCopyWithImpl<$Res, $Val extends BookingModel>
           ? _value.turfId
           : turfId // ignore: cast_nullable_to_non_nullable
               as String,
+      turfName: freezed == turfName
+          ? _value.turfName
+          : turfName // ignore: cast_nullable_to_non_nullable
+              as String?,
       bookingDate: null == bookingDate
           ? _value.bookingDate
           : bookingDate // ignore: cast_nullable_to_non_nullable
@@ -175,6 +188,14 @@ class _$BookingModelCopyWithImpl<$Res, $Val extends BookingModel>
           ? _value.commissionAmount
           : commissionAmount // ignore: cast_nullable_to_non_nullable
               as dynamic,
+      refundAmount: freezed == refundAmount
+          ? _value.refundAmount
+          : refundAmount // ignore: cast_nullable_to_non_nullable
+              as dynamic,
+      reservedUntil: freezed == reservedUntil
+          ? _value.reservedUntil
+          : reservedUntil // ignore: cast_nullable_to_non_nullable
+              as String?,
       turf: freezed == turf
           ? _value.turf
           : turf // ignore: cast_nullable_to_non_nullable
@@ -194,6 +215,7 @@ abstract class _$$BookingModelImplCopyWith<$Res>
   $Res call(
       {String bookingId,
       String turfId,
+      String? turfName,
       String bookingDate,
       String startTime,
       String endTime,
@@ -208,6 +230,8 @@ abstract class _$$BookingModelImplCopyWith<$Res>
       String? couponId,
       dynamic discountAmount,
       dynamic commissionAmount,
+      dynamic refundAmount,
+      String? reservedUntil,
       Map<String, dynamic>? turf});
 }
 
@@ -226,6 +250,7 @@ class __$$BookingModelImplCopyWithImpl<$Res>
   $Res call({
     Object? bookingId = null,
     Object? turfId = null,
+    Object? turfName = freezed,
     Object? bookingDate = null,
     Object? startTime = null,
     Object? endTime = null,
@@ -240,6 +265,8 @@ class __$$BookingModelImplCopyWithImpl<$Res>
     Object? couponId = freezed,
     Object? discountAmount = freezed,
     Object? commissionAmount = freezed,
+    Object? refundAmount = freezed,
+    Object? reservedUntil = freezed,
     Object? turf = freezed,
   }) {
     return _then(_$BookingModelImpl(
@@ -251,6 +278,10 @@ class __$$BookingModelImplCopyWithImpl<$Res>
           ? _value.turfId
           : turfId // ignore: cast_nullable_to_non_nullable
               as String,
+      turfName: freezed == turfName
+          ? _value.turfName
+          : turfName // ignore: cast_nullable_to_non_nullable
+              as String?,
       bookingDate: null == bookingDate
           ? _value.bookingDate
           : bookingDate // ignore: cast_nullable_to_non_nullable
@@ -307,6 +338,14 @@ class __$$BookingModelImplCopyWithImpl<$Res>
           ? _value.commissionAmount
           : commissionAmount // ignore: cast_nullable_to_non_nullable
               as dynamic,
+      refundAmount: freezed == refundAmount
+          ? _value.refundAmount
+          : refundAmount // ignore: cast_nullable_to_non_nullable
+              as dynamic,
+      reservedUntil: freezed == reservedUntil
+          ? _value.reservedUntil
+          : reservedUntil // ignore: cast_nullable_to_non_nullable
+              as String?,
       turf: freezed == turf
           ? _value._turf
           : turf // ignore: cast_nullable_to_non_nullable
@@ -321,6 +360,7 @@ class _$BookingModelImpl implements _BookingModel {
   const _$BookingModelImpl(
       {required this.bookingId,
       required this.turfId,
+      this.turfName,
       required this.bookingDate,
       required this.startTime,
       required this.endTime,
@@ -336,6 +376,8 @@ class _$BookingModelImpl implements _BookingModel {
       this.couponId,
       this.discountAmount,
       this.commissionAmount,
+      this.refundAmount,
+      this.reservedUntil,
       final Map<String, dynamic>? turf})
       : _turf = turf;
 
@@ -346,6 +388,8 @@ class _$BookingModelImpl implements _BookingModel {
   final String bookingId;
   @override
   final String turfId;
+  @override
+  final String? turfName;
   @override
   final String bookingDate;
   @override
@@ -377,6 +421,10 @@ class _$BookingModelImpl implements _BookingModel {
   final dynamic discountAmount;
   @override
   final dynamic commissionAmount;
+  @override
+  final dynamic refundAmount;
+  @override
+  final String? reservedUntil;
   final Map<String, dynamic>? _turf;
   @override
   Map<String, dynamic>? get turf {
@@ -389,7 +437,7 @@ class _$BookingModelImpl implements _BookingModel {
 
   @override
   String toString() {
-    return 'BookingModel(bookingId: $bookingId, turfId: $turfId, bookingDate: $bookingDate, startTime: $startTime, endTime: $endTime, totalAmount: $totalAmount, onlineAmount: $onlineAmount, cashAmount: $cashAmount, paymentMethod: $paymentMethod, paymentStatus: $paymentStatus, bookingStatus: $bookingStatus, razorpayOrderId: $razorpayOrderId, razorpayPaymentId: $razorpayPaymentId, couponId: $couponId, discountAmount: $discountAmount, commissionAmount: $commissionAmount, turf: $turf)';
+    return 'BookingModel(bookingId: $bookingId, turfId: $turfId, turfName: $turfName, bookingDate: $bookingDate, startTime: $startTime, endTime: $endTime, totalAmount: $totalAmount, onlineAmount: $onlineAmount, cashAmount: $cashAmount, paymentMethod: $paymentMethod, paymentStatus: $paymentStatus, bookingStatus: $bookingStatus, razorpayOrderId: $razorpayOrderId, razorpayPaymentId: $razorpayPaymentId, couponId: $couponId, discountAmount: $discountAmount, commissionAmount: $commissionAmount, refundAmount: $refundAmount, reservedUntil: $reservedUntil, turf: $turf)';
   }
 
   @override
@@ -400,6 +448,8 @@ class _$BookingModelImpl implements _BookingModel {
             (identical(other.bookingId, bookingId) ||
                 other.bookingId == bookingId) &&
             (identical(other.turfId, turfId) || other.turfId == turfId) &&
+            (identical(other.turfName, turfName) ||
+                other.turfName == turfName) &&
             (identical(other.bookingDate, bookingDate) ||
                 other.bookingDate == bookingDate) &&
             (identical(other.startTime, startTime) ||
@@ -427,30 +477,38 @@ class _$BookingModelImpl implements _BookingModel {
                 .equals(other.discountAmount, discountAmount) &&
             const DeepCollectionEquality()
                 .equals(other.commissionAmount, commissionAmount) &&
+            const DeepCollectionEquality()
+                .equals(other.refundAmount, refundAmount) &&
+            (identical(other.reservedUntil, reservedUntil) ||
+                other.reservedUntil == reservedUntil) &&
             const DeepCollectionEquality().equals(other._turf, _turf));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(
-      runtimeType,
-      bookingId,
-      turfId,
-      bookingDate,
-      startTime,
-      endTime,
-      const DeepCollectionEquality().hash(totalAmount),
-      const DeepCollectionEquality().hash(onlineAmount),
-      const DeepCollectionEquality().hash(cashAmount),
-      paymentMethod,
-      paymentStatus,
-      bookingStatus,
-      razorpayOrderId,
-      razorpayPaymentId,
-      couponId,
-      const DeepCollectionEquality().hash(discountAmount),
-      const DeepCollectionEquality().hash(commissionAmount),
-      const DeepCollectionEquality().hash(_turf));
+  int get hashCode => Object.hashAll([
+        runtimeType,
+        bookingId,
+        turfId,
+        turfName,
+        bookingDate,
+        startTime,
+        endTime,
+        const DeepCollectionEquality().hash(totalAmount),
+        const DeepCollectionEquality().hash(onlineAmount),
+        const DeepCollectionEquality().hash(cashAmount),
+        paymentMethod,
+        paymentStatus,
+        bookingStatus,
+        razorpayOrderId,
+        razorpayPaymentId,
+        couponId,
+        const DeepCollectionEquality().hash(discountAmount),
+        const DeepCollectionEquality().hash(commissionAmount),
+        const DeepCollectionEquality().hash(refundAmount),
+        reservedUntil,
+        const DeepCollectionEquality().hash(_turf)
+      ]);
 
   /// Create a copy of BookingModel
   /// with the given fields replaced by the non-null parameter values.
@@ -472,6 +530,7 @@ abstract class _BookingModel implements BookingModel {
   const factory _BookingModel(
       {required final String bookingId,
       required final String turfId,
+      final String? turfName,
       required final String bookingDate,
       required final String startTime,
       required final String endTime,
@@ -487,6 +546,8 @@ abstract class _BookingModel implements BookingModel {
       final String? couponId,
       final dynamic discountAmount,
       final dynamic commissionAmount,
+      final dynamic refundAmount,
+      final String? reservedUntil,
       final Map<String, dynamic>? turf}) = _$BookingModelImpl;
 
   factory _BookingModel.fromJson(Map<String, dynamic> json) =
@@ -496,6 +557,8 @@ abstract class _BookingModel implements BookingModel {
   String get bookingId;
   @override
   String get turfId;
+  @override
+  String? get turfName;
   @override
   String get bookingDate;
   @override
@@ -528,6 +591,10 @@ abstract class _BookingModel implements BookingModel {
   @override
   dynamic get commissionAmount;
   @override
+  dynamic get refundAmount;
+  @override
+  String? get reservedUntil;
+  @override
   Map<String, dynamic>? get turf;
 
   /// Create a copy of BookingModel
@@ -551,6 +618,7 @@ mixin _$CreateBookingResponseModel {
   dynamic get onlineAmount => throw _privateConstructorUsedError;
   @JsonKey(defaultValue: 'INR')
   String get currency => throw _privateConstructorUsedError;
+  String? get reservedUntil => throw _privateConstructorUsedError;
 
   /// Serializes this CreateBookingResponseModel to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -573,7 +641,8 @@ abstract class $CreateBookingResponseModelCopyWith<$Res> {
       {String bookingId,
       String? razorpayOrderId,
       @JsonKey(name: 'advanceAmount') dynamic onlineAmount,
-      @JsonKey(defaultValue: 'INR') String currency});
+      @JsonKey(defaultValue: 'INR') String currency,
+      String? reservedUntil});
 }
 
 /// @nodoc
@@ -596,6 +665,7 @@ class _$CreateBookingResponseModelCopyWithImpl<$Res,
     Object? razorpayOrderId = freezed,
     Object? onlineAmount = freezed,
     Object? currency = null,
+    Object? reservedUntil = freezed,
   }) {
     return _then(_value.copyWith(
       bookingId: null == bookingId
@@ -614,6 +684,10 @@ class _$CreateBookingResponseModelCopyWithImpl<$Res,
           ? _value.currency
           : currency // ignore: cast_nullable_to_non_nullable
               as String,
+      reservedUntil: freezed == reservedUntil
+          ? _value.reservedUntil
+          : reservedUntil // ignore: cast_nullable_to_non_nullable
+              as String?,
     ) as $Val);
   }
 }
@@ -631,7 +705,8 @@ abstract class _$$CreateBookingResponseModelImplCopyWith<$Res>
       {String bookingId,
       String? razorpayOrderId,
       @JsonKey(name: 'advanceAmount') dynamic onlineAmount,
-      @JsonKey(defaultValue: 'INR') String currency});
+      @JsonKey(defaultValue: 'INR') String currency,
+      String? reservedUntil});
 }
 
 /// @nodoc
@@ -653,6 +728,7 @@ class __$$CreateBookingResponseModelImplCopyWithImpl<$Res>
     Object? razorpayOrderId = freezed,
     Object? onlineAmount = freezed,
     Object? currency = null,
+    Object? reservedUntil = freezed,
   }) {
     return _then(_$CreateBookingResponseModelImpl(
       bookingId: null == bookingId
@@ -671,6 +747,10 @@ class __$$CreateBookingResponseModelImplCopyWithImpl<$Res>
           ? _value.currency
           : currency // ignore: cast_nullable_to_non_nullable
               as String,
+      reservedUntil: freezed == reservedUntil
+          ? _value.reservedUntil
+          : reservedUntil // ignore: cast_nullable_to_non_nullable
+              as String?,
     ));
   }
 }
@@ -682,7 +762,8 @@ class _$CreateBookingResponseModelImpl implements _CreateBookingResponseModel {
       {required this.bookingId,
       this.razorpayOrderId,
       @JsonKey(name: 'advanceAmount') required this.onlineAmount,
-      @JsonKey(defaultValue: 'INR') required this.currency});
+      @JsonKey(defaultValue: 'INR') required this.currency,
+      this.reservedUntil});
 
   factory _$CreateBookingResponseModelImpl.fromJson(
           Map<String, dynamic> json) =>
@@ -698,10 +779,12 @@ class _$CreateBookingResponseModelImpl implements _CreateBookingResponseModel {
   @override
   @JsonKey(defaultValue: 'INR')
   final String currency;
+  @override
+  final String? reservedUntil;
 
   @override
   String toString() {
-    return 'CreateBookingResponseModel(bookingId: $bookingId, razorpayOrderId: $razorpayOrderId, onlineAmount: $onlineAmount, currency: $currency)';
+    return 'CreateBookingResponseModel(bookingId: $bookingId, razorpayOrderId: $razorpayOrderId, onlineAmount: $onlineAmount, currency: $currency, reservedUntil: $reservedUntil)';
   }
 
   @override
@@ -716,13 +799,20 @@ class _$CreateBookingResponseModelImpl implements _CreateBookingResponseModel {
             const DeepCollectionEquality()
                 .equals(other.onlineAmount, onlineAmount) &&
             (identical(other.currency, currency) ||
-                other.currency == currency));
+                other.currency == currency) &&
+            (identical(other.reservedUntil, reservedUntil) ||
+                other.reservedUntil == reservedUntil));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(runtimeType, bookingId, razorpayOrderId,
-      const DeepCollectionEquality().hash(onlineAmount), currency);
+  int get hashCode => Object.hash(
+      runtimeType,
+      bookingId,
+      razorpayOrderId,
+      const DeepCollectionEquality().hash(onlineAmount),
+      currency,
+      reservedUntil);
 
   /// Create a copy of CreateBookingResponseModel
   /// with the given fields replaced by the non-null parameter values.
@@ -744,11 +834,11 @@ class _$CreateBookingResponseModelImpl implements _CreateBookingResponseModel {
 abstract class _CreateBookingResponseModel
     implements CreateBookingResponseModel {
   const factory _CreateBookingResponseModel(
-          {required final String bookingId,
-          final String? razorpayOrderId,
-          @JsonKey(name: 'advanceAmount') required final dynamic onlineAmount,
-          @JsonKey(defaultValue: 'INR') required final String currency}) =
-      _$CreateBookingResponseModelImpl;
+      {required final String bookingId,
+      final String? razorpayOrderId,
+      @JsonKey(name: 'advanceAmount') required final dynamic onlineAmount,
+      @JsonKey(defaultValue: 'INR') required final String currency,
+      final String? reservedUntil}) = _$CreateBookingResponseModelImpl;
 
   factory _CreateBookingResponseModel.fromJson(Map<String, dynamic> json) =
       _$CreateBookingResponseModelImpl.fromJson;
@@ -763,6 +853,8 @@ abstract class _CreateBookingResponseModel
   @override
   @JsonKey(defaultValue: 'INR')
   String get currency;
+  @override
+  String? get reservedUntil;
 
   /// Create a copy of CreateBookingResponseModel
   /// with the given fields replaced by the non-null parameter values.

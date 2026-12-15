@@ -7,7 +7,7 @@ part 'failures.freezed.dart';
 /// repositories (data layer) and use-cases/notifiers (domain/presentation).
 ///
 /// Every AppException caught in a repository is converted to a Failure
-/// and returned via Either<Failure, T> or thrown for AsyncValue.guard().
+/// and returned via `Either<Failure, T>` or thrown for `AsyncValue.guard()`.
 @freezed
 class Failure with _$Failure {
   /// No internet / connection timeout / DNS failure

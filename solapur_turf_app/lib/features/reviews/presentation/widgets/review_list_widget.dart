@@ -125,15 +125,6 @@ class ReviewListWidget extends ConsumerWidget {
       ],
     );
   }
-
-  void _showReviewSheet(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => SubmitReviewSheet(turfId: turfId),
-    );
-  }
 }
 
 class SubmitReviewSheet extends ConsumerStatefulWidget {
@@ -214,7 +205,7 @@ class _SubmitReviewSheetState extends ConsumerState<SubmitReviewSheet> {
               decoration: InputDecoration(
                 hintText: 'Describe your experience...',
                 filled: true,
-                fillColor: AppColors.surfaceVariantLight.withOpacity(0.5),
+                fillColor: AppColors.surfaceVariantLight.withValues(alpha: 0.5),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
               ),
             ),

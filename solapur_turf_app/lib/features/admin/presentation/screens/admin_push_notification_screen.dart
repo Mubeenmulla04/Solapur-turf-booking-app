@@ -76,7 +76,7 @@ class _AdminPushNotificationScreenState
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.2),
+                        color: Colors.white.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: const Icon(
@@ -260,7 +260,7 @@ class _AdminPushNotificationScreenState
                         borderRadius: BorderRadius.circular(16)),
                     elevation: 0,
                     disabledBackgroundColor:
-                        const Color(0xFF8B5CF6).withOpacity(0.5),
+                        const Color(0xFF8B5CF6).withValues(alpha: 0.5),
                   ),
                 ),
               ),
@@ -356,10 +356,10 @@ class _NotificationPreview extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surfaceLight,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFF8B5CF6).withOpacity(0.3)),
+        border: Border.all(color: const Color(0xFF8B5CF6).withValues(alpha: 0.3)),
         boxShadow: [
           BoxShadow(
-              color: const Color(0xFF8B5CF6).withOpacity(0.1),
+              color: const Color(0xFF8B5CF6).withValues(alpha: 0.1),
               blurRadius: 12,
               offset: const Offset(0, 4)),
         ],
@@ -370,7 +370,7 @@ class _NotificationPreview extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: const Color(0xFF8B5CF6).withOpacity(0.1),
+              color: const Color(0xFF8B5CF6).withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(12),
             ),
             child: const Icon(Icons.notifications_rounded,

@@ -35,6 +35,7 @@ class _OwnerBookingItem {
   final double totalAmount;
   final String bookingStatus;
   final String paymentStatus;
+  final String paymentMethod;
   final String turfName;
 
   const _OwnerBookingItem({
@@ -46,8 +47,13 @@ class _OwnerBookingItem {
     required this.totalAmount,
     required this.bookingStatus,
     required this.paymentStatus,
+    required this.paymentMethod,
     required this.turfName,
   });
+
+  bool get isLegacyOffline =>
+      paymentMethod.toUpperCase() != 'FULL_ONLINE' &&
+      paymentMethod.toUpperCase() != 'ONLINE';
 
   factory _OwnerBookingItem.fromJson(Map<String, dynamic> j) {
     final user = j['user'] as Map<String, dynamic>? ?? {};
@@ -61,7 +67,8 @@ class _OwnerBookingItem {
       totalAmount: double.tryParse((j['final_amount'] ?? j['finalAmount'] ?? j['total_amount'] ?? j['totalAmount'] ?? 0).toString()) ?? 0,
       bookingStatus: j['booking_status'] as String? ?? j['bookingStatus'] as String? ?? 'PENDING',
       paymentStatus: j['payment_status'] as String? ?? j['paymentStatus'] as String? ?? 'PENDING',
-      turfName: turf['turf_name'] as String? ?? turf['turfName'] as String? ?? 'Turf',
+      paymentMethod: j['payment_method'] as String? ?? j['paymentMethod'] as String? ?? 'FULL_ONLINE',
+      turfName: j['turfName'] as String? ?? turf['turf_name'] as String? ?? turf['turfName'] as String? ?? 'Turf',
     );
   }
 }
@@ -364,7 +371,7 @@ class _OwnerBookingCard extends ConsumerWidget {
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: _statusColor.withOpacity(0.1),
+                        color: _statusColor.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Icon(Icons.stadium_rounded, size: 16, color: _statusColor),
@@ -464,9 +471,9 @@ class _OwnerBookingCard extends ConsumerWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: item.paymentStatus.toUpperCase() == 'PAID' ? AppColors.success.withOpacity(0.1) : AppColors.warning.withOpacity(0.1),
+                    color: item.paymentStatus.toUpperCase() == 'PAID' ? AppColors.success.withValues(alpha: 0.1) : AppColors.warning.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: item.paymentStatus.toUpperCase() == 'PAID' ? AppColors.success.withOpacity(0.3) : AppColors.warning.withOpacity(0.3)),
+                    border: Border.all(color: item.paymentStatus.toUpperCase() == 'PAID' ? AppColors.success.withValues(alpha: 0.3) : AppColors.warning.withValues(alpha: 0.3)),
                   ),
                   child: Row(
                     children: [
@@ -490,9 +497,10 @@ class _OwnerBookingCard extends ConsumerWidget {
               ],
             ),
           ),
-          // ── Cancel & Collect Actions ──
+          // ── Cancel & Legacy Collect Actions ──
           if (item.bookingStatus.toUpperCase() != 'CANCELLED' &&
-              item.bookingStatus.toUpperCase() != 'COMPLETED') ...[  
+              item.bookingStatus.toUpperCase() != 'EXPIRED' &&
+              item.bookingStatus.toUpperCase() != 'COMPLETED') ...[
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
               child: Row(
@@ -518,7 +526,7 @@ class _OwnerBookingCard extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  if (item.paymentStatus.toUpperCase() != 'PAID') ...[
+                  if (item.isLegacyOffline && item.paymentStatus.toUpperCase() != 'PAID') ...[
                     const Gap(12),
                     Expanded(
                       child: ElevatedButton.icon(
@@ -545,7 +553,10 @@ class _OwnerBookingCard extends ConsumerWidget {
                 ],
               ),
             ),
-          ] else if (item.paymentStatus.toUpperCase() != 'PAID' && item.bookingStatus.toUpperCase() != 'CANCELLED') ...[
+          ] else if (item.isLegacyOffline &&
+              item.paymentStatus.toUpperCase() != 'PAID' &&
+              item.bookingStatus.toUpperCase() != 'CANCELLED' &&
+              item.bookingStatus.toUpperCase() != 'EXPIRED') ...[
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
               child: ElevatedButton.icon(

@@ -162,7 +162,7 @@ class OwnerAnalyticsScreen extends ConsumerWidget {
                                           height: 26,
                                           decoration: BoxDecoration(
                                             color: AppColors.primary
-                                                .withOpacity(0.1),
+                                                .withValues(alpha: 0.1),
                                             shape: BoxShape.circle,
                                           ),
                                           child: Center(
@@ -202,7 +202,7 @@ class OwnerAnalyticsScreen extends ConsumerWidget {
                                                       : 0,
                                                   backgroundColor: AppColors
                                                       .primary
-                                                      .withOpacity(0.1),
+                                                      .withValues(alpha: 0.1),
                                                   valueColor:
                                                       const AlwaysStoppedAnimation(
                                                           AppColors.primary),
@@ -246,11 +246,11 @@ class OwnerAnalyticsScreen extends ConsumerWidget {
                                   horizontal: 16, vertical: 12),
                               decoration: BoxDecoration(
                                 color: AppColors.primaryContainer
-                                    .withOpacity(0.5),
+                                    .withValues(alpha: 0.5),
                                 borderRadius: BorderRadius.circular(14),
                                 border: Border.all(
                                     color: AppColors.primary
-                                        .withOpacity(0.2)),
+                                        .withValues(alpha: 0.2)),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
@@ -363,8 +363,8 @@ class _HeatmapChart extends StatelessWidget {
                               colors: isHighest
                                   ? [AppColors.primary, AppColors.primaryDark]
                                   : [
-                                      AppColors.primary.withOpacity(0.5),
-                                      AppColors.primary.withOpacity(0.3),
+                                      AppColors.primary.withValues(alpha: 0.5),
+                                      AppColors.primary.withValues(alpha: 0.3),
                                     ],
                               begin: Alignment.topCenter,
                               end: Alignment.bottomCenter,
@@ -398,7 +398,7 @@ class _HeatmapChart extends StatelessWidget {
             padding:
                 const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: AppColors.primaryContainer.withOpacity(0.4),
+              color: AppColors.primaryContainer.withValues(alpha: 0.4),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Row(
@@ -463,9 +463,9 @@ class _KpiCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.07),
+        color: color.withValues(alpha: 0.07),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: color.withOpacity(0.2)),
+        border: Border.all(color: color.withValues(alpha: 0.2)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

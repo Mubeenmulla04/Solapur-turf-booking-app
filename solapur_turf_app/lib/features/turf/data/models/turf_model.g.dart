@@ -84,6 +84,7 @@ _$AvailabilitySlotModelImpl _$$AvailabilitySlotModelImplFromJson(
       startTime: json['startTime'] as String,
       endTime: json['endTime'] as String,
       status: json['status'] as String? ?? 'AVAILABLE',
+      price: json['price'] ?? 0,
     );
 
 Map<String, dynamic> _$$AvailabilitySlotModelImplToJson(
@@ -95,4 +96,5 @@ Map<String, dynamic> _$$AvailabilitySlotModelImplToJson(
       'startTime': instance.startTime,
       'endTime': instance.endTime,
       'status': instance.status,
+      'price': instance.price,
     };

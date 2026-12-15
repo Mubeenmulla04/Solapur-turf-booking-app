@@ -243,7 +243,7 @@ class _FilterPill extends StatelessWidget {
           boxShadow: isSelected
               ? [
                   BoxShadow(
-                    color: AppColors.textPrimaryLight.withOpacity(0.3),
+                    color: AppColors.textPrimaryLight.withValues(alpha: 0.3),
                     blurRadius: 8,
                     offset: const Offset(0, 4),
                   )
@@ -321,7 +321,7 @@ class _PremiumTournamentCard extends StatelessWidget {
                     Positioned(
                       right: -30,
                       bottom: -30,
-                      child: Icon(Icons.emoji_events, size: 160, color: Colors.white.withOpacity(0.1)),
+                      child: Icon(Icons.emoji_events, size: 160, color: Colors.white.withValues(alpha: 0.1)),
                     ),
                     Padding(
                       padding: const EdgeInsets.all(20),
@@ -439,9 +439,9 @@ class _PremiumTournamentCard extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: AppColors.warning.withOpacity(0.1),
+                          color: AppColors.warning.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppColors.warning.withOpacity(0.3)),
+                          border: Border.all(color: AppColors.warning.withValues(alpha: 0.3)),
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,

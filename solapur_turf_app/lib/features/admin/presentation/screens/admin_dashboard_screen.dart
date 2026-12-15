@@ -186,7 +186,7 @@ class AdminDashboardScreen extends ConsumerWidget {
                                     value: stats['pendingSettlements'].toString(),
                                     icon: Icons.account_balance_rounded,
                                     color: AppColors.warning,
-                                    bg: AppColors.warning.withOpacity(0.1),
+                                    bg: AppColors.warning.withValues(alpha: 0.1),
                                     trend: 'Needs review',
                                   ),
                                 ),
@@ -201,7 +201,7 @@ class AdminDashboardScreen extends ConsumerWidget {
                                     value: stats['totalRevenue'] ?? '₹0',
                                     icon: Icons.currency_rupee_rounded,
                                     color: AppColors.success,
-                                    bg: AppColors.success.withOpacity(0.1),
+                                    bg: AppColors.success.withValues(alpha: 0.1),
                                     trend: 'This month',
                                   ),
                                 ),
@@ -287,6 +287,14 @@ class AdminDashboardScreen extends ConsumerWidget {
                     ),
                     const Gap(12),
                     _AdminActionTile(
+                      title: 'Refunds & Payment Exceptions',
+                      subtitle: 'Approve refunds & reconcile delayed payments',
+                      icon: Icons.currency_rupee_rounded,
+                      color: AppColors.error,
+                      onTap: () => context.go('/admin/refunds'),
+                    ),
+                    const Gap(12),
+                    _AdminActionTile(
                       title: 'Admin Profile & Settings',
                       subtitle: 'Manage your admin account & permissions',
                       icon: Icons.admin_panel_settings_rounded,
@@ -331,7 +339,7 @@ class _KpiCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: bg,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: color.withOpacity(0.15)),
+          border: Border.all(color: color.withValues(alpha: 0.15)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -361,52 +369,12 @@ class _KpiCard extends StatelessWidget {
                 ),
                 Text(
                   trend,
-                  style: TextStyle(fontSize: 10, color: color.withOpacity(0.65)),
+                  style: TextStyle(fontSize: 10, color: color.withValues(alpha: 0.65)),
                 ),
               ],
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _AdminStatNode extends StatelessWidget {
-  final String label;
-  final String value;
-  final IconData icon;
-  final Color color;
-  final Color backgroundColor;
-
-  const _AdminStatNode({
-    required this.label,
-    required this.value,
-    required this.icon,
-    required this.color,
-    required this.backgroundColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: color.withOpacity(0.2)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: color, size: 24),
-          const Gap(24),
-          Text(value,
-              style: TextStyle(fontSize: 32, fontWeight: FontWeight.w900, color: color, letterSpacing: -1)),
-          const Gap(4),
-          Text(label,
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimaryLight.withOpacity(0.8), height: 1.2)),
-        ],
       ),
     );
   }
@@ -449,7 +417,7 @@ class _AdminActionTile extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: color.withOpacity(0.1),
+                color: color.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Icon(icon, color: color, size: 26),
@@ -510,7 +478,7 @@ class _RevenueChartState extends State<_RevenueChart> {
         border: Border.all(color: AppColors.dividerLight),
         boxShadow: [
           BoxShadow(
-            color: AppColors.shadowLight.withOpacity(0.04),
+            color: AppColors.shadowLight.withValues(alpha: 0.04),
             blurRadius: 20,
             offset: const Offset(0, 4),
           ),
@@ -536,7 +504,7 @@ class _RevenueChartState extends State<_RevenueChart> {
                   duration: const Duration(milliseconds: 150),
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: AppColors.success.withOpacity(0.1),
+                    color: AppColors.success.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
@@ -584,8 +552,8 @@ class _RevenueChartState extends State<_RevenueChart> {
                               decoration: BoxDecoration(
                                 gradient: LinearGradient(
                                   colors: isSelected
-                                      ? [AppColors.success, AppColors.success.withOpacity(0.7)]
-                                      : [AppColors.primary, AppColors.primary.withOpacity(0.6)],
+                                      ? [AppColors.success, AppColors.success.withValues(alpha: 0.7)]
+                                      : [AppColors.primary, AppColors.primary.withValues(alpha: 0.6)],
                                   begin: Alignment.topCenter,
                                   end: Alignment.bottomCenter,
                                 ),
@@ -593,7 +561,7 @@ class _RevenueChartState extends State<_RevenueChart> {
                                 boxShadow: [
                                   if (isSelected)
                                     BoxShadow(
-                                      color: AppColors.success.withOpacity(0.3),
+                                      color: AppColors.success.withValues(alpha: 0.3),
                                       blurRadius: 8,
                                       offset: const Offset(0, 2),
                                     ),

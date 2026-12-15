@@ -203,9 +203,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF10B981).withOpacity(0.1),
+                    color: const Color(0xFF10B981).withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: const Color(0xFF10B981).withOpacity(0.3)),
+                    border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.3)),
                   ),
                   child: const Row(children: [
                     Icon(Icons.bolt_rounded, color: Color(0xFF10B981), size: 14),
@@ -402,9 +402,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
                 padding: const EdgeInsets.all(12),
                 margin: const EdgeInsets.only(bottom: 12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF10B981).withOpacity(0.08),
+                  color: const Color(0xFF10B981).withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFF10B981).withOpacity(0.3)),
+                  border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.3)),
                 ),
                 child: const Row(children: [
                   Icon(Icons.info_outline_rounded, color: Color(0xFF059669), size: 16),
@@ -570,9 +570,9 @@ class _SectionChip extends StatelessWidget {
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: const Color(0xFF10B981).withOpacity(0.08),
+          color: const Color(0xFF10B981).withValues(alpha: 0.08),
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xFF10B981).withOpacity(0.2)),
+          border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.2)),
         ),
         child: Row(children: [
           Icon(icon, color: const Color(0xFF059669), size: 16),
@@ -598,7 +598,7 @@ class _StepIndicator extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: const Color(0xFFE2E8F0), width: 1.5),
-        boxShadow: [BoxShadow(color: const Color(0xFF0F172A).withOpacity(0.04), blurRadius: 10, offset: const Offset(0, 4))],
+        boxShadow: [BoxShadow(color: const Color(0xFF0F172A).withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 4))],
       ),
       child: Row(children: [
         _dot(1, step >= 1),
@@ -617,7 +617,7 @@ class _StepIndicator extends StatelessWidget {
         color: active ? const Color(0xFF10B981) : Colors.white,
         border: Border.all(
           color: active ? const Color(0xFF10B981) : const Color(0xFFE2E8F0), width: 1.5),
-        boxShadow: active ? [BoxShadow(color: const Color(0xFF10B981).withOpacity(0.3), blurRadius: 6)] : [],
+        boxShadow: active ? [BoxShadow(color: const Color(0xFF10B981).withValues(alpha: 0.3), blurRadius: 6)] : [],
       ),
       child: Center(child: Text('$n',
         style: TextStyle(
@@ -665,10 +665,10 @@ class _RoleSelector extends StatelessWidget {
                 ),
                 boxShadow: isSelected
                     ? [BoxShadow(
-                        color: const Color(0xFF10B981).withOpacity(0.15),
+                        color: const Color(0xFF10B981).withValues(alpha: 0.15),
                         blurRadius: 20, offset: const Offset(0, 8),
                       )]
-                    : [BoxShadow(color: const Color(0xFF0F172A).withOpacity(0.03), blurRadius: 10, offset: const Offset(0, 4))],
+                    : [BoxShadow(color: const Color(0xFF0F172A).withValues(alpha: 0.03), blurRadius: 10, offset: const Offset(0, 4))],
               ),
               child: Column(children: [
                 Container(
@@ -676,7 +676,7 @@ class _RoleSelector extends StatelessWidget {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: isSelected
-                        ? const Color(0xFF10B981).withOpacity(0.15)
+                        ? const Color(0xFF10B981).withValues(alpha: 0.15)
                         : const Color(0xFFF1F5F9),
                   ),
                   child: Icon(r.$3, size: 28,

@@ -50,6 +50,9 @@ AuthRepository authRepository(Ref ref) {
 class AuthNotifier extends _$AuthNotifier {
   @override
   Future<AuthState> build() async {
+    Future.microtask(() {
+      ref.read(sessionExpiredHandlerProvider.notifier).state = forceSessionExpired;
+    });
     final repo = ref.read(authRepositoryProvider);
     final hasSession = await repo.hasValidSession();
     if (hasSession) {
@@ -152,8 +155,14 @@ class AuthNotifier extends _$AuthNotifier {
   }
 
   /// Instantly resets state to unauthenticated without any API call.
-  /// Safe to call for pending owners who have no access token.
+  /// Safe to call for pending owners or after 401 refresh failure.
   void resetToUnauthenticated() {
     state = const AsyncValue.data(AuthState.unauthenticated());
+  }
+
+  void forceSessionExpired() {
+    if (state.valueOrNull is! _Unauthenticated) {
+      state = const AsyncValue.data(AuthState.unauthenticated());
+    }
   }
 }

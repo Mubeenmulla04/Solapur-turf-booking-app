@@ -54,6 +54,7 @@ class AvailabilitySlotModel with _$AvailabilitySlotModel {
     @JsonKey(name: 'startTime') required String startTime,
     @JsonKey(name: 'endTime') required String endTime,
     @JsonKey(defaultValue: 'AVAILABLE') required String status,
+    @JsonKey(defaultValue: 0) dynamic price,
   }) = _AvailabilitySlotModel;
 
   factory AvailabilitySlotModel.fromJson(Map<String, dynamic> json) =>
@@ -114,5 +115,6 @@ extension AvailabilitySlotModelX on AvailabilitySlotModel {
         startTime: startTime,
         endTime: endTime,
         status: status,
+        price: double.tryParse((price ?? 0).toString()) ?? 0,
       );
 }

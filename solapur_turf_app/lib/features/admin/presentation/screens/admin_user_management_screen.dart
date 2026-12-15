@@ -50,11 +50,11 @@ class _AdminUserManagementScreenState
               onChanged: (v) => setState(() => _search = v.toLowerCase()),
               decoration: InputDecoration(
                 hintText: 'Search by name or email…',
-                hintStyle: TextStyle(color: Colors.white.withOpacity(0.5)),
+                hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.5)),
                 prefixIcon:
-                    Icon(Icons.search_rounded, color: Colors.white.withOpacity(0.7)),
+                    Icon(Icons.search_rounded, color: Colors.white.withValues(alpha: 0.7)),
                 filled: true,
-                fillColor: Colors.white.withOpacity(0.15),
+                fillColor: Colors.white.withValues(alpha: 0.15),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
                   borderSide: BorderSide.none,
@@ -105,7 +105,7 @@ class _AdminUserManagementScreenState
                       children: [
                         Icon(Icons.people_outline_rounded,
                             size: 64,
-                            color: AppColors.textSecondaryLight.withOpacity(0.4)),
+                            color: AppColors.textSecondaryLight.withValues(alpha: 0.4)),
                         const Gap(12),
                         const Text('No users found',
                             style:
@@ -225,7 +225,7 @@ class _UserCard extends StatelessWidget {
         border: Border.all(
           color: isActive
               ? AppColors.dividerLight
-              : AppColors.error.withOpacity(0.3),
+              : AppColors.error.withValues(alpha: 0.3),
         ),
         boxShadow: const [
           BoxShadow(
@@ -237,7 +237,7 @@ class _UserCard extends StatelessWidget {
           // Avatar
           CircleAvatar(
             radius: 24,
-            backgroundColor: roleColor.withOpacity(0.12),
+            backgroundColor: roleColor.withValues(alpha: 0.12),
             child: Text(initial,
                 style: TextStyle(
                     fontWeight: FontWeight.bold,
@@ -265,7 +265,7 @@ class _UserCard extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
-                        color: roleColor.withOpacity(0.1),
+                        color: roleColor.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(role,
@@ -319,13 +319,13 @@ class _UserCard extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                     decoration: BoxDecoration(
                       color: isActive
-                          ? AppColors.error.withOpacity(0.08)
-                          : AppColors.success.withOpacity(0.08),
+                          ? AppColors.error.withValues(alpha: 0.08)
+                          : AppColors.success.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(
                         color: isActive
-                            ? AppColors.error.withOpacity(0.3)
-                            : AppColors.success.withOpacity(0.3),
+                            ? AppColors.error.withValues(alpha: 0.3)
+                            : AppColors.success.withValues(alpha: 0.3),
                       ),
                     ),
                     child: Text(

@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -114,7 +115,7 @@ class _UserHomeScreenState extends ConsumerState<UserHomeScreen> {
   Future<void> _fetchLocationSilently() async {
     try {
       Position position = await Geolocator.getCurrentPosition(
-          desiredAccuracy: LocationAccuracy.high);
+          locationSettings: const LocationSettings(accuracy: LocationAccuracy.high));
 
       List<Placemark> placemarks = await placemarkFromCoordinates(
           position.latitude, position.longitude);
@@ -275,7 +276,7 @@ class _UserHomeScreenState extends ConsumerState<UserHomeScreen> {
                         border: Border.all(color: AppColors.dividerLight),
                         boxShadow: [
                           BoxShadow(
-                            color: AppColors.shadowLight.withOpacity(0.05),
+                            color: AppColors.shadowLight.withValues(alpha: 0.05),
                             blurRadius: 10,
                             offset: const Offset(0, 4),
                           ),
@@ -589,6 +590,7 @@ class _UserHomeScreenState extends ConsumerState<UserHomeScreen> {
   }
 
   void _showSmartLocationPrompt(BuildContext context, WidgetRef ref) {
+    bool isScanning = false;
     showModalBottomSheet(
       context: context,
       isDismissible: false,
@@ -596,7 +598,6 @@ class _UserHomeScreenState extends ConsumerState<UserHomeScreen> {
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(
         builder: (c, setState) {
-          bool isScanning = false;
           return Container(
             padding: const EdgeInsets.all(24),
             decoration: const BoxDecoration(
@@ -610,7 +611,7 @@ class _UserHomeScreenState extends ConsumerState<UserHomeScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: AppColors.primaryContainer.withOpacity(0.5),
+                    color: AppColors.primaryContainer.withValues(alpha: 0.5),
                     shape: BoxShape.circle,
                   ),
                   child: isScanning
@@ -703,7 +704,7 @@ class _UserHomeScreenState extends ConsumerState<UserHomeScreen> {
                               } 
 
                               Position position = await Geolocator.getCurrentPosition(
-                                  desiredAccuracy: LocationAccuracy.high);
+                                  locationSettings: const LocationSettings(accuracy: LocationAccuracy.high));
                               
                               List<Placemark> placemarks = await placemarkFromCoordinates(
                                   position.latitude, position.longitude);
@@ -899,9 +900,9 @@ class _UserHomeScreenState extends ConsumerState<UserHomeScreen> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isNew ? AppColors.primaryContainer.withOpacity(0.3) : AppColors.surfaceLight,
+        color: isNew ? AppColors.primaryContainer.withValues(alpha: 0.3) : AppColors.surfaceLight,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: isNew ? AppColors.primary.withOpacity(0.2) : AppColors.dividerLight),
+        border: Border.all(color: isNew ? AppColors.primary.withValues(alpha: 0.2) : AppColors.dividerLight),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -957,7 +958,7 @@ class _NextBookingBanner extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: AppColors.primary.withOpacity(0.35),
+              color: AppColors.primary.withValues(alpha: 0.35),
               blurRadius: 16,
               offset: const Offset(0, 6),
             ),
@@ -968,7 +969,7 @@ class _NextBookingBanner extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.15),
+                color: Colors.white.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(14),
               ),
               child: const Icon(Icons.sports_soccer_rounded,
@@ -1065,7 +1066,7 @@ class _QuickActionCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(20),
               boxShadow: [
                 BoxShadow(
-                  color: iconColor.withOpacity(0.15),
+                  color: iconColor.withValues(alpha: 0.15),
                   blurRadius: 10,
                   offset: const Offset(0, 4),
                 ),
@@ -1129,10 +1130,12 @@ class _FeaturedTurfCard extends StatelessWidget {
                 height: 120,
                 width: double.infinity,
                 child: imageUrl != null
-                    ? Image.network(imageUrl,
+                    ? CachedNetworkImage(
+                        imageUrl: imageUrl,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) =>
-                            _placeholder(turf.sportType.label))
+                        errorWidget: (_, __, ___) =>
+                            _placeholder(turf.sportType.label),
+                      )
                     : _placeholder(turf.sportType.label),
               ),
             ),
@@ -1246,7 +1249,7 @@ class _TournamentListTile extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: AppColors.warning.withOpacity(0.1),
+                color: AppColors.warning.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: const Icon(Icons.emoji_events_rounded,

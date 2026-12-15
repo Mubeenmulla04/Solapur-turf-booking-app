@@ -25,7 +25,7 @@ class TurfGridPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final linePaint = Paint()
-      ..color = const Color(0xFF10B981).withOpacity(0.04)
+      ..color = const Color(0xFF10B981).withValues(alpha: 0.04)
       ..strokeWidth = 1;
     for (double y = 0; y < size.height; y += 40) {
       canvas.drawLine(Offset(0, y), Offset(size.width, y), linePaint);
@@ -34,7 +34,7 @@ class TurfGridPainter extends CustomPainter {
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), linePaint);
     }
     final circlePaint = Paint()
-      ..color = const Color(0xFF10B981).withOpacity(0.05)
+      ..color = const Color(0xFF10B981).withValues(alpha: 0.05)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5;
     canvas.drawCircle(Offset(size.width * 0.85, size.height * 0.12), 100, circlePaint);
@@ -59,7 +59,7 @@ class AuthGlassCard extends StatelessWidget {
         border: Border.all(color: const Color(0xFFF1F5F9), width: 1.5),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withOpacity(0.04),
+            color: const Color(0xFF0F172A).withValues(alpha: 0.04),
             blurRadius: 24,
             offset: const Offset(0, 8),
           ),
@@ -180,11 +180,11 @@ class AuthGreenButton extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         height: 52,
         decoration: BoxDecoration(
-          color: onPressed == null ? const Color(0xFF10B981).withOpacity(0.5) : const Color(0xFF10B981),
+          color: onPressed == null ? const Color(0xFF10B981).withValues(alpha: 0.5) : const Color(0xFF10B981),
           borderRadius: BorderRadius.circular(16),
           boxShadow: onPressed != null
               ? [BoxShadow(
-                  color: const Color(0xFF10B981).withOpacity(0.3),
+                  color: const Color(0xFF10B981).withValues(alpha: 0.3),
                   blurRadius: 16,
                   offset: const Offset(0, 6),
                 )]

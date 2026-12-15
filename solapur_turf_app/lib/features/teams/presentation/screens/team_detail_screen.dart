@@ -89,12 +89,12 @@ class TeamDetailScreen extends ConsumerWidget {
                     width: 100,
                     height: 100,
                     decoration: BoxDecoration(
-                      color: AppColors.primaryContainer.withOpacity(0.5),
+                      color: AppColors.primaryContainer.withValues(alpha: 0.5),
                       shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.primary.withOpacity(0.2), width: 2),
+                      border: Border.all(color: AppColors.primary.withValues(alpha: 0.2), width: 2),
                       boxShadow: [
                         BoxShadow(
-                          color: AppColors.primary.withOpacity(0.1),
+                          color: AppColors.primary.withValues(alpha: 0.1),
                           blurRadius: 20,
                           offset: const Offset(0, 8),
                         )
@@ -283,9 +283,9 @@ class TeamDetailScreen extends ConsumerWidget {
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                     decoration: BoxDecoration(
-                                      color: AppColors.primaryContainer.withOpacity(0.5),
+                                      color: AppColors.primaryContainer.withValues(alpha: 0.5),
                                       borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(color: AppColors.primary.withOpacity(0.2)),
+                                      border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
                                     ),
                                     child: const Text('CAPTAIN', style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: AppColors.primaryDark, letterSpacing: 1.1)),
                                   )
@@ -315,7 +315,7 @@ class TeamDetailScreen extends ConsumerWidget {
                   child: Container(
                     padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceLight.withOpacity(0.85),
+                      color: AppColors.surfaceLight.withValues(alpha: 0.85),
                       border: const Border(top: BorderSide(color: AppColors.dividerLight, width: 0.5)),
                     ),
                     child: ElevatedButton.icon(
@@ -362,7 +362,7 @@ class _TeamActionCard extends StatelessWidget {
           border: Border.all(color: AppColors.dividerLight),
           boxShadow: [
             BoxShadow(
-              color: AppColors.shadowLight.withOpacity(0.04),
+              color: AppColors.shadowLight.withValues(alpha: 0.04),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),

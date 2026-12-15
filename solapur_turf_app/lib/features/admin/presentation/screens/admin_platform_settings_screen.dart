@@ -170,7 +170,7 @@ class _AdminPlatformSettingsScreenState
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
                       color: _maintenanceMode
-                          ? AppColors.error.withOpacity(0.4)
+                          ? AppColors.error.withValues(alpha: 0.4)
                           : AppColors.dividerLight,
                     ),
                   ),
@@ -182,7 +182,7 @@ class _AdminPlatformSettingsScreenState
                           color: (_maintenanceMode
                                   ? AppColors.error
                                   : AppColors.textSecondaryLight)
-                              .withOpacity(0.1),
+                              .withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Icon(
@@ -223,7 +223,7 @@ class _AdminPlatformSettingsScreenState
                           HapticFeedback.selectionClick();
                           setState(() => _maintenanceMode = v);
                         },
-                        activeColor: AppColors.error,
+                        activeThumbColor: AppColors.error,
                       ),
                     ],
                   ),

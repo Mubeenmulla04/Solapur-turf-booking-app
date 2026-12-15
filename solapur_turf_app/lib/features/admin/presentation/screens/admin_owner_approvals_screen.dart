@@ -258,7 +258,7 @@ class _OwnerRequestCardState extends ConsumerState<_OwnerRequestCard> {
         border: Border.all(color: const Color(0xFFF1F5F9), width: 1.5),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withOpacity(0.04),
+            color: const Color(0xFF0F172A).withValues(alpha: 0.04),
             blurRadius: 20,
             offset: const Offset(0, 8),
           )
@@ -274,9 +274,9 @@ class _OwnerRequestCardState extends ConsumerState<_OwnerRequestCard> {
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF59E0B).withOpacity(0.1),
+                  color: const Color(0xFFF59E0B).withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFF59E0B).withOpacity(0.2)),
+                  border: Border.all(color: const Color(0xFFF59E0B).withValues(alpha: 0.2)),
                 ),
                 child: const Icon(Icons.stadium_rounded, color: Color(0xFFD97706), size: 28),
               ),
@@ -298,7 +298,7 @@ class _OwnerRequestCardState extends ConsumerState<_OwnerRequestCard> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF59E0B).withOpacity(0.1),
+                            color: const Color(0xFFF59E0B).withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: const Text('PENDING', style: TextStyle(color: Color(0xFFD97706), fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 0.5)),
@@ -359,7 +359,7 @@ class _OwnerRequestCardState extends ConsumerState<_OwnerRequestCard> {
                       backgroundColor: const Color(0xFF10B981),
                       foregroundColor: Colors.white,
                       elevation: 0,
-                      shadowColor: const Color(0xFF10B981).withOpacity(0.4),
+                      shadowColor: const Color(0xFF10B981).withValues(alpha: 0.4),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                       padding: const EdgeInsets.symmetric(vertical: 16),
                     ),

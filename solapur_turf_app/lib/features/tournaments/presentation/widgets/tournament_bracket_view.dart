@@ -24,7 +24,7 @@ class TournamentBracketView extends ConsumerWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.account_tree_outlined, size: 64, color: AppColors.textSecondaryLight.withOpacity(0.5)),
+            Icon(Icons.account_tree_outlined, size: 64, color: AppColors.textSecondaryLight.withValues(alpha: 0.5)),
             const Gap(16),
             const Text('Bracket not generated yet', style: TextStyle(color: AppColors.textSecondaryLight)),
           ],

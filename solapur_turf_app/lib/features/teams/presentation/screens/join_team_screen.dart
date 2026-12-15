@@ -84,7 +84,7 @@ class _JoinTeamScreenState extends ConsumerState<JoinTeamScreen> {
                   child: Container(
                     padding: const EdgeInsets.all(24),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceVariantLight.withOpacity(0.5),
+                      color: AppColors.surfaceVariantLight.withValues(alpha: 0.5),
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(Icons.hub_outlined, size: 64, color: AppColors.textPrimaryLight),
@@ -135,7 +135,7 @@ class _JoinTeamScreenState extends ConsumerState<JoinTeamScreen> {
                   onPressed: _isLoading ? null : _submit,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.textPrimaryLight,
-                    disabledBackgroundColor: AppColors.textPrimaryLight.withOpacity(0.5),
+                    disabledBackgroundColor: AppColors.textPrimaryLight.withValues(alpha: 0.5),
                     padding: const EdgeInsets.symmetric(vertical: 18),
                     elevation: 0,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),

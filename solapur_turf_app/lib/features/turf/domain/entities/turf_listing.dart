@@ -97,7 +97,8 @@ class AvailabilitySlot with _$AvailabilitySlot {
     required String date,
     required String startTime,
     required String endTime,
-    required String status, // AVAILABLE, BOOKED
+    required String status, // AVAILABLE, BOOKED, BLOCKED, MAINTENANCE
+    @Default(0.0) double price,
   }) = _AvailabilitySlot;
 
   const AvailabilitySlot._();

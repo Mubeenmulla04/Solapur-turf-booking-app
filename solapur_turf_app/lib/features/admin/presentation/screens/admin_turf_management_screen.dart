@@ -75,10 +75,12 @@ class AdminTurfManagementScreen extends ConsumerWidget {
                               queryParameters: {'isFeatured': !isFeatured});
                           ref.invalidate(_adminTurfsProvider);
                           ref.invalidate(adminStatsProvider);
+                          if (!context.mounted) return;
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(content: Text(!isFeatured ? '⭐ Turf marked as Featured!' : 'Turf removed from Featured')),
                           );
                         } catch (e) {
+                          if (!context.mounted) return;
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(content: Text('Failed: $e'), backgroundColor: Colors.red),
                           );
@@ -87,17 +89,19 @@ class AdminTurfManagementScreen extends ConsumerWidget {
                     ),
                     Switch(
                       value: isActive,
-                      activeColor: AppColors.primary,
+                      activeThumbColor: AppColors.primary,
                       onChanged: (val) async {
                         try {
                           final dio = ref.read(apiClientProvider);
                           await dio.put('/admin/turfs/${t['turfId']}/status', queryParameters: {'isActive': val});
                           ref.invalidate(_adminTurfsProvider);
                           ref.invalidate(adminStatsProvider);
+                          if (!context.mounted) return;
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(content: Text('Turf ${val ? 'enabled' : 'disabled'}!')),
                           );
                         } catch (e) {
+                          if (!context.mounted) return;
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(content: Text('Failed to update status: $e'), backgroundColor: AppColors.error),
                           );

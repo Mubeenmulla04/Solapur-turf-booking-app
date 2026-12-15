@@ -111,7 +111,7 @@ class ThemeSettingsScreen extends ConsumerWidget {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: isSelected ? primaryColor.withOpacity(0.1) : (isDark ? AppColors.surfaceVariantDark : AppColors.surfaceVariantLight),
+                color: isSelected ? primaryColor.withValues(alpha: 0.1) : (isDark ? AppColors.surfaceVariantDark : AppColors.surfaceVariantLight),
                 shape: BoxShape.circle,
               ),
               child: Icon(icon, color: isSelected ? primaryColor : hintColor, size: 28),

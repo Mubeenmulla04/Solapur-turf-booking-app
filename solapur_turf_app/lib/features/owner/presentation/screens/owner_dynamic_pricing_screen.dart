@@ -42,7 +42,7 @@ class OwnerDynamicPricingScreen extends ConsumerWidget {
             child: Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.2),
+                color: Colors.white.withValues(alpha: 0.2),
                 borderRadius: BorderRadius.circular(14),
               ),
               child: const Row(
@@ -76,7 +76,7 @@ class OwnerDynamicPricingScreen extends ConsumerWidget {
                         children: [
                           Icon(Icons.edit_calendar_outlined,
                               size: 64,
-                              color: AppColors.textSecondaryLight.withOpacity(0.3)),
+                              color: AppColors.textSecondaryLight.withValues(alpha: 0.3)),
                           const Gap(12),
                           const Text('No pricing rules set',
                               style: TextStyle(color: AppColors.textSecondaryLight)),
@@ -173,7 +173,7 @@ class OwnerDynamicPricingScreen extends ConsumerWidget {
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                   prefixIcon: const Icon(Icons.calendar_today_rounded),
                 ),
-                value: selectedDay,
+                initialValue: selectedDay,
                 items: [
                   const DropdownMenuItem(value: null, child: Text('All Days')),
                   const DropdownMenuItem(value: 1, child: Text('Monday')),
@@ -206,9 +206,11 @@ class OwnerDynamicPricingScreen extends ConsumerWidget {
                         dayOfWeek: selectedDay,
                         description: descCtrl.text.trim(),
                       ));
+                      if (!ctx.mounted) return;
                       Navigator.pop(ctx);
                     } catch (e) {
-                       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
                     }
                   },
                   child: const Text('Save Rule', style: TextStyle(fontWeight: FontWeight.bold)),
@@ -261,7 +263,7 @@ class _RuleCard extends StatelessWidget {
           children: [
             Container(
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: AppColors.warning.withOpacity(0.1), borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(color: AppColors.warning.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
               child: const Icon(Icons.trending_up_rounded, color: AppColors.warning, size: 24),
             ),
             const Gap(16),

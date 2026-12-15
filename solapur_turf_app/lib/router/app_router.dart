@@ -14,6 +14,7 @@ import '../features/turf/presentation/screens/turf_detail_screen.dart';
 import '../features/booking/presentation/screens/booking_screen.dart';
 import '../features/booking/presentation/screens/booking_history_screen.dart';
 import '../features/booking/presentation/screens/booking_confirmation_screen.dart';
+import '../features/booking/presentation/screens/user_refunds_screen.dart';
 import '../features/booking/domain/entities/booking.dart';
 import '../features/teams/presentation/screens/my_teams_screen.dart';
 import '../features/teams/presentation/screens/create_team_screen.dart';
@@ -26,11 +27,13 @@ import '../features/owner/presentation/screens/owner_bookings_screen.dart';
 import '../features/owner/presentation/screens/owner_profile_screen.dart';
 import '../features/owner/presentation/screens/owner_create_turf_screen.dart';
 import '../features/owner/presentation/screens/owner_manage_turfs_screen.dart';
+import '../features/owner/presentation/screens/owner_slots_screen.dart';
 import '../features/tournaments/presentation/screens/create_tournament_screen.dart';
 import '../features/admin/presentation/screens/admin_dashboard_screen.dart';
 import '../features/admin/presentation/screens/admin_bookings_screen.dart';
 import '../features/admin/presentation/screens/admin_tournaments_screen.dart';
 import '../features/admin/presentation/screens/admin_owner_approvals_screen.dart';
+import '../features/admin/presentation/screens/admin_refunds_screen.dart';
 import '../features/admin/presentation/screens/admin_turf_management_screen.dart';
 import '../features/admin/presentation/screens/settlement_report_screen.dart';
 import '../features/admin/presentation/screens/admin_profile_screen.dart';
@@ -87,17 +90,30 @@ GoRouter appRouter(Ref ref) {
 
       final isAuthenticated = authState.isAuthenticated;
       final role = authState.role;
-      final onAuthPage = state.uri.path.startsWith('/auth');
+      final path = state.uri.path;
+      final onAuthPage = path.startsWith('/auth');
+      final onSplash = path == '/splash';
 
-      if (!isAuthenticated && !onAuthPage) return '/auth/login';
-      if (isAuthenticated && onAuthPage) {
-        return switch (role) {
-          'USER' => '/user/dashboard',
-          'OWNER' => '/owner/dashboard',
-          'ADMIN' => '/admin/dashboard',
-          _ => '/auth/login',
-        };
+      if (!isAuthenticated) {
+        return (onAuthPage || onSplash) ? null : '/auth/login';
       }
+
+      final homeRoute = switch (role) {
+        'USER' => '/user/dashboard',
+        'OWNER' => '/owner/dashboard',
+        'ADMIN' => '/admin/dashboard',
+        _ => '/auth/login',
+      };
+
+      if (onAuthPage || onSplash) {
+        return homeRoute;
+      }
+
+      // Role-based route guards
+      if (path.startsWith('/admin') && role != 'ADMIN') return homeRoute;
+      if (path.startsWith('/owner') && role != 'OWNER') return homeRoute;
+      if (path.startsWith('/user') && role != 'USER') return homeRoute;
+
       return null;
     },
     routes: [
@@ -225,6 +241,11 @@ GoRouter appRouter(Ref ref) {
             builder: (_, __) => const UserWalletScreen(),
           ),
           GoRoute(
+            path: '/user/refunds',
+            name: 'userRefunds',
+            builder: (_, __) => const UserRefundsScreen(),
+          ),
+          GoRoute(
             path: '/user/preferences',
             name: 'userPreferences',
             builder: (_, __) => const UserPreferencesScreen(),
@@ -273,6 +294,11 @@ GoRouter appRouter(Ref ref) {
             builder: (_, __) => const OwnerManageTurfsScreen(),
           ),
           GoRoute(
+            path: '/owner/slots',
+            name: 'ownerSlots',
+            builder: (_, __) => const OwnerSlotsScreen(),
+          ),
+          GoRoute(
             path: '/owner/tournaments/create',
             name: 'createTournament',
             builder: (_, __) => const CreateTournamentScreen(),
@@ -319,6 +345,11 @@ GoRouter appRouter(Ref ref) {
             path: '/admin/settlements',
             name: 'settlements',
             builder: (_, __) => const SettlementReportScreen(),
+          ),
+          GoRoute(
+            path: '/admin/refunds',
+            name: 'adminRefunds',
+            builder: (_, __) => const AdminRefundsScreen(),
           ),
           GoRoute(
             path: '/admin/profile',

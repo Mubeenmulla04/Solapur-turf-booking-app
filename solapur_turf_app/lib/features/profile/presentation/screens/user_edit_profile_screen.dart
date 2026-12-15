@@ -298,7 +298,7 @@ class _EditProfileTab extends StatelessWidget {
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 disabledBackgroundColor:
-                    AppColors.primary.withOpacity(0.5),
+                    AppColors.primary.withValues(alpha: 0.5),
                 padding: const EdgeInsets.symmetric(vertical: 18),
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16)),
@@ -454,7 +454,7 @@ class _ChangePasswordTab extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: AppColors.primaryContainer.withOpacity(0.5),
+                color: AppColors.primaryContainer.withValues(alpha: 0.5),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: const Row(
@@ -486,7 +486,7 @@ class _ChangePasswordTab extends StatelessWidget {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   disabledBackgroundColor:
-                      AppColors.primary.withOpacity(0.5),
+                      AppColors.primary.withValues(alpha: 0.5),
                   padding:
                       const EdgeInsets.symmetric(vertical: 18),
                   shape: RoundedRectangleBorder(
