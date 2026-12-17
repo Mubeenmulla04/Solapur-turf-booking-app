@@ -78,11 +78,10 @@ class AppConstants {
   static const int maxTeamMembers = 25;
   static const int teamCodeLength = 8;
   static const int reservationExpiryMinutes = 10;
+  static const String defaultCity = 'Solapur';
+  static const String defaultLocationLabel = 'Solapur, MH';
   static const List<String> supportedCities = [
     'Solapur',
-    'Pune',
-    'Mumbai',
-    'Bangalore',
   ];
 
   // ── Pagination ─────────────────────────────────────────────────────────────

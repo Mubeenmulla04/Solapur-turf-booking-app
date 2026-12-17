@@ -7,8 +7,8 @@ import 'package:gap/gap.dart';
 import 'package:intl/intl.dart';
 import 'package:dio/dio.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:geocoding/geocoding.dart';
 
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/errors/exceptions.dart';
 import '../../../../core/errors/failures.dart';
 import '../../../../core/network/api_client.dart';
@@ -16,7 +16,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../../../core/widgets/notifications_sheet.dart';
-import '../../../../core/constants/app_constants.dart';
+import '../../../../core/widgets/solapur_location_sheet.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../booking/domain/entities/booking.dart';
 import '../../../booking/presentation/providers/booking_provider.dart';
@@ -24,9 +24,6 @@ import '../../../turf/domain/entities/turf_listing.dart';
 import '../../../turf/presentation/providers/turf_provider.dart';
 import '../../../tournaments/data/models/tournament_model.dart';
 import '../../../tournaments/domain/entities/tournament.dart';
-
-// ── Location Provider ────────────────────────────────────────────────────────
-final userLocationProvider = StateProvider<String>((ref) => 'Solapur, MH');
 
 // ── Tournaments mini-provider ─────────────────────────────────────────────────
 final _homeTournamentsProvider =
@@ -67,13 +64,19 @@ class _UserHomeScreenState extends ConsumerState<UserHomeScreen> {
   }
 
   void _checkAndPromptLocation() async {
+    await loadSavedSolapurLocation(ref);
+    if (!mounted) return;
+    final hasSavedArea =
+        ref.read(userLocationProvider) != AppConstants.defaultLocationLabel;
+
     final hasPrompted = ref.read(_hasPromptedLocationProvider);
     if (!hasPrompted) {
       ref.read(_hasPromptedLocationProvider.notifier).state = true;
+      if (hasSavedArea) return;
 
       // Check if location services and permissions are already enabled for auto-fetch
-      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      LocationPermission permission = await Geolocator.checkPermission();
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      final permission = await Geolocator.checkPermission();
 
       if (serviceEnabled &&
           (permission == LocationPermission.always ||
@@ -91,31 +94,12 @@ class _UserHomeScreenState extends ConsumerState<UserHomeScreen> {
   }
 
   Future<void> _fetchLocationSilently() async {
-    try {
-      Position position = await Geolocator.getCurrentPosition(
-          locationSettings: const LocationSettings(accuracy: LocationAccuracy.high));
-
-      List<Placemark> placemarks = await placemarkFromCoordinates(
-          position.latitude, position.longitude);
-
-      if (placemarks.isNotEmpty) {
-        Placemark place = placemarks[0];
-        String area = place.subLocality ?? place.name ?? place.thoroughfare ?? '';
-        String city = place.locality ?? place.subAdministrativeArea ?? 'Unknown City';
-
-        String newLocation = city;
-        if (area.isNotEmpty && area.toLowerCase() != city.toLowerCase()) {
-          newLocation = '$area, $city';
-        }
-
-        if (mounted) {
-          ref.read(userLocationProvider.notifier).state = newLocation;
-        }
-      }
-    } catch (e) {
-      // Silently fail and keep default location if something goes wrong
-      debugPrint('Silent location fetch failed: $e');
-    }
+    await detectCurrentSolapurLocation(
+      context,
+      ref,
+      requestPermission: false,
+      showFeedback: false,
+    );
   }
 
   @override
@@ -182,23 +166,28 @@ class _UserHomeScreenState extends ConsumerState<UserHomeScreen> {
                             GestureDetector(
                               onTap: () {
                                 HapticFeedback.lightImpact();
-                                _showLocationPicker(context, ref, location);
+                                SolapurLocationSheet.show(context);
                               },
                               child: Row(
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
                                   const Icon(Icons.location_on,
                                       color: AppColors.primary, size: 18),
                                   const Gap(4),
-                                  Text(
-                                    location,
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.textSecondaryLight,
+                                  Flexible(
+                                    child: Text(
+                                      location,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.textPrimaryLight,
+                                      ),
                                     ),
                                   ),
                                   const Icon(Icons.keyboard_arrow_down_rounded,
-                                      color: AppColors.textHint, size: 18),
+                                      color: AppColors.primary, size: 18),
                                 ],
                               ),
                             ),
@@ -519,55 +508,6 @@ class _UserHomeScreenState extends ConsumerState<UserHomeScreen> {
     );
   }
 
-  void _showLocationPicker(BuildContext context, WidgetRef ref, String currentLocation) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (bottomSheetContext) => Container(
-        padding: const EdgeInsets.all(24),
-        decoration: const BoxDecoration(
-          color: AppColors.backgroundLight,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Select City',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            ),
-            const Gap(8),
-            const Text(
-              'Showing turfs in your selected region',
-              style: TextStyle(fontSize: 13, color: AppColors.textSecondaryLight),
-            ),
-            const Gap(24),
-            ...AppConstants.supportedCities.map((city) => ListTile(
-              leading: const Icon(Icons.location_city_rounded, color: AppColors.primary),
-              title: Text(city, style: const TextStyle(fontWeight: FontWeight.w600)),
-              trailing: city == currentLocation ? const Icon(Icons.check_circle, color: AppColors.primary) : null,
-              onTap: () {
-                ref.read(userLocationProvider.notifier).state = city;
-                Navigator.pop(bottomSheetContext);
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Switched to $city'),
-                      behavior: SnackBarBehavior.floating,
-                      backgroundColor: AppColors.primaryDark,
-                    ),
-                  );
-                }
-              },
-            )),
-            const Gap(20),
-          ],
-        ),
-      ),
-    );
-  }
-
   void _showSmartLocationPrompt(BuildContext context, WidgetRef ref) {
     bool isScanning = false;
     showModalBottomSheet(
@@ -608,7 +548,7 @@ class _UserHomeScreenState extends ConsumerState<UserHomeScreen> {
                 ),
                 const Gap(8),
                 const Text(
-                  'We use your location to find the best turfs and matches happening right around you.',
+                  'Use your GPS to automatically detect your Solapur neighborhood and sort nearest turfs.',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 14, color: AppColors.textSecondaryLight, height: 1.4),
                 ),
@@ -621,113 +561,29 @@ class _UserHomeScreenState extends ConsumerState<UserHomeScreen> {
                         : () async {
                             HapticFeedback.lightImpact();
                             setState(() => isScanning = true);
-                            
-                            try {
-                              bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-                              if (!serviceEnabled) {
-                                if (ctx.mounted) {
-                                  setState(() => isScanning = false);
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: const Text('Please turn on GPS/Location in device settings.'),
-                                      action: SnackBarAction(
-                                        label: 'SETTINGS',
-                                        textColor: Colors.white,
-                                        onPressed: () => Geolocator.openLocationSettings(),
-                                      ),
-                                      behavior: SnackBarBehavior.floating,
-                                      backgroundColor: AppColors.error,
-                                      duration: const Duration(seconds: 5),
-                                    ),
-                                  );
-                                }
-                                return;
-                              }
 
-                              LocationPermission permission = await Geolocator.checkPermission();
-                              if (permission == LocationPermission.denied) {
-                                permission = await Geolocator.requestPermission();
-                                if (permission == LocationPermission.denied) {
-                                  if (ctx.mounted) {
-                                    setState(() => isScanning = false);
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text('Location permission denied.'),
-                                        behavior: SnackBarBehavior.floating,
-                                        backgroundColor: AppColors.error,
-                                      ),
-                                    );
-                                  }
-                                  return;
-                                }
-                              }
-                              
-                              if (permission == LocationPermission.deniedForever) {
-                                if (ctx.mounted) {
-                                  setState(() => isScanning = false);
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: const Text('Location permissions are permanently denied, we cannot request permissions.'),
-                                      action: SnackBarAction(
-                                        label: 'SETTINGS',
-                                        textColor: Colors.white,
-                                        onPressed: () => Geolocator.openAppSettings(),
-                                      ),
-                                      behavior: SnackBarBehavior.floating,
-                                      backgroundColor: AppColors.error,
-                                      duration: const Duration(seconds: 5),
-                                    ),
-                                  );
-                                }
-                                return;
-                              } 
+                            final detected = await detectCurrentSolapurLocation(
+                              context,
+                              ref,
+                              requestPermission: true,
+                              showFeedback: true,
+                            );
 
-                              Position position = await Geolocator.getCurrentPosition(
-                                  locationSettings: const LocationSettings(accuracy: LocationAccuracy.high));
-                              
-                              List<Placemark> placemarks = await placemarkFromCoordinates(
-                                  position.latitude, position.longitude);
-
-                              if (placemarks.isNotEmpty) {
-                                Placemark place = placemarks[0];
-                                String area = place.subLocality ?? place.name ?? place.thoroughfare ?? '';
-                                String city = place.locality ?? place.subAdministrativeArea ?? 'Unknown City';
-                                
-                                String newLocation = city;
-                                if (area.isNotEmpty && area.toLowerCase() != city.toLowerCase()) {
-                                  newLocation = '$area, $city';
-                                }
-
-                                if (ctx.mounted) {
-                                  HapticFeedback.heavyImpact();
-                                  ref.read(userLocationProvider.notifier).state = newLocation;
-                                  Navigator.pop(ctx);
-                                  if (context.mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text('Location intelligently set to $newLocation 📍'),
-                                        behavior: SnackBarBehavior.floating,
-                                        backgroundColor: AppColors.primaryDark,
-                                      ),
-                                    );
-                                  }
-                                }
-                              } else {
-                                throw Exception('Could not determine location from coordinates.');
+                            if (!ctx.mounted) return;
+                            if (detected != null) {
+                              HapticFeedback.heavyImpact();
+                              Navigator.pop(ctx);
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('Location set to $detected'),
+                                    behavior: SnackBarBehavior.floating,
+                                    backgroundColor: AppColors.primaryDark,
+                                  ),
+                                );
                               }
-                            } catch (e) {
-                              if (ctx.mounted) {
-                                setState(() => isScanning = false);
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(e.toString().replaceAll('Exception: ', '')),
-                                      behavior: SnackBarBehavior.floating,
-                                      backgroundColor: AppColors.error,
-                                    ),
-                                  );
-                                }
-                              }
+                            } else {
+                              setState(() => isScanning = false);
                             }
                           },
                     style: ElevatedButton.styleFrom(

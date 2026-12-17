@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:solapur_turf_app/core/network/api_client.dart';
 import 'package:solapur_turf_app/core/utils/formatters.dart';
+import 'package:solapur_turf_app/core/widgets/solapur_location_sheet.dart';
 import 'package:solapur_turf_app/features/admin/presentation/screens/admin_bookings_screen.dart';
 import 'package:solapur_turf_app/features/auth/domain/entities/user.dart';
 import 'package:solapur_turf_app/features/booking/domain/entities/booking.dart';
@@ -24,6 +25,7 @@ import 'package:solapur_turf_app/features/teams/presentation/providers/team_prov
 import 'package:solapur_turf_app/features/teams/presentation/screens/team_detail_screen.dart';
 import 'package:solapur_turf_app/features/tournaments/presentation/screens/tournament_detail_screen.dart';
 import 'package:solapur_turf_app/features/turf/domain/entities/turf_listing.dart';
+import 'package:solapur_turf_app/features/turf/presentation/providers/turf_provider.dart';
 
 class _DynamicStubAdapter implements HttpClientAdapter {
   final Future<ResponseBody> Function(RequestOptions options) handler;
@@ -645,6 +647,47 @@ void main() {
 
         expect(find.text('Victory Pitch'), findsOneWidget);
         expect(find.text('Solapur Premier Arena'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'SolapurLocationSheet shows Solapur-only areas, Use current location, search filtering, and updates NEAREST filter',
+      (tester) async {
+        late ProviderContainer container;
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp(
+              home: Consumer(
+                builder: (context, ref, _) {
+                  container = ProviderScope.containerOf(context);
+                  return const Scaffold(body: SolapurLocationSheet());
+                },
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Select a location'), findsOneWidget);
+        expect(find.text('Use current location'), findsOneWidget);
+        expect(find.text('All Solapur'), findsOneWidget);
+        expect(find.text('Hotgi Road'), findsOneWidget);
+        expect(find.text('Pune'), findsNothing);
+        expect(find.text('Mumbai'), findsNothing);
+        expect(find.text('Bangalore'), findsNothing);
+
+        await tester.enterText(find.byType(TextField), 'Jule');
+        await tester.pumpAndSettle();
+
+        expect(find.text('Jule Solapur'), findsOneWidget);
+        expect(find.text('All Solapur'), findsNothing);
+
+        await tester.tap(find.text('Jule Solapur'));
+        await tester.pumpAndSettle();
+
+        expect(container.read(userLocationProvider), 'Jule Solapur, Solapur');
+        expect(container.read(turfFilterProvider).sortBy, 'NEAREST');
+        expect(container.read(turfFilterProvider).latitude, isNotNull);
       },
     );
   });

@@ -8,10 +8,10 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../../../core/widgets/notifications_sheet.dart';
+import '../../../../core/widgets/solapur_location_sheet.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../domain/entities/turf_listing.dart';
 import '../providers/turf_provider.dart';
-import '../../../user/presentation/screens/user_home_screen.dart';
 import 'package:geolocator/geolocator.dart';
 
 class TurfBrowseScreen extends ConsumerStatefulWidget {
@@ -62,39 +62,51 @@ class _TurfBrowseScreenState extends ConsumerState<TurfBrowseScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              const Icon(Icons.location_on,
-                                  color: AppColors.primary, size: 20),
-                              const Gap(4),
-                              Text(
-                                location,
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.textPrimaryLight,
-                                ),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            GestureDetector(
+                              onTap: () => SolapurLocationSheet.show(context),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.location_on,
+                                      color: AppColors.primary, size: 20),
+                                  const Gap(4),
+                                  Flexible(
+                                    child: Text(
+                                      location,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.textPrimaryLight,
+                                      ),
+                                    ),
+                                  ),
+                                  const Icon(Icons.keyboard_arrow_down,
+                                      color: AppColors.primary, size: 18),
+                                ],
                               ),
-                              const Icon(Icons.keyboard_arrow_down,
-                                  color: AppColors.textSecondaryLight,
-                                  size: 18),
-                            ],
-                          ),
-                          const Gap(6),
-                          Text(
-                            'Ready for a game, $firstName? ⚽',
-                            style: const TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: -0.5,
-                              color: AppColors.textPrimaryLight,
                             ),
-                          ),
-                        ],
+                            const Gap(6),
+                            Text(
+                              'Ready for a game, $firstName? ⚽',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: -0.5,
+                                color: AppColors.textPrimaryLight,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
+                      const Gap(12),
                       Container(
                         decoration: BoxDecoration(
                           color: AppColors.surfaceLight,
