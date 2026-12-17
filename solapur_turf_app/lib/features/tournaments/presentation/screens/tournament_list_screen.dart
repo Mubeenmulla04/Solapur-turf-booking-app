@@ -61,29 +61,48 @@ class _TournamentListScreenState extends ConsumerState<TournamentListScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Compete & Win',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 1.2,
-                              color: AppColors.primary,
+                      Expanded(
+                        child: Row(
+                          children: [
+                            if (context.canPop()) ...[
+                              IconButton(
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(),
+                                icon: const Icon(
+                                  Icons.arrow_back_ios_new_rounded,
+                                  color: AppColors.textPrimaryLight,
+                                  size: 20,
+                                ),
+                                onPressed: () => context.pop(),
+                              ),
+                              const Gap(12),
+                            ],
+                            const Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Compete & Win',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: 1.2,
+                                    color: AppColors.primary,
+                                  ),
+                                ),
+                                Gap(4),
+                                Text(
+                                  'Tournaments',
+                                  style: TextStyle(
+                                    fontSize: 28,
+                                    fontWeight: FontWeight.bold,
+                                    letterSpacing: -0.5,
+                                    color: AppColors.textPrimaryLight,
+                                  ),
+                                ),
+                              ],
                             ),
-                          ),
-                          const Gap(4),
-                          const Text(
-                            'Tournaments',
-                            style: TextStyle(
-                              fontSize: 28,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: -0.5,
-                              color: AppColors.textPrimaryLight,
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                       Container(
                         decoration: BoxDecoration(
@@ -279,7 +298,7 @@ class _PremiumTournamentCard extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(24),
-          onTap: () => context.go('/user/tournaments/${tournament.tournamentId}'),
+          onTap: () => context.push('/user/tournaments/${tournament.tournamentId}'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

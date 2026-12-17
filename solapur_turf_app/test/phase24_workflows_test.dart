@@ -6,12 +6,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:solapur_turf_app/core/network/api_client.dart';
 import 'package:solapur_turf_app/core/utils/formatters.dart';
 import 'package:solapur_turf_app/core/widgets/solapur_location_sheet.dart';
 import 'package:solapur_turf_app/features/admin/presentation/screens/admin_bookings_screen.dart';
+import 'package:solapur_turf_app/features/admin/presentation/screens/admin_dashboard_screen.dart';
+import 'package:solapur_turf_app/features/admin/presentation/screens/admin_profile_screen.dart';
+import 'package:solapur_turf_app/features/admin/presentation/screens/admin_turf_management_screen.dart';
 import 'package:solapur_turf_app/features/auth/domain/entities/user.dart';
+import 'package:solapur_turf_app/features/auth/presentation/providers/auth_provider.dart';
 import 'package:solapur_turf_app/features/booking/domain/entities/booking.dart';
 import 'package:solapur_turf_app/features/booking/presentation/providers/booking_provider.dart';
 import 'package:solapur_turf_app/features/booking/presentation/screens/booking_history_screen.dart';
@@ -26,6 +31,7 @@ import 'package:solapur_turf_app/features/teams/presentation/screens/team_detail
 import 'package:solapur_turf_app/features/tournaments/presentation/screens/tournament_detail_screen.dart';
 import 'package:solapur_turf_app/features/turf/domain/entities/turf_listing.dart';
 import 'package:solapur_turf_app/features/turf/presentation/providers/turf_provider.dart';
+import 'package:solapur_turf_app/router/shell_screens.dart';
 
 class _DynamicStubAdapter implements HttpClientAdapter {
   final Future<ResponseBody> Function(RequestOptions options) handler;
@@ -690,5 +696,127 @@ void main() {
         expect(container.read(turfFilterProvider).latitude, isNotNull);
       },
     );
+
+    testWidgets(
+      'AdminShellScreen & sub-pages show AppBar back arrows via context.push and Android back returns cleanly to dashboard',
+      (tester) async {
+        final dio = Dio(BaseOptions(baseUrl: 'http://localhost:8080/api'))
+          ..httpClientAdapter = _DynamicStubAdapter((opts) async {
+            if (opts.path == '/admin/stats' || opts.path == '/admin/revenue') {
+              return _jsonResponse({'success': true, 'data': {}});
+            }
+            if (opts.path == '/settlement/pending' ||
+                opts.path == '/admin/turfs') {
+              return _jsonResponse({'success': true, 'data': []});
+            }
+            if (opts.path == '/bookings') {
+              return _jsonResponse({
+                'success': true,
+                'data': {'content': []},
+              });
+            }
+            return _jsonResponse({'success': true, 'data': {}});
+          });
+
+        final router = GoRouter(
+          initialLocation: '/admin/dashboard',
+          routes: [
+            ShellRoute(
+              builder: (_, __, child) => AdminShellScreen(child: child),
+              routes: [
+                GoRoute(
+                  path: '/admin/dashboard',
+                  builder: (_, __) => const AdminDashboardScreen(),
+                ),
+                GoRoute(
+                  path: '/admin/bookings',
+                  builder: (_, __) => const AdminBookingsScreen(),
+                ),
+                GoRoute(
+                  path: '/admin/turfs',
+                  builder: (_, __) => const AdminTurfManagementScreen(),
+                ),
+                GoRoute(
+                  path: '/admin/profile',
+                  builder: (_, __) => const AdminProfileScreen(),
+                ),
+                GoRoute(
+                  path: '/admin/tournaments',
+                  builder: (_, __) => const SizedBox.shrink(),
+                ),
+                GoRoute(
+                  path: '/admin/settlements',
+                  builder: (_, __) => const SizedBox.shrink(),
+                ),
+              ],
+            ),
+          ],
+        );
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              apiClientProvider.overrideWithValue(dio),
+              authNotifierProvider.overrideWith(_StubAdminAuthNotifier.new),
+            ],
+            child: MaterialApp.router(routerConfig: router),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // 1. Push Turf Management from AdminDashboardScreen
+        await tester.scrollUntilVisible(
+          find.text('Turf Management'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(find.text('Turf Management'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(AdminTurfManagementScreen), findsOneWidget);
+        expect(find.byType(BackButton), findsOneWidget);
+
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+        expect(find.byType(AdminDashboardScreen), findsOneWidget);
+
+        // 2. Push Admin Profile from AdminDashboardScreen & verify back button visible
+        await tester.scrollUntilVisible(
+          find.text('Admin Profile & Settings'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(find.text('Admin Profile & Settings'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(AdminProfileScreen), findsOneWidget);
+        expect(find.byType(BackButton), findsOneWidget);
+
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+        expect(find.byType(AdminDashboardScreen), findsOneWidget);
+
+        // 3. Switch to bottom tab (Ledger) and press Android system Back -> returns to Dashboard
+        await tester.tap(find.text('Ledger'));
+        await tester.pumpAndSettle();
+        expect(find.byType(AdminBookingsScreen), findsOneWidget);
+
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.byType(AdminDashboardScreen), findsOneWidget);
+      },
+    );
   });
+}
+
+class _StubAdminAuthNotifier extends AuthNotifier {
+  @override
+  Future<AuthState> build() async => const AuthState.authenticated(
+        user: User(
+          userId: 'admin-1',
+          email: 'admin@solapur.com',
+          fullName: 'Demo Admin',
+          role: UserRole.admin,
+        ),
+      );
 }

@@ -59,7 +59,11 @@ class _AdminBookingsScreenState extends ConsumerState<AdminBookingsScreen> {
                 expandedHeight: 120,
                 iconTheme: const IconThemeData(color: AppColors.textPrimaryLight),
                 flexibleSpace: FlexibleSpaceBar(
-                  titlePadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                  titlePadding: EdgeInsetsDirectional.only(
+                    start: ModalRoute.of(context)?.canPop == true ? 56 : 24,
+                    end: 24,
+                    bottom: 16,
+                  ),
                   title: const Text(
                     'Global Ledger',
                     style: TextStyle(

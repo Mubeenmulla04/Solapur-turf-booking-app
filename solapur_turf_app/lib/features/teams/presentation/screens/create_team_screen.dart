@@ -53,7 +53,11 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
             behavior: SnackBarBehavior.floating,
           ),
         );
-        context.go('/user/teams');
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go('/user/teams');
+        }
       } else if (mounted) {
         final errMsg = ref.read(teamMutationProvider).error?.toString() ?? 'Failed to create team';
         HapticFeedback.vibrate();

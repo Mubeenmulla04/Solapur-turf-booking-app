@@ -123,7 +123,7 @@ class AdminDashboardScreen extends ConsumerWidget {
                             ],
                           ),
                           GestureDetector(
-                            onTap: () => context.go('/admin/profile'),
+                            onTap: () => context.push('/admin/profile'),
                             child: Container(
                               padding: const EdgeInsets.all(3),
                               decoration: BoxDecoration(
@@ -252,7 +252,7 @@ class AdminDashboardScreen extends ConsumerWidget {
                       subtitle: 'View all platform transactions & bookings',
                       icon: Icons.receipt_long_rounded,
                       color: AppColors.primary,
-                      onTap: () => context.go('/admin/bookings'),
+                      onTap: () => context.push('/admin/bookings'),
                     ),
                     const Gap(12),
                     _AdminActionTile(
@@ -260,7 +260,7 @@ class AdminDashboardScreen extends ConsumerWidget {
                       subtitle: 'Enable, disable, or audit all platform turfs',
                       icon: Icons.sports_soccer_rounded,
                       color: AppColors.primary,
-                      onTap: () => context.go('/admin/turfs'),
+                      onTap: () => context.push('/admin/turfs'),
                     ),
                     const Gap(12),
                     _AdminActionTile(
@@ -268,7 +268,7 @@ class AdminDashboardScreen extends ConsumerWidget {
                       subtitle: 'Review & approve new turf registrations',
                       icon: Icons.verified_user_rounded,
                       color: AppColors.warning,
-                      onTap: () => context.go('/admin/approvals'),
+                      onTap: () => context.push('/admin/approvals'),
                     ),
                     const Gap(12),
                     _AdminActionTile(
@@ -276,7 +276,7 @@ class AdminDashboardScreen extends ConsumerWidget {
                       subtitle: 'Oversee and audit all tournaments',
                       icon: Icons.emoji_events_rounded,
                       color: AppColors.warning,
-                      onTap: () => context.go('/admin/tournaments'),
+                      onTap: () => context.push('/admin/tournaments'),
                     ),
                     const Gap(12),
                     _AdminActionTile(
@@ -284,7 +284,7 @@ class AdminDashboardScreen extends ConsumerWidget {
                       subtitle: 'Process pending settlement queues',
                       icon: Icons.payments_rounded,
                       color: AppColors.success,
-                      onTap: () => context.go('/admin/settlements'),
+                      onTap: () => context.push('/admin/settlements'),
                     ),
                     const Gap(12),
                     _AdminActionTile(
@@ -292,7 +292,7 @@ class AdminDashboardScreen extends ConsumerWidget {
                       subtitle: 'Approve refunds & reconcile delayed payments',
                       icon: Icons.currency_rupee_rounded,
                       color: AppColors.error,
-                      onTap: () => context.go('/admin/refunds'),
+                      onTap: () => context.push('/admin/refunds'),
                     ),
                     const Gap(12),
                     _AdminActionTile(
@@ -300,7 +300,7 @@ class AdminDashboardScreen extends ConsumerWidget {
                       subtitle: 'Manage your admin account & permissions',
                       icon: Icons.admin_panel_settings_rounded,
                       color: AppColors.primary,
-                      onTap: () => context.go('/admin/profile'),
+                      onTap: () => context.push('/admin/profile'),
                     ),
                     const Gap(40),
                   ]),

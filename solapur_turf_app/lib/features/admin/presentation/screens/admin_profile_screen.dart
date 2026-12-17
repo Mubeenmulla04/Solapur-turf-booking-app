@@ -38,7 +38,7 @@ class AdminProfileScreen extends ConsumerWidget {
             expandedHeight: 300,
             pinned: true,
             backgroundColor: AppColors.primaryDark,
-            automaticallyImplyLeading: false,
+            iconTheme: const IconThemeData(color: Colors.white),
             elevation: 0,
             flexibleSpace: FlexibleSpaceBar(
               background: Container(

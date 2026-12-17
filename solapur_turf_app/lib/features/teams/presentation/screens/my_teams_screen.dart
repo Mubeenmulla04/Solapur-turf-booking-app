@@ -30,8 +30,13 @@ class MyTeamsScreen extends ConsumerWidget {
               elevation: 0,
               pinned: true,
               expandedHeight: 120,
+              iconTheme: const IconThemeData(color: AppColors.textPrimaryLight),
               flexibleSpace: FlexibleSpaceBar(
-                titlePadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                titlePadding: EdgeInsetsDirectional.only(
+                  start: ModalRoute.of(context)?.canPop == true ? 56 : 24,
+                  end: 24,
+                  bottom: 16,
+                ),
                 title: const Text(
                   'My Squads',
                   style: TextStyle(
@@ -54,7 +59,7 @@ class MyTeamsScreen extends ConsumerWidget {
                     child: IconButton(
                       icon: const Icon(Icons.group_add_rounded, color: AppColors.primary),
                       tooltip: 'Join Team',
-                      onPressed: () => context.go('/user/teams/join'),
+                      onPressed: () => context.push('/user/teams/join'),
                     ),
                   ),
                 ),
@@ -100,7 +105,7 @@ class MyTeamsScreen extends ConsumerWidget {
                         ),
                         const Gap(32),
                         ElevatedButton.icon(
-                          onPressed: () => context.go('/user/teams/create'),
+                          onPressed: () => context.push('/user/teams/create'),
                           icon: const Icon(Icons.add),
                           label: const Text('Create Squad', style: TextStyle(fontWeight: FontWeight.bold)),
                           style: ElevatedButton.styleFrom(
@@ -138,7 +143,7 @@ class MyTeamsScreen extends ConsumerWidget {
       floatingActionButton: teamsAsync.maybeWhen(
         data: (teams) => teams.isNotEmpty
             ? FloatingActionButton.extended(
-                onPressed: () => context.go('/user/teams/create'),
+                onPressed: () => context.push('/user/teams/create'),
                 label: const Text('Create', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
                 icon: const Icon(Icons.add, color: Colors.white),
                 backgroundColor: AppColors.primary,
@@ -178,7 +183,7 @@ class _TeamCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           onTap: () {
             HapticFeedback.lightImpact();
-            context.go('/user/teams/${team.teamId}');
+            context.push('/user/teams/${team.teamId}');
           },
           child: Padding(
             padding: const EdgeInsets.all(20),

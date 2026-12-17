@@ -29,6 +29,7 @@ class BookingHistoryScreen extends ConsumerWidget {
       appBar: AppBar(
         elevation: 0,
         backgroundColor: AppColors.backgroundLight,
+        iconTheme: const IconThemeData(color: AppColors.textPrimaryLight),
         centerTitle: false,
         title: const Text(
           'My Bookings',
@@ -59,7 +60,7 @@ class BookingHistoryScreen extends ConsumerWidget {
                 title: 'No Bookings Found',
                 subtitle: 'Your turf bookings will appear here.',
                 actionLabel: 'Book Now',
-                onAction: () => context.go('/user/browse'),
+                onAction: () => context.push('/user/browse'),
               )
             : RefreshIndicator(
                 onRefresh: () async => ref.invalidate(myBookingsProvider),

@@ -43,7 +43,11 @@ class _JoinTeamScreenState extends ConsumerState<JoinTeamScreen> {
             behavior: SnackBarBehavior.floating,
           ),
         );
-        context.go('/user/teams');
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go('/user/teams');
+        }
       } else if (mounted) {
         final errMsg = ref.read(teamMutationProvider).error?.toString() ?? 'Invalid team code';
         HapticFeedback.vibrate();

@@ -2,6 +2,43 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../core/theme/app_colors.dart';
 
+class _ShellScaffold extends StatelessWidget {
+  final Widget body;
+  final Widget bottomNavigationBar;
+  final String location;
+  final List<String> tabs;
+
+  const _ShellScaffold({
+    required this.body,
+    required this.bottomNavigationBar,
+    required this.location,
+    required this.tabs,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDashboardRoot = location == tabs.first || location == '${tabs.first}/';
+    final canPopInner = GoRouter.of(context).canPop();
+
+    return PopScope(
+      canPop: isDashboardRoot && !canPopInner,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        final router = GoRouter.of(context);
+        if (router.canPop()) {
+          router.pop();
+        } else if (!isDashboardRoot) {
+          context.go(tabs.first);
+        }
+      },
+      child: Scaffold(
+        body: body,
+        bottomNavigationBar: bottomNavigationBar,
+      ),
+    );
+  }
+}
+
 /// ── USER SHELL ────────────────────────────────────────────────────────────
 class UserShellScreen extends StatelessWidget {
   final Widget child;
@@ -19,8 +56,10 @@ class UserShellScreen extends StatelessWidget {
     ];
     final currentIndex = tabs.indexWhere((t) => location.startsWith(t));
 
-    return Scaffold(
+    return _ShellScaffold(
       body: child,
+      location: location,
+      tabs: tabs,
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: currentIndex < 0 ? 0 : currentIndex,
         onTap: (i) => context.go(tabs[i]),
@@ -72,8 +111,10 @@ class OwnerShellScreen extends StatelessWidget {
     ];
     final currentIndex = tabs.indexWhere((t) => location.startsWith(t));
 
-    return Scaffold(
+    return _ShellScaffold(
       body: child,
+      location: location,
+      tabs: tabs,
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: currentIndex < 0 ? 0 : currentIndex,
         onTap: (i) => context.go(tabs[i]),
@@ -121,8 +162,10 @@ class AdminShellScreen extends StatelessWidget {
     ];
     final currentIndex = tabs.indexWhere((t) => location.startsWith(t));
 
-    return Scaffold(
+    return _ShellScaffold(
       body: child,
+      location: location,
+      tabs: tabs,
       bottomNavigationBar: NavigationBar(
         selectedIndex: currentIndex < 0 ? 0 : currentIndex,
         onDestinationSelected: (i) => context.go(tabs[i]),

@@ -53,6 +53,7 @@ class OwnerProfileScreen extends ConsumerWidget {
             expandedHeight: 260,
             pinned: true,
             backgroundColor: AppColors.backgroundLight,
+            iconTheme: const IconThemeData(color: AppColors.textPrimaryLight),
             elevation: 0,
             flexibleSpace: FlexibleSpaceBar(
               background: Container(
@@ -412,7 +413,7 @@ class OwnerProfileScreen extends ConsumerWidget {
                       subtitle: 'Activate or pause individual turfs',
                       iconBg: AppColors.warning.withValues(alpha: 0.12),
                       iconColor: AppColors.warning,
-                      onTap: () => context.go('/owner/turfs'),
+                      onTap: () => context.push('/owner/turfs'),
                     ),
                     _SettingsTile(
                       icon: Icons.delete_forever_outlined,

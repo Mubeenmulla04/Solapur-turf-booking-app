@@ -237,6 +237,8 @@ class _OwnerCreateTurfScreenState extends ConsumerState<OwnerCreateTurfScreen> {
         );
         if (widget.editTurf != null) {
           Navigator.pop(context); // Go back if modifying
+        } else if (context.canPop()) {
+          context.pop();
         } else {
           context.go('/owner/dashboard');
         }

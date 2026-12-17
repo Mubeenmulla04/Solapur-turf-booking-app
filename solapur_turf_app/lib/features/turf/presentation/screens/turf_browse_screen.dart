@@ -62,6 +62,19 @@ class _TurfBrowseScreenState extends ConsumerState<TurfBrowseScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
+                      if (context.canPop()) ...[
+                        IconButton(
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                          icon: const Icon(
+                            Icons.arrow_back_ios_new_rounded,
+                            color: AppColors.textPrimaryLight,
+                            size: 20,
+                          ),
+                          onPressed: () => context.pop(),
+                        ),
+                        const Gap(8),
+                      ],
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -241,7 +254,10 @@ class _TurfBrowseScreenState extends ConsumerState<TurfBrowseScreen> {
                         ),
                       ),
                       TextButton(
-                        onPressed: () => context.go('/user/browse'),
+                        onPressed: () {
+                          _searchCtrl.clear();
+                          ref.read(turfFilterProvider.notifier).reset();
+                        },
                         style: TextButton.styleFrom(
                             padding: EdgeInsets.zero,
                             minimumSize: Size.zero),
@@ -339,7 +355,7 @@ class _TurfCard extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(20),
-          onTap: () => context.go('/user/turf/${turf.turfId}'),
+          onTap: () => context.push('/user/turf/${turf.turfId}'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

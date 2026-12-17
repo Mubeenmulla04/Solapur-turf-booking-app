@@ -232,7 +232,7 @@ class _UserHomeScreenState extends ConsumerState<UserHomeScreen> {
                   child: GestureDetector(
                     onTap: () {
                       HapticFeedback.lightImpact();
-                      context.go('/user/browse');
+                      context.push('/user/browse');
                     },
                     child: Container(
                       padding: const EdgeInsets.symmetric(
@@ -305,7 +305,7 @@ class _UserHomeScreenState extends ConsumerState<UserHomeScreen> {
                               label: 'Wallet',
                               color: AppColors.primaryContainer,
                               iconColor: AppColors.primary,
-                              onTap: () => context.go('/user/wallet'),
+                              onTap: () => context.push('/user/wallet'),
                             ),
                           ),
                           const Gap(12),
@@ -315,7 +315,7 @@ class _UserHomeScreenState extends ConsumerState<UserHomeScreen> {
                               label: 'Bookings',
                               color: AppColors.primaryContainer,
                               iconColor: AppColors.primary,
-                              onTap: () => context.go('/user/bookings'),
+                              onTap: () => context.push('/user/bookings'),
                             ),
                           ),
                           const Gap(12),
@@ -338,7 +338,7 @@ class _UserHomeScreenState extends ConsumerState<UserHomeScreen> {
                               label: 'Tourneys',
                               color: AppColors.primaryContainer,
                               iconColor: AppColors.primary,
-                              onTap: () => context.go('/user/tournaments'),
+                              onTap: () => context.push('/user/tournaments'),
                             ),
                           ),
                         ],
@@ -369,7 +369,7 @@ class _UserHomeScreenState extends ConsumerState<UserHomeScreen> {
                               ),
                             ),
                             TextButton(
-                              onPressed: () => context.go('/user/browse'),
+                              onPressed: () => context.push('/user/browse'),
                               style: TextButton.styleFrom(
                                   padding: EdgeInsets.zero,
                                   minimumSize: Size.zero),
@@ -447,7 +447,7 @@ class _UserHomeScreenState extends ConsumerState<UserHomeScreen> {
                           ),
                           TextButton(
                             onPressed: () =>
-                                context.go('/user/tournaments'),
+                                context.push('/user/tournaments'),
                             style: TextButton.styleFrom(
                                 padding: EdgeInsets.zero,
                                 minimumSize: Size.zero),
@@ -651,7 +651,7 @@ class _UserHomeScreenState extends ConsumerState<UserHomeScreen> {
               subtitle: const Text('Form a new team and invite your friends'),
               onTap: () {
                 Navigator.pop(ctx);
-                context.go('/user/teams/create');
+                context.push('/user/teams/create');
               },
             ),
             const Gap(8),
@@ -665,7 +665,7 @@ class _UserHomeScreenState extends ConsumerState<UserHomeScreen> {
               subtitle: const Text('Use a team code to join an existing squad'),
               onTap: () {
                 Navigator.pop(ctx);
-                context.go('/user/teams/join');
+                context.push('/user/teams/join');
               },
             ),
             const Gap(8),
@@ -679,7 +679,7 @@ class _UserHomeScreenState extends ConsumerState<UserHomeScreen> {
               subtitle: const Text('View and manage your current teams'),
               onTap: () {
                 Navigator.pop(ctx);
-                context.go('/user/teams');
+                context.push('/user/teams');
               },
             ),
             const Gap(20),
@@ -714,7 +714,7 @@ class _NextBookingBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final date = _formatDate(booking.bookingDate);
     return GestureDetector(
-      onTap: () => context.go('/user/bookings'),
+      onTap: () => context.push('/user/bookings'),
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
@@ -871,7 +871,7 @@ class _FeaturedTurfCard extends StatelessWidget {
     return GestureDetector(
       onTap: () {
         HapticFeedback.lightImpact();
-        context.go('/user/turf/${turf.turfId}');
+        context.push('/user/turf/${turf.turfId}');
       },
       child: Container(
         width: 200,
@@ -997,7 +997,7 @@ class _TournamentListTile extends StatelessWidget {
     return GestureDetector(
       onTap: () {
         HapticFeedback.lightImpact();
-        context.go('/user/tournaments/${t.tournamentId}');
+        context.push('/user/tournaments/${t.tournamentId}');
       },
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),

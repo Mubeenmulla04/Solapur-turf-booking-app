@@ -56,7 +56,27 @@ class _TurfDetailScreenState extends ConsumerState<TurfDetailScreen> {
                   pinned: true,
                   backgroundColor: AppColors.surfaceLight,
                   elevation: 0,
-                  iconTheme: const IconThemeData(color: AppColors.textPrimaryDark),
+                  iconTheme: const IconThemeData(color: AppColors.textPrimaryLight),
+                  leading: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: CircleAvatar(
+                      backgroundColor: Colors.white.withValues(alpha: 0.9),
+                      child: IconButton(
+                        icon: const Icon(
+                          Icons.arrow_back_ios_new_rounded,
+                          color: AppColors.textPrimaryLight,
+                          size: 18,
+                        ),
+                        onPressed: () {
+                          if (context.canPop()) {
+                            context.pop();
+                          } else {
+                            context.go('/user/dashboard');
+                          }
+                        },
+                      ),
+                    ),
+                  ),
                   flexibleSpace: FlexibleSpaceBar(
                     background: Stack(
                       fit: StackFit.expand,
@@ -423,7 +443,7 @@ class _TurfDetailScreenState extends ConsumerState<TurfDetailScreen> {
                           ],
                         ),
                         ElevatedButton(
-                          onPressed: () => context.go('/user/book/${widget.turfId}'),
+                          onPressed: () => context.push('/user/book/${widget.turfId}'),
                           style: ElevatedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 32, vertical: 16),

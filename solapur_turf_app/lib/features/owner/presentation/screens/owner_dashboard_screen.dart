@@ -356,7 +356,7 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
                               subtitle: 'View, update, or remove your listed turfs',
                               iconBg: AppColors.primaryContainer,
                               iconColor: AppColors.primary,
-                              onTap: () => context.go('/owner/turfs'),
+                              onTap: () => context.push('/owner/turfs'),
                             ),
                             const Divider(height: 1, indent: 64),
                             _QuickActionTile(
@@ -365,7 +365,7 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
                               subtitle: 'View, approve or cancel booked slots',
                               iconBg: AppColors.primaryContainer,
                               iconColor: AppColors.primary,
-                              onTap: () => context.go('/owner/bookings'),
+                              onTap: () => context.push('/owner/bookings'),
                             ),
                             const Divider(height: 1, indent: 64),
                             _QuickActionTile(
@@ -450,7 +450,7 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
                       borderRadius: BorderRadius.circular(24),
                       clipBehavior: Clip.antiAlias,
                       child: InkWell(
-                        onTap: () => context.go('/owner/turfs/create'),
+                        onTap: () => context.push('/owner/turfs/create'),
                         child: Padding(
                           padding: const EdgeInsets.all(24),
                           child: Column(
@@ -530,7 +530,7 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
                       borderRadius: BorderRadius.circular(24),
                       clipBehavior: Clip.antiAlias,
                       child: InkWell(
-                        onTap: () => context.go('/owner/tournaments/create'),
+                        onTap: () => context.push('/owner/tournaments/create'),
                         child: Padding(
                           padding: const EdgeInsets.all(24),
                           child: Column(

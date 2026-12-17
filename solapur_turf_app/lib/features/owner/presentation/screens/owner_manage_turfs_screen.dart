@@ -37,7 +37,7 @@ class OwnerManageTurfsScreen extends ConsumerWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.add_rounded, color: AppColors.primary),
-            onPressed: () => context.go('/owner/turfs/create'),
+            onPressed: () => context.push('/owner/turfs/create'),
           ),
         ],
       ),
@@ -54,7 +54,7 @@ class OwnerManageTurfsScreen extends ConsumerWidget {
                 title: 'No Turfs Listed',
                 subtitle: 'Register your first turf to start accepting bookings.',
                 actionLabel: 'List New Turf',
-                onAction: () => context.go('/owner/turfs/create'),
+                onAction: () => context.push('/owner/turfs/create'),
               );
             }
             return ListView.separated(

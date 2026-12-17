@@ -126,7 +126,11 @@ class _CreateTournamentScreenState
             behavior: SnackBarBehavior.floating,
           ),
         );
-        context.go('/owner/dashboard');
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go('/owner/dashboard');
+        }
       } else {
         HapticFeedback.vibrate();
         final msg = ref.read(tournamentCreateProvider).error?.toString() ??
