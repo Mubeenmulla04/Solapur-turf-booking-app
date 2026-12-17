@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gap/gap.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../providers/review_provider.dart';
 
@@ -277,7 +276,14 @@ class _SubmitReviewScreenState extends ConsumerState<SubmitReviewScreen>
                     controller: _commentCtrl,
                     maxLines: 5,
                     enabled: !isLoading,
-                    validator: (v) => AppValidators.required(v, fieldName: 'Review'),
+                    onChanged: (_) => setState(() {}),
+                    validator: (v) {
+                      final trimmed = v?.trim() ?? '';
+                      if (trimmed.isEmpty) return 'Review is required';
+                      if (trimmed.length < 10) return 'Review must be at least 10 characters';
+                      if (trimmed.length > 1000) return 'Review cannot exceed 1000 characters';
+                      return null;
+                    },
                   ),
 
                   const Gap(12),

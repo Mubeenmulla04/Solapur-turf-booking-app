@@ -5,6 +5,15 @@ import '../../../../core/constants/app_constants.dart';
 part 'turf_model.freezed.dart';
 part 'turf_model.g.dart';
 
+Object? _readPitchSize(Map<dynamic, dynamic> json, String key) =>
+    json['pitchSize'] ?? json['size'];
+
+Object? _readPeakHourRate(Map<dynamic, dynamic> json, String key) =>
+    json['peakHourRate'] ?? json['peak_hour_rate'];
+
+Object? _readPeakHours(Map<dynamic, dynamic> json, String key) =>
+    json['peakHours'] ?? json['peak_hours'];
+
 @freezed
 class TurfListingModel with _$TurfListingModel {
   const factory TurfListingModel({
@@ -20,29 +29,19 @@ class TurfListingModel with _$TurfListingModel {
     @JsonKey(name: 'isActive', defaultValue: true) required bool isActive,
     @JsonKey(name: 'ratingAverage', defaultValue: 0) required dynamic ratingAverage,
     @JsonKey(name: 'reviewCount', defaultValue: 0) required int totalReviews,
-    String? size,
-    @JsonKey(name: 'peak_hour_rate') dynamic peakHourRate,
-    @JsonKey(name: 'peak_hours') List<String>? peakHours,
+    @JsonKey(name: 'pitchSize', readValue: _readPitchSize) String? size,
+    @JsonKey(name: 'peakHourRate', readValue: _readPeakHourRate) dynamic peakHourRate,
+    @JsonKey(name: 'peakHours', readValue: _readPeakHours) List<String>? peakHours,
     List<String>? amenities,
     String? description,
     dynamic latitude,
     dynamic longitude,
-    List<TurfImageModel>? images,
+    @JsonKey(name: 'imageUrls') List<String>? imageUrls,
     @Default(false) @JsonKey(name: 'isFeatured') bool isFeatured,
   }) = _TurfListingModel;
 
   factory TurfListingModel.fromJson(Map<String, dynamic> json) =>
       _$TurfListingModelFromJson(json);
-}
-
-@freezed
-class TurfImageModel with _$TurfImageModel {
-  const factory TurfImageModel({
-    @JsonKey(name: 'image_url') required String imageUrl,
-  }) = _TurfImageModel;
-
-  factory TurfImageModel.fromJson(Map<String, dynamic> json) =>
-      _$TurfImageModelFromJson(json);
 }
 
 @freezed
@@ -87,8 +86,7 @@ extension TurfListingModelX on TurfListingModel {
         latitude: latitude != null ? double.tryParse(latitude.toString()) : null,
         longitude:
             longitude != null ? double.tryParse(longitude.toString()) : null,
-        imageUrls: images?.map((i) {
-          final url = i.imageUrl;
+        imageUrls: imageUrls?.map((url) {
           if (url.startsWith('/')) {
             final baseUrl = AppConstants.apiBaseUrl.replaceAll('/api', '');
             return '$baseUrl$url';

@@ -27,10 +27,11 @@ class SettlementReportScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark);
     final settlementsAsync = ref.watch(_settlementProvider);
 
-    return Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
       backgroundColor: AppColors.backgroundLight,
       body: SafeArea(
         child: NestedScrollView(
@@ -131,6 +132,7 @@ class SettlementReportScreen extends ConsumerWidget {
           ),
         ),
       ),
+    ),
     );
   }
 
@@ -141,8 +143,8 @@ class SettlementReportScreen extends ConsumerWidget {
   ) async {
     HapticFeedback.lightImpact();
     final txnCtrl = TextEditingController();
-    
-    final confirmed = await showDialog<bool>(
+    try {
+      final confirmed = await showDialog<bool>(
       context: context,
       builder: (_) => Dialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
@@ -231,8 +233,7 @@ class SettlementReportScreen extends ConsumerWidget {
 
     if (confirmed != true) return;
 
-    try {
-      final id = settlement['settlement_id'] as String? ?? settlement['settlementId'] as String? ?? '';
+    final id = (settlement['id'] ?? settlement['settlementId'] ?? settlement['settlement_id'] ?? '').toString();
       await ref.read(apiClientProvider).post('/settlement/$id/mark-processed', data: {
         'bankTransactionId': txnCtrl.text.trim(),
       });
@@ -248,6 +249,18 @@ class SettlementReportScreen extends ConsumerWidget {
           ),
         );
       }
+    } on DioException catch (e) {
+      if (context.mounted) {
+        HapticFeedback.vibrate();
+        final appEx = AppException.fromDioException(e);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+              content: Text(appEx.message),
+              backgroundColor: AppColors.error,
+              behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
     } on AppException catch (e) {
       if (context.mounted) {
         HapticFeedback.vibrate();
@@ -259,6 +272,8 @@ class SettlementReportScreen extends ConsumerWidget {
           ),
         );
       }
+    } finally {
+      txnCtrl.dispose();
     }
   }
 }
@@ -328,7 +343,9 @@ class _SettlementCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: status.toUpperCase() == 'PROCESSED' ? AppColors.success : AppColors.warning,
+                    color: (status.toUpperCase() == 'COMPLETED' || status.toUpperCase() == 'PROCESSED')
+                        ? AppColors.success
+                        : AppColors.warning,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
@@ -395,7 +412,7 @@ class _SettlementCard extends StatelessWidget {
           ),
 
           // ── Action ──
-          if (status.toUpperCase() != 'PROCESSED') ...[
+          if (status.toUpperCase() != 'COMPLETED' && status.toUpperCase() != 'PROCESSED') ...[
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               child: SizedBox(

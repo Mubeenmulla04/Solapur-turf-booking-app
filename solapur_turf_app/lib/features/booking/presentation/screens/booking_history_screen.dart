@@ -8,19 +8,23 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import 'package:go_router/go_router.dart';
+import '../../../turf/domain/entities/turf_listing.dart';
+import '../../../turf/presentation/providers/turf_provider.dart';
 import '../../domain/entities/booking.dart';
 import '../providers/booking_provider.dart';
 import '../../../profile/presentation/providers/profile_provider.dart';
+import 'user_refunds_screen.dart';
 
 class BookingHistoryScreen extends ConsumerWidget {
   const BookingHistoryScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark);
     final bookingsAsync = ref.watch(myBookingsProvider);
 
-    return Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
       backgroundColor: AppColors.backgroundLight,
       appBar: AppBar(
         elevation: 0,
@@ -69,6 +73,7 @@ class BookingHistoryScreen extends ConsumerWidget {
                 ),
               ),
       ),
+    ),
     );
   }
 }
@@ -85,6 +90,34 @@ class _BookingTicketCardState extends ConsumerState<_BookingTicketCard> {
   bool _cancelling = false;
 
   Booking get booking => widget.booking;
+
+  String _shortId(String id) =>
+      (id.length >= 8 ? id.substring(0, 8) : id).toUpperCase();
+
+  Future<void> _rescheduleBooking() async {
+    HapticFeedback.lightImpact();
+    final updated = await showModalBottomSheet<Booking>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _RescheduleSheet(booking: booking),
+    );
+    if (updated != null && mounted) {
+      ref.invalidate(myBookingsProvider);
+      ref.invalidate(myRefundsProvider);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Rescheduled to ${_formatDate(updated.bookingDate)} '
+            '(${AppFormatters.formatTimeString(updated.startTime)} – '
+            '${AppFormatters.formatTimeString(updated.endTime)})',
+          ),
+          backgroundColor: AppColors.success,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
 
   Color get _statusColor => switch (booking.bookingStatus) {
         BookingStatus.confirmed => AppColors.success,
@@ -131,10 +164,12 @@ class _BookingTicketCardState extends ConsumerState<_BookingTicketCard> {
       ),
     );
     if (confirm != true || !mounted) return;
+    setState(() => _cancelling = true);
     try {
       await ref.read(bookingNotifierProvider.notifier).cancelBooking(booking.bookingId);
       ref.invalidate(myBookingsProvider);
       ref.invalidate(userProfileProvider);
+      ref.invalidate(myRefundsProvider);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('Booking cancelled successfully'),
@@ -144,8 +179,9 @@ class _BookingTicketCardState extends ConsumerState<_BookingTicketCard> {
       }
     } catch (e) {
       if (mounted) {
+        final msg = e is Failure ? e.userMessage : e.toString();
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('Failed to cancel: $e'),
+          content: Text('Failed to cancel: $msg'),
           backgroundColor: AppColors.error,
           behavior: SnackBarBehavior.floating,
         ));
@@ -182,7 +218,7 @@ class _BookingTicketCardState extends ConsumerState<_BookingTicketCard> {
                       size: 80, color: AppColors.primaryDark),
                     const Gap(4),
                     Text(
-                      '#${booking.bookingId.substring(0, 8).toUpperCase()}',
+                      '#${_shortId(booking.bookingId)}',
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 12,
@@ -282,7 +318,7 @@ class _BookingTicketCardState extends ConsumerState<_BookingTicketCard> {
                             ),
                             const Gap(4),
                             Text(
-                              'Booking ID: #${booking.bookingId.substring(0, 8).toUpperCase()}',
+                              'Booking ID: #${_shortId(booking.bookingId)}',
                               style: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
@@ -441,8 +477,10 @@ class _BookingTicketCardState extends ConsumerState<_BookingTicketCard> {
                   
                    // Action Button or Status Chip
                   booking.bookingStatus == BookingStatus.confirmed
-                    ? Row(
-                        mainAxisSize: MainAxisSize.min,
+                    ? Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        alignment: WrapAlignment.end,
                         children: [
                           OutlinedButton.icon(
                             onPressed: _showQrPass,
@@ -452,10 +490,20 @@ class _BookingTicketCardState extends ConsumerState<_BookingTicketCard> {
                               minimumSize: Size.zero,
                               side: const BorderSide(color: AppColors.primary),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                             ),
                           ),
-                          const Gap(8),
+                          OutlinedButton.icon(
+                            onPressed: _rescheduleBooking,
+                            icon: const Icon(Icons.event_repeat_rounded, size: 16, color: AppColors.secondary),
+                            label: const Text('Reschedule', style: TextStyle(color: AppColors.secondary, fontSize: 12)),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: Size.zero,
+                              side: const BorderSide(color: AppColors.secondary),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                            ),
+                          ),
                           _cancelling
                             ? const SizedBox(
                                 width: 22, height: 22,
@@ -543,5 +591,253 @@ class _BookingTicketCardState extends ConsumerState<_BookingTicketCard> {
     } catch (_) {
       return date;
     }
+  }
+}
+
+class _RescheduleSheet extends ConsumerStatefulWidget {
+  final Booking booking;
+  const _RescheduleSheet({required this.booking});
+
+  @override
+  ConsumerState<_RescheduleSheet> createState() => _RescheduleSheetState();
+}
+
+class _RescheduleSheetState extends ConsumerState<_RescheduleSheet> {
+  late DateTime _selectedDate;
+  final List<AvailabilitySlot> _selectedSlots = [];
+  final _reasonCtrl = TextEditingController(text: 'Schedule conflict');
+  bool _submitting = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedDate = DateTime.tryParse(widget.booking.bookingDate) ??
+        DateTime.now().add(const Duration(days: 1));
+    final today = DateTime.now();
+    final minDate = DateTime(today.year, today.month, today.day);
+    if (_selectedDate.isBefore(minDate)) {
+      _selectedDate = minDate;
+    }
+  }
+
+  @override
+  void dispose() {
+    _reasonCtrl.dispose();
+    super.dispose();
+  }
+
+  String get _dateString => DateFormat('yyyy-MM-dd').format(_selectedDate);
+
+  void _toggleSlot(AvailabilitySlot slot) {
+    setState(() {
+      _error = null;
+      if (_selectedSlots.any((s) => s.startTime == slot.startTime)) {
+        _selectedSlots.removeWhere((s) => s.startTime == slot.startTime);
+      } else {
+        _selectedSlots.add(slot);
+        _selectedSlots.sort((a, b) => a.startTime.compareTo(b.startTime));
+      }
+    });
+  }
+
+  bool get _isContiguous {
+    if (_selectedSlots.length <= 1) return _selectedSlots.isNotEmpty;
+    for (var i = 0; i < _selectedSlots.length - 1; i++) {
+      if (_selectedSlots[i].endTime != _selectedSlots[i + 1].startTime) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  Future<void> _submit() async {
+    if (_selectedSlots.isEmpty) {
+      setState(() => _error = 'Select at least one available time slot.');
+      return;
+    }
+    if (!_isContiguous) {
+      setState(() => _error = 'Please pick contiguous consecutive time slots.');
+      return;
+    }
+    final reason = _reasonCtrl.text.trim();
+    if (reason.isEmpty) {
+      setState(() => _error = 'Please enter a short reschedule reason.');
+      return;
+    }
+
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
+
+    try {
+      final updated =
+          await ref.read(bookingNotifierProvider.notifier).rescheduleBooking(
+                bookingId: widget.booking.bookingId,
+                newDate: _dateString,
+                newStartTime: _selectedSlots.first.startTime,
+                newEndTime: _selectedSlots.last.endTime,
+                reason: reason,
+              );
+      if (mounted) Navigator.pop(context, updated);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = e is Failure ? e.userMessage : e.toString();
+          _submitting = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final slotsAsync = ref.watch(
+      availableSlotsProvider(
+        turfId: widget.booking.turfId,
+        date: _dateString,
+      ),
+    );
+
+    return Container(
+      padding: EdgeInsets.only(
+        left: 20,
+        right: 20,
+        top: 20,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+      ),
+      decoration: const BoxDecoration(
+        color: AppColors.backgroundLight,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Reschedule Booking',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
+            const Gap(4),
+            Text(
+              widget.booking.turfName,
+              style: const TextStyle(
+                color: AppColors.textSecondaryLight,
+                fontSize: 13,
+              ),
+            ),
+            const Gap(16),
+            OutlinedButton.icon(
+              onPressed: _submitting
+                  ? null
+                  : () async {
+                      final now = DateTime.now();
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: _selectedDate,
+                        firstDate: DateTime(now.year, now.month, now.day),
+                        lastDate: now.add(const Duration(days: 30)),
+                      );
+                      if (picked != null && mounted) {
+                        setState(() {
+                          _selectedDate = picked;
+                          _selectedSlots.clear();
+                          _error = null;
+                        });
+                      }
+                    },
+              icon: const Icon(Icons.calendar_today_rounded, size: 18),
+              label: Text(DateFormat('EEE, d MMM yyyy').format(_selectedDate)),
+            ),
+            const Gap(14),
+            slotsAsync.when(
+              loading: () => const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(16),
+                  child: CircularProgressIndicator(color: AppColors.primary),
+                ),
+              ),
+              error: (e, _) => Text(
+                'Could not load slots: ${e is Failure ? e.userMessage : e}',
+                style: const TextStyle(color: AppColors.error, fontSize: 13),
+              ),
+              data: (slots) {
+                final available = slots.where((s) => s.isAvailable).toList();
+                if (available.isEmpty) {
+                  return const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 12),
+                    child: Text(
+                      'No open slots on this date. Pick another date.',
+                      style: TextStyle(color: AppColors.textSecondaryLight),
+                    ),
+                  );
+                }
+                return Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: available.map((slot) {
+                    final selected = _selectedSlots
+                        .any((s) => s.startTime == slot.startTime);
+                    return ChoiceChip(
+                      label: Text(
+                        '${AppFormatters.formatTimeString(slot.startTime)} '
+                        '- ${AppFormatters.formatTimeString(slot.endTime)}',
+                      ),
+                      selected: selected,
+                      selectedColor: AppColors.primaryContainer,
+                      onSelected: _submitting ? null : (_) => _toggleSlot(slot),
+                    );
+                  }).toList(),
+                );
+              },
+            ),
+            const Gap(14),
+            TextField(
+              controller: _reasonCtrl,
+              enabled: !_submitting,
+              decoration: InputDecoration(
+                labelText: 'Reason for Reschedule',
+                border:
+                    OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+            if (_error != null) ...[
+              const Gap(10),
+              Text(
+                _error!,
+                style: const TextStyle(color: AppColors.error, fontSize: 12),
+              ),
+            ],
+            const Gap(18),
+            ElevatedButton(
+              onPressed: _submitting ? null : _submit,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              child: _submitting
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 2,
+                      ),
+                    )
+                  : const Text(
+                      'Confirm New Slot',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

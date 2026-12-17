@@ -21,9 +21,9 @@ _$TurfListingModelImpl _$$TurfListingModelImplFromJson(
       isActive: json['isActive'] as bool? ?? true,
       ratingAverage: json['ratingAverage'] ?? 0,
       totalReviews: (json['reviewCount'] as num?)?.toInt() ?? 0,
-      size: json['size'] as String?,
-      peakHourRate: json['peak_hour_rate'],
-      peakHours: (json['peak_hours'] as List<dynamic>?)
+      size: _readPitchSize(json, 'pitchSize') as String?,
+      peakHourRate: _readPeakHourRate(json, 'peakHourRate'),
+      peakHours: (_readPeakHours(json, 'peakHours') as List<dynamic>?)
           ?.map((e) => e as String)
           .toList(),
       amenities: (json['amenities'] as List<dynamic>?)
@@ -32,8 +32,8 @@ _$TurfListingModelImpl _$$TurfListingModelImplFromJson(
       description: json['description'] as String?,
       latitude: json['latitude'],
       longitude: json['longitude'],
-      images: (json['images'] as List<dynamic>?)
-          ?.map((e) => TurfImageModel.fromJson(e as Map<String, dynamic>))
+      imageUrls: (json['imageUrls'] as List<dynamic>?)
+          ?.map((e) => e as String)
           .toList(),
       isFeatured: json['isFeatured'] as bool? ?? false,
     );
@@ -53,26 +53,15 @@ Map<String, dynamic> _$$TurfListingModelImplToJson(
       'isActive': instance.isActive,
       'ratingAverage': instance.ratingAverage,
       'reviewCount': instance.totalReviews,
-      'size': instance.size,
-      'peak_hour_rate': instance.peakHourRate,
-      'peak_hours': instance.peakHours,
+      'pitchSize': instance.size,
+      'peakHourRate': instance.peakHourRate,
+      'peakHours': instance.peakHours,
       'amenities': instance.amenities,
       'description': instance.description,
       'latitude': instance.latitude,
       'longitude': instance.longitude,
-      'images': instance.images,
+      'imageUrls': instance.imageUrls,
       'isFeatured': instance.isFeatured,
-    };
-
-_$TurfImageModelImpl _$$TurfImageModelImplFromJson(Map<String, dynamic> json) =>
-    _$TurfImageModelImpl(
-      imageUrl: json['image_url'] as String,
-    );
-
-Map<String, dynamic> _$$TurfImageModelImplToJson(
-        _$TurfImageModelImpl instance) =>
-    <String, dynamic>{
-      'image_url': instance.imageUrl,
     };
 
 _$AvailabilitySlotModelImpl _$$AvailabilitySlotModelImplFromJson(

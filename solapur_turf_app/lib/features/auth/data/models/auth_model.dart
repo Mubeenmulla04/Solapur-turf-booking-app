@@ -8,8 +8,8 @@ part 'auth_model.g.dart';
 @freezed
 class AuthResponseModel with _$AuthResponseModel {
   const factory AuthResponseModel({
-    required String accessToken,
-    required String refreshToken,
+    @Default('') String accessToken,
+    @Default('') String refreshToken,
     required UserModel user,
   }) = _AuthResponseModel;
 

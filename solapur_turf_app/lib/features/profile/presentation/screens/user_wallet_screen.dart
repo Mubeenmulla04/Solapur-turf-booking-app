@@ -44,6 +44,7 @@ class _UserWalletScreenState extends ConsumerState<UserWalletScreen> {
   }
 
   void _onPaymentError(PaymentFailureResponse response) {
+    if (!mounted) return;
     if (_pendingOrderId != null) {
       ref.read(walletTopUpProvider.notifier).reportPaymentFailure(
         orderId: _pendingOrderId!,
@@ -59,30 +60,130 @@ class _UserWalletScreenState extends ConsumerState<UserWalletScreen> {
 
   void _onExternalWallet(ExternalWalletResponse response) {}
 
-  Future<void> _startTopUp() async {
-    final result = await ref.read(walletTopUpProvider.notifier).createOrder(amount: 500);
-    if (result == null) return;
-    
-    _pendingOrderId = result['id'];
+  Future<double?> _promptAmountDialog({
+    required String title,
+    required String confirmLabel,
+    required double minAmount,
+    required double maxAmount,
+    List<int> presets = const [200, 500, 1000],
+  }) async {
+    final ctrl = TextEditingController(text: presets.isNotEmpty ? presets[1].toString() : '500');
+    String? errText;
+    final selected = await showDialog<double>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => AlertDialog(
+          title: Text(title),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (presets.isNotEmpty) ...[
+                Wrap(
+                  spacing: 8,
+                  children: presets.map((p) => ActionChip(
+                    label: Text('₹$p'),
+                    onPressed: () {
+                      ctrl.text = p.toString();
+                      setModalState(() => errText = null);
+                    },
+                  )).toList(),
+                ),
+                const Gap(12),
+              ],
+              TextField(
+                controller: ctrl,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
+                  labelText: 'Amount (₹)',
+                  prefixText: '₹ ',
+                  errorText: errText,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            ElevatedButton(
+              onPressed: () {
+                final val = double.tryParse(ctrl.text.trim());
+                if (val == null || val < minAmount || val > maxAmount) {
+                  setModalState(() => errText = 'Enter between ₹${minAmount.toInt()} and ₹${maxAmount.toInt()}');
+                  return;
+                }
+                Navigator.pop(ctx, val);
+              },
+              child: Text(confirmLabel),
+            ),
+          ],
+        ),
+      ),
+    );
+    ctrl.dispose();
+    return selected;
+  }
 
+  Future<void> _startTopUp() async {
+    final amount = await _promptAmountDialog(
+      title: 'Add Funds to Wallet',
+      confirmLabel: 'Proceed to Pay',
+      minAmount: 10,
+      maxAmount: 50000,
+    );
+    if (amount == null || !mounted) return;
+
+    final result = await ref.read(walletTopUpProvider.notifier).createOrder(amount: amount);
+    if (result == null || !mounted) return;
+
+    final orderId = (result['id'] ?? '').toString();
+    final rawAmount = result['amount'];
+    final paise = rawAmount is num
+        ? rawAmount.toInt()
+        : (double.tryParse(rawAmount?.toString() ?? '')?.toInt() ?? (amount * 100).round());
+    if (orderId.isEmpty || paise <= 0) return;
+
+    _pendingOrderId = orderId;
     _razorpay.open({
       'key': AppConstants.razorpayKeyId,
-      'amount': (result['amount']).toInt(), 
-      'name': 'Turf Wallet',
+      'amount': paise,
+      'name': AppConstants.razorpayAppName,
       'description': 'Add funds to wallet',
-      'order_id': _pendingOrderId,
+      'order_id': orderId,
       'prefill': {'contact': '', 'email': ''},
       'theme': {'color': '#0E7C61'},
     });
   }
 
+  Future<void> _startWithdraw(double currentBalance) async {
+    if (currentBalance < 10) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Minimum ₹10 required to withdraw'), backgroundColor: AppColors.error),
+      );
+      return;
+    }
+    final maxWithdraw = currentBalance < 50000 ? currentBalance : 50000.0;
+    final amount = await _promptAmountDialog(
+      title: 'Withdraw Wallet Balance',
+      confirmLabel: 'Withdraw',
+      minAmount: 10,
+      maxAmount: maxWithdraw,
+      presets: [100, 200, 500].where((p) => p <= maxWithdraw).toList(),
+    );
+    if (amount == null || !mounted) return;
+
+    await ref.read(walletTopUpProvider.notifier).withdrawFunds(
+      amount: amount,
+      reason: 'Customer wallet withdrawal',
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark);
     final profileAsync = ref.watch(userProfileProvider);
     final transactionsAsync = ref.watch(walletTransactionsProvider);
 
     ref.listen(walletTopUpProvider, (prev, next) {
+      if (!mounted) return;
       next.whenOrNull(
         data: (_) {
            ScaffoldMessenger.of(context).showSnackBar(
@@ -97,7 +198,9 @@ class _UserWalletScreenState extends ConsumerState<UserWalletScreen> {
       );
     });
 
-    return Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
       backgroundColor: AppColors.backgroundLight,
       appBar: AppBar(
         title: const Text('My Wallet', 
@@ -168,7 +271,7 @@ class _UserWalletScreenState extends ConsumerState<UserWalletScreen> {
                             child: ElevatedButton.icon(
                               onPressed: _startTopUp,
                               icon: const Icon(Icons.add_rounded, color: AppColors.primary),
-                              label: const Text('Add Funds', 
+                              label: const Text('Add Funds',
                                   style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold)),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: AppColors.surfaceLight,
@@ -178,9 +281,23 @@ class _UserWalletScreenState extends ConsumerState<UserWalletScreen> {
                               ),
                             ),
                           ),
-                          const Gap(12),
+                          const Gap(10),
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () => _startWithdraw(user.walletBalance),
+                              icon: const Icon(Icons.south_west_rounded, color: AppColors.surfaceLight, size: 18),
+                              label: const Text('Withdraw',
+                                  style: TextStyle(color: AppColors.surfaceLight, fontWeight: FontWeight.bold)),
+                              style: OutlinedButton.styleFrom(
+                                side: const BorderSide(color: Colors.white54),
+                                padding: const EdgeInsets.symmetric(vertical: 12),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              ),
+                            ),
+                          ),
+                          const Gap(10),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                             decoration: BoxDecoration(
                               color: AppColors.surfaceLight.withValues(alpha: 0.2),
                               borderRadius: BorderRadius.circular(12),
@@ -230,6 +347,7 @@ class _UserWalletScreenState extends ConsumerState<UserWalletScreen> {
             ),
           );
         },
+      ),
       ),
     );
   }

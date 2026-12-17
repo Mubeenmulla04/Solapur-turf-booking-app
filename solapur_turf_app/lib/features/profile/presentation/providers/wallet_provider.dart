@@ -31,10 +31,17 @@ class WalletTopUp extends _$WalletTopUp {
     try {
       final res = await dio.post('/payments/create-order', data: {
         'amount': amount,
+        'currency': 'INR',
         'transactionType': 'WALLET_TOPUP',
       });
       state = const AsyncValue.data(null);
-      return res.data;
+      final body = res.data;
+      if (body is Map<String, dynamic>) {
+        final inner = body['data'];
+        if (inner is Map<String, dynamic>) return inner;
+        return body;
+      }
+      return null;
     } on DioException catch (e) {
       state = AsyncValue.error(e.message ?? 'Order creation failed', StackTrace.current);
       return null;
@@ -58,7 +65,36 @@ class WalletTopUp extends _$WalletTopUp {
       ref.invalidate(walletTransactionsProvider);
       ref.invalidate(userProfileProvider);
     } on DioException catch (e) {
-      state = AsyncValue.error(e.message ?? 'Verification failed', StackTrace.current);
+      final msg = e.response?.data?['message']?.toString() ?? e.message ?? 'Verification failed';
+      state = AsyncValue.error(msg, StackTrace.current);
+    }
+  }
+
+  Future<bool> withdrawFunds({
+    required double amount,
+    String? reason,
+  }) async {
+    state = const AsyncValue.loading();
+    final dio = ref.read(apiClientProvider);
+    try {
+      await dio.post(
+        '/wallets/withdraw',
+        data: {
+          'amount': amount,
+          if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+        },
+        options: Options(headers: {
+          'Idempotency-Key': 'wdr-${DateTime.now().microsecondsSinceEpoch}',
+        }),
+      );
+      state = const AsyncValue.data(null);
+      ref.invalidate(walletTransactionsProvider);
+      ref.invalidate(userProfileProvider);
+      return true;
+    } on DioException catch (e) {
+      final msg = e.response?.data?['message']?.toString() ?? e.message ?? 'Withdrawal failed';
+      state = AsyncValue.error(msg, StackTrace.current);
+      return false;
     }
   }
 

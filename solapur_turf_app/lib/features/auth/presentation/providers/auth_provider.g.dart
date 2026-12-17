@@ -23,7 +23,7 @@ final authRepositoryProvider = AutoDisposeProvider<AuthRepository>.internal(
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
 typedef AuthRepositoryRef = AutoDisposeProviderRef<AuthRepository>;
-String _$authNotifierHash() => r'0cde1dc6f0241806fe34b5124d63b08e5548cd21';
+String _$authNotifierHash() => r'a252a4f846cd6bb37e9f739170910fad9418293c';
 
 /// See also [AuthNotifier].
 @ProviderFor(AuthNotifier)

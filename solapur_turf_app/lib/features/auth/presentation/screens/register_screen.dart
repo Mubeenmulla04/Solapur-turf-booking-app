@@ -110,8 +110,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
 
   @override
   Widget build(BuildContext context) {
-    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark);
-
     ref.listen(authNotifierProvider, (_, next) {
       next.whenData((state) {
         state.mapOrNull(
@@ -138,7 +136,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
     final isLoading = authState.isLoading;
     final size = MediaQuery.of(context).size;
 
-    return Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       body: Stack(
         children: [
@@ -181,6 +181,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
           ),
         ],
       ),
+    ),
     );
   }
 

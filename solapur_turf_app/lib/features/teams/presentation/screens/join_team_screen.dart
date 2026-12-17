@@ -62,8 +62,9 @@ class _JoinTeamScreenState extends ConsumerState<JoinTeamScreen> {
 
   @override
   Widget build(BuildContext context) {
-    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark);
-    return Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
       backgroundColor: AppColors.backgroundLight,
       appBar: AppBar(
         elevation: 0,
@@ -163,6 +164,7 @@ class _JoinTeamScreenState extends ConsumerState<JoinTeamScreen> {
           ),
         ),
       ),
+    ),
     );
   }
 }

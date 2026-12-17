@@ -120,8 +120,42 @@ class BookingNotifier extends _$BookingNotifier {
   }
 
   Future<void> cancelBooking(String bookingId) async {
-    await ref.read(bookingRepositoryProvider).cancelBooking(bookingId);
-    state = const BookingFlowState.idle();
+    final res = await ref.read(bookingRepositoryProvider).cancelBooking(bookingId);
+    res.fold(
+      (failure) {
+        state = BookingFlowState.error(failure.userMessage);
+        throw failure;
+      },
+      (_) {
+        state = const BookingFlowState.idle();
+      },
+    );
+  }
+
+  Future<Booking> rescheduleBooking({
+    required String bookingId,
+    required String newDate,
+    required String newStartTime,
+    required String newEndTime,
+    required String reason,
+  }) async {
+    final res = await ref.read(bookingRepositoryProvider).rescheduleBooking(
+          bookingId: bookingId,
+          newDate: newDate,
+          newStartTime: newStartTime,
+          newEndTime: newEndTime,
+          reason: reason,
+        );
+    return res.fold(
+      (failure) {
+        state = BookingFlowState.error(failure.userMessage);
+        throw failure;
+      },
+      (booking) {
+        state = const BookingFlowState.idle();
+        return booking;
+      },
+    );
   }
 
   void reset() => state = const BookingFlowState.idle();

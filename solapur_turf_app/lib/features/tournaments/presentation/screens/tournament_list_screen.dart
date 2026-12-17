@@ -11,6 +11,7 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_widgets.dart';
+import '../../data/models/tournament_model.dart';
 import '../../domain/entities/tournament.dart';
 
 // ── Provider & Data Mapping ──
@@ -21,36 +22,13 @@ final _tournamentsProvider =
   try {
     final res = await dio.get('/tournaments');
     final list = (res.data is Map ? res.data['data'] : res.data) as List;
-    return list.map((j) => _map(j as Map<String, dynamic>)).toList();
+    return list
+        .map((j) => TournamentModel.fromJson(j as Map<String, dynamic>))
+        .toList();
   } on DioException catch (e) {
     throw AppException.fromDioException(e);
   }
 });
-
-Tournament _map(Map<String, dynamic> j) => Tournament(
-      tournamentId: j['tournament_id'] as String? ??
-          j['tournamentId'] as String? ?? '',
-      name: j['name'] as String? ?? '',
-      sportType: j['sport_type'] as String? ?? j['sportType'] as String? ?? '',
-      format: j['format'] as String? ?? '',
-      entryFee:
-          double.tryParse((j['entry_fee'] ?? j['entryFee'] ?? 0).toString()) ??
-              0,
-      prizePool: j['prize_pool'] != null
-          ? double.tryParse(j['prize_pool'].toString())
-          : null,
-      maxTeams: (j['max_teams'] as int?) ?? (j['maxTeams'] as int?) ?? 0,
-      registeredTeams:
-          (j['registered_teams'] as int?) ?? (j['registeredTeams'] as int?) ?? 0,
-      status: TournamentStatusX.fromString(
-          j['status'] as String? ?? 'UPCOMING'),
-      startDate: (j['start_date'] as String?) ??
-          (j['startDate'] as String?) ?? '',
-      endDate:
-          (j['end_date'] as String?) ?? (j['endDate'] as String?) ?? '',
-      turfName: (j['turf'] as Map?)?['turf_name'] as String?,
-      description: j['description'] as String?,
-    );
 
 class TournamentListScreen extends ConsumerStatefulWidget {
   const TournamentListScreen({super.key});
@@ -64,10 +42,11 @@ class _TournamentListScreenState extends ConsumerState<TournamentListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark);
     final tournsAsync = ref.watch(_tournamentsProvider);
 
-    return Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
       backgroundColor: AppColors.backgroundLight,
       body: SafeArea(
         child: RefreshIndicator(
@@ -113,16 +92,18 @@ class _TournamentListScreenState extends ConsumerState<TournamentListScreen> {
                           border: Border.all(color: AppColors.dividerLight),
                         ),
                         child: IconButton(
-                          icon: const Icon(Icons.stars_rounded, color: AppColors.warning),
+                          tooltip: 'Active Competitions Summary',
+                          icon: const Icon(Icons.emoji_events_rounded, color: AppColors.warning),
                           onPressed: () {
                             HapticFeedback.lightImpact();
+                            final count = ref.read(_tournamentsProvider).valueOrNull?.length ?? 0;
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: const Row(children: [
-                                  Icon(Icons.stars_rounded, color: AppColors.warning),
-                                  Gap(10),
-                                  Text('Leaderboard feature coming soon!'),
-                                ]),
+                                content: Text(
+                                  count > 0
+                                      ? '$count tournaments loaded. Tap a card to inspect brackets & standings.'
+                                      : 'Open any tournament card to inspect brackets and champions.',
+                                ),
                                 backgroundColor: AppColors.primaryDark,
                                 behavior: SnackBarBehavior.floating,
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -213,6 +194,7 @@ class _TournamentListScreenState extends ConsumerState<TournamentListScreen> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

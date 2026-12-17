@@ -29,21 +29,33 @@ class _UserPreferencesScreenState extends ConsumerState<UserPreferencesScreen> {
   late Set<String> _selectedSports;
   late Set<String> _selectedTimeSlots;
   bool _isSaving = false;
+  bool _initializedFromProfile = false;
+
+  void _applyProfile(dynamic profile) {
+    if (_initializedFromProfile || profile == null) return;
+    _initializedFromProfile = true;
+    final sportsRaw = profile.favoriteSports as String?;
+    if (sportsRaw != null && sportsRaw.trim().isNotEmpty) {
+      _selectedSports.addAll(
+        sportsRaw.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty),
+      );
+    }
+    final slotsRaw = profile.preferredTimeSlots as String?;
+    if (slotsRaw != null && slotsRaw.trim().isNotEmpty) {
+      _selectedTimeSlots.addAll(
+        slotsRaw.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty),
+      );
+    }
+  }
 
   @override
   void initState() {
     super.initState();
     _selectedSports = {};
     _selectedTimeSlots = {};
-    
+
     // Attempt to load existing data directly from the async provider state if loaded
-    final profile = ref.read(userProfileProvider).valueOrNull;
-    if (profile?.favoriteSports != null && profile!.favoriteSports!.isNotEmpty) {
-      _selectedSports.addAll(profile.favoriteSports!.split(', '));
-    }
-    if (profile?.preferredTimeSlots != null && profile!.preferredTimeSlots!.isNotEmpty) {
-      _selectedTimeSlots.addAll(profile.preferredTimeSlots!.split(', '));
-    }
+    _applyProfile(ref.read(userProfileProvider).valueOrNull);
   }
 
   Future<void> _savePreferences() async {
@@ -61,7 +73,8 @@ class _UserPreferencesScreenState extends ConsumerState<UserPreferencesScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to save: $e')));
+        final msg = e.toString().replaceFirst('Exception: ', '');
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
       }
     } finally {
       if (mounted) {
@@ -72,9 +85,17 @@ class _UserPreferencesScreenState extends ConsumerState<UserPreferencesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark);
+    ref.listen(userProfileProvider, (_, next) {
+      next.whenData((profile) {
+        if (mounted && !_initializedFromProfile) {
+          setState(() => _applyProfile(profile));
+        }
+      });
+    });
 
-    return Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
       backgroundColor: AppColors.backgroundLight,
       appBar: AppBar(
         title: const Text('Preferences', style: TextStyle(color: AppColors.textPrimaryLight, fontWeight: FontWeight.bold)),
@@ -186,6 +207,7 @@ class _UserPreferencesScreenState extends ConsumerState<UserPreferencesScreen> {
             const Gap(40),
           ],
         ),
+      ),
       ),
     );
   }

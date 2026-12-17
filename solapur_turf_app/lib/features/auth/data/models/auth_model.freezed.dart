@@ -143,16 +143,16 @@ class __$$AuthResponseModelImplCopyWithImpl<$Res>
 @JsonSerializable()
 class _$AuthResponseModelImpl implements _AuthResponseModel {
   const _$AuthResponseModelImpl(
-      {required this.accessToken,
-      required this.refreshToken,
-      required this.user});
+      {this.accessToken = '', this.refreshToken = '', required this.user});
 
   factory _$AuthResponseModelImpl.fromJson(Map<String, dynamic> json) =>
       _$$AuthResponseModelImplFromJson(json);
 
   @override
+  @JsonKey()
   final String accessToken;
   @override
+  @JsonKey()
   final String refreshToken;
   @override
   final UserModel user;
@@ -197,8 +197,8 @@ class _$AuthResponseModelImpl implements _AuthResponseModel {
 
 abstract class _AuthResponseModel implements AuthResponseModel {
   const factory _AuthResponseModel(
-      {required final String accessToken,
-      required final String refreshToken,
+      {final String accessToken,
+      final String refreshToken,
       required final UserModel user}) = _$AuthResponseModelImpl;
 
   factory _AuthResponseModel.fromJson(Map<String, dynamic> json) =

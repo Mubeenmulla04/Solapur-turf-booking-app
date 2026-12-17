@@ -29,10 +29,11 @@ class UserRefundsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark);
     final refundsAsync = ref.watch(myRefundsProvider);
 
-    return Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
       backgroundColor: AppColors.backgroundLight,
       appBar: AppBar(
         backgroundColor: AppColors.backgroundLight,
@@ -152,6 +153,7 @@ class UserRefundsScreen extends ConsumerWidget {
           );
         },
       ),
+    ),
     );
   }
 

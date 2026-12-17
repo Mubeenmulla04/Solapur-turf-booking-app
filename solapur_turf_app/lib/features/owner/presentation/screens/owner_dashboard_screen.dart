@@ -138,7 +138,6 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark);
     final statsAsync = ref.watch(ownerStatsProvider);
     final authState = ref.watch(authNotifierProvider);
     final ownerName = authState.valueOrNull?.user?.fullName.split(' ').first ?? 'Partner';
@@ -148,7 +147,9 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
       final subStatus = stats['subscriptionStatus'] ?? 'TRIAL';
       
       if (subStatus == 'EXPIRED') {
-        return Scaffold(
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: SystemUiOverlayStyle.dark,
+          child: Scaffold(
           backgroundColor: AppColors.backgroundLight,
           body: Center(
             child: SingleChildScrollView(
@@ -216,11 +217,14 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
               ),
             ),
           ),
+        ),
         );
       }
     }
 
-    return Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
       backgroundColor: AppColors.backgroundLight,
       body: SafeArea(
         child: RefreshIndicator(
@@ -753,6 +757,7 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
           ),
         ),
       ),
+    ),
     );
   }
 

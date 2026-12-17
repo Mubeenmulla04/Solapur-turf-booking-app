@@ -27,84 +27,87 @@ class AdminTournamentsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark);
     final tAsync = ref.watch(_adminTournamentsProvider);
 
-    return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
-      body: SafeArea(
-        child: NestedScrollView(
-          headerSliverBuilder: (context, _) => [
-            SliverAppBar(
-              backgroundColor: AppColors.backgroundLight,
-              elevation: 0,
-              pinned: true,
-              expandedHeight: 120,
-              iconTheme: const IconThemeData(color: AppColors.textPrimaryLight),
-              flexibleSpace: FlexibleSpaceBar(
-                titlePadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-                title: const Text(
-                  'Event Infrastructure',
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: -0.5,
-                    color: AppColors.textPrimaryLight,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: AppColors.backgroundLight,
+        body: SafeArea(
+          child: NestedScrollView(
+            headerSliverBuilder: (context, _) => [
+              SliverAppBar(
+                backgroundColor: AppColors.backgroundLight,
+                elevation: 0,
+                pinned: true,
+                expandedHeight: 120,
+                iconTheme: const IconThemeData(color: AppColors.textPrimaryLight),
+                flexibleSpace: FlexibleSpaceBar(
+                  titlePadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                  title: const Text(
+                    'Event Infrastructure',
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: -0.5,
+                      color: AppColors.textPrimaryLight,
+                    ),
                   ),
                 ),
+                actions: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceLight,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.dividerLight),
+                      ),
+                      child: IconButton(
+                        icon: const Icon(Icons.refresh_rounded, color: AppColors.primary),
+                        tooltip: 'Refresh Tournaments',
+                        onPressed: () => ref.invalidate(_adminTournamentsProvider),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              actions: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceLight,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.dividerLight),
-                    ),
-                    child: IconButton(
-                      icon: const Icon(Icons.settings_suggest_rounded, color: AppColors.primary),
-                      onPressed: () {},
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-          body: tAsync.when(
-            loading: () => const Center(
-              child: CircularProgressIndicator(color: AppColors.primary),
-            ),
-            error: (e, _) => AppErrorWidget(
-              message: e is Failure ? e.userMessage : e.toString(),
-              onRetry: () => ref.invalidate(_adminTournamentsProvider),
-            ),
-            data: (list) => list.isEmpty
-                ? const EmptyStateWidget(
-                    icon: Icons.emoji_events_outlined,
-                    title: 'No System Events',
-                    subtitle: 'Create tournaments under the admin/owner portal.',
-                  )
-                : RefreshIndicator(
-                    onRefresh: () async => ref.invalidate(_adminTournamentsProvider),
-                    color: AppColors.primary,
-                    child: CustomScrollView(
-                      slivers: [
-                        SliverPadding(
-                          padding: const EdgeInsets.fromLTRB(24, 0, 24, 100),
-                          sliver: SliverList(
-                            delegate: SliverChildBuilderDelegate(
-                              (context, i) => Padding(
-                                padding: const EdgeInsets.only(bottom: 16),
-                                child: _AdminTournamentTile(j: list[i]),
+            ],
+            body: tAsync.when(
+              loading: () => const Center(
+                child: CircularProgressIndicator(color: AppColors.primary),
+              ),
+              error: (e, _) => AppErrorWidget(
+                message: e is Failure ? e.userMessage : e.toString(),
+                onRetry: () => ref.invalidate(_adminTournamentsProvider),
+              ),
+              data: (list) => list.isEmpty
+                  ? const EmptyStateWidget(
+                      icon: Icons.emoji_events_outlined,
+                      title: 'No System Events',
+                      subtitle: 'Create tournaments under the admin/owner portal.',
+                    )
+                  : RefreshIndicator(
+                      onRefresh: () async => ref.invalidate(_adminTournamentsProvider),
+                      color: AppColors.primary,
+                      child: CustomScrollView(
+                        slivers: [
+                          SliverPadding(
+                            padding: const EdgeInsets.fromLTRB(24, 0, 24, 100),
+                            sliver: SliverList(
+                              delegate: SliverChildBuilderDelegate(
+                                (context, i) => Padding(
+                                  padding: const EdgeInsets.only(bottom: 16),
+                                  child: _AdminTournamentTile(j: list[i]),
+                                ),
+                                childCount: list.length,
                               ),
-                              childCount: list.length,
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
+            ),
           ),
         ),
       ),
@@ -120,8 +123,17 @@ class _AdminTournamentTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final name = j['name'] as String? ?? '';
     final sport = j['sport_type'] as String? ?? j['sportType'] as String? ?? '';
-    final status = j['status'] as String? ?? 'UPCOMING';
-    final fee = double.tryParse((j['entry_fee'] ?? j['entryFee'] ?? 0).toString()) ?? 0;
+    final status = j['tournamentStatus'] as String? ??
+        j['tournament_status'] as String? ??
+        j['status'] as String? ??
+        'UPCOMING';
+    final fee = double.tryParse((j['entryFeePerTeam'] ??
+                j['entry_fee_per_team'] ??
+                j['entry_fee'] ??
+                j['entryFee'] ??
+                0)
+            .toString()) ??
+        0;
     final registered = (j['registered_teams'] as int?) ?? (j['registeredTeams'] as int?) ?? 0;
     final max = (j['max_teams'] as int?) ?? (j['maxTeams'] as int?) ?? 0;
     final start = j['start_date'] as String? ?? j['startDate'] as String? ?? '';

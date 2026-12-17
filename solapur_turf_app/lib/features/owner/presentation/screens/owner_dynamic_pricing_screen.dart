@@ -5,118 +5,184 @@ import 'package:gap/gap.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/dynamic_pricing_rule.dart';
 import '../providers/pricing_provider.dart';
+import 'owner_manage_turfs_screen.dart';
 
-class OwnerDynamicPricingScreen extends ConsumerWidget {
+class OwnerDynamicPricingScreen extends ConsumerStatefulWidget {
   final String turfId;
   const OwnerDynamicPricingScreen({super.key, required this.turfId});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final rulesAsync = ref.watch(pricingRulesProvider(turfId));
-    final notifier = ref.read(pricingRulesProvider(turfId).notifier);
+  ConsumerState<OwnerDynamicPricingScreen> createState() =>
+      _OwnerDynamicPricingScreenState();
+}
 
-    return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
-      appBar: AppBar(
-        backgroundColor: AppColors.warning,
-        foregroundColor: Colors.white,
-        elevation: 0,
-        title: const Text(
-          'Dynamic Pricing',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.add_circle_outline_rounded),
-            onPressed: () => _showAddRuleSheet(context, notifier),
+class _OwnerDynamicPricingScreenState
+    extends ConsumerState<OwnerDynamicPricingScreen> {
+  late String _selectedTurfId;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedTurfId = widget.turfId;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final turfsAsync = ref.watch(myTurfsProvider);
+    final turfs = turfsAsync.valueOrNull ?? const [];
+    final activeTurfId = turfs.any((t) => t.turfId == _selectedTurfId)
+        ? _selectedTurfId
+        : (turfs.isNotEmpty ? turfs.first.turfId : _selectedTurfId);
+
+    final rulesAsync = ref.watch(pricingRulesProvider(activeTurfId));
+    final notifier = ref.read(pricingRulesProvider(activeTurfId).notifier);
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: AppColors.backgroundLight,
+        appBar: AppBar(
+          backgroundColor: AppColors.warning,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          title: const Text(
+            'Dynamic Pricing',
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
           ),
-        ],
-      ),
-
-      body: Column(
-        children: [
-          Container(
-            width: double.infinity,
-            color: AppColors.warning,
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-            child: Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: const Row(
-                children: [
-                  Icon(Icons.info_outline_rounded,
-                      color: Colors.white, size: 18),
-                  Gap(10),
-                  Expanded(
-                    child: Text(
-                      'Multipliers increase the base hourly rate (e.g., 1.2x = 20% extra). '
-                      'Rules apply when a booking overlaps includes the specified time window.',
-                      style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.add_circle_outline_rounded),
+              onPressed: () => _showAddRuleSheet(context, notifier),
+            ),
+          ],
+        ),
+        body: Column(
+          children: [
+            if (turfs.length > 1)
+              Container(
+                width: double.infinity,
+                color: AppColors.warning,
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<String>(
+                      value: activeTurfId,
+                      isExpanded: true,
+                      items: turfs
+                          .map((t) => DropdownMenuItem<String>(
+                                value: t.turfId,
+                                child: Text(
+                                  t.turfName,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.textPrimaryLight,
+                                  ),
+                                ),
+                              ))
+                          .toList(),
+                      onChanged: (val) {
+                        if (val != null) {
+                          setState(() => _selectedTurfId = val);
+                        }
+                      },
                     ),
                   ),
-                ],
+                ),
               ),
-            ),
-          ),
-
-          Expanded(
-            child: rulesAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator(color: AppColors.warning)),
-              error: (e, __) => Center(child: Text('Error: $e')),
-              data: (rules) => rules.isEmpty
-                  ? Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.edit_calendar_outlined,
-                              size: 64,
-                              color: AppColors.textSecondaryLight.withValues(alpha: 0.3)),
-                          const Gap(12),
-                          const Text('No pricing rules set',
-                              style: TextStyle(color: AppColors.textSecondaryLight)),
-                          const Gap(8),
-                          ElevatedButton.icon(
-                            onPressed: () => _showAddRuleSheet(context, notifier),
-                            icon: const Icon(Icons.add_rounded, size: 18),
-                            label: const Text('Add Rule'),
-                            style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.warning,
-                                foregroundColor: Colors.white),
-                          ),
-                        ],
-                      ),
-                    )
-                  : RefreshIndicator(
-                      onRefresh: () async => ref.invalidate(pricingRulesProvider(turfId)),
-                      child: ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
-                        itemCount: rules.length,
-                        separatorBuilder: (_, __) => const Gap(12),
-                        itemBuilder: (_, i) => _RuleCard(
-                          rule: rules[i],
-                          onDelete: () => notifier.deleteRule(rules[i].id!),
-                        ),
+            Container(
+              width: double.infinity,
+              color: AppColors.warning,
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.info_outline_rounded,
+                        color: Colors.white, size: 18),
+                    Gap(10),
+                    Expanded(
+                      child: Text(
+                        'Multipliers increase the base hourly rate (e.g., 1.2x = 20% extra). '
+                        'Rules apply when a booking overlaps includes the specified time window.',
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500),
                       ),
                     ),
+                  ],
+                ),
+              ),
             ),
-          ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: AppColors.warning,
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.refresh_rounded),
-        label: const Text('Refresh', style: TextStyle(fontWeight: FontWeight.bold)),
-        onPressed: () {
-          ref.invalidate(pricingRulesProvider(turfId));
-          HapticFeedback.mediumImpact();
-        },
+            Expanded(
+              child: rulesAsync.when(
+                loading: () => const Center(
+                    child: CircularProgressIndicator(color: AppColors.warning)),
+                error: (e, __) => Center(child: Text('Error: $e')),
+                data: (rules) => rules.isEmpty
+                    ? Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.edit_calendar_outlined,
+                                size: 64,
+                                color: AppColors.textSecondaryLight
+                                    .withValues(alpha: 0.3)),
+                            const Gap(12),
+                            const Text('No pricing rules set',
+                                style: TextStyle(
+                                    color: AppColors.textSecondaryLight)),
+                            const Gap(8),
+                            ElevatedButton.icon(
+                              onPressed: () =>
+                                  _showAddRuleSheet(context, notifier),
+                              icon: const Icon(Icons.add_rounded, size: 18),
+                              label: const Text('Add Rule'),
+                              style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColors.warning,
+                                  foregroundColor: Colors.white),
+                            ),
+                          ],
+                        ),
+                      )
+                    : RefreshIndicator(
+                        onRefresh: () async =>
+                            ref.invalidate(pricingRulesProvider(activeTurfId)),
+                        child: ListView.separated(
+                          padding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
+                          itemCount: rules.length,
+                          separatorBuilder: (_, __) => const Gap(12),
+                          itemBuilder: (_, i) => _RuleCard(
+                            rule: rules[i],
+                            onDelete: () => notifier.deleteRule(rules[i].id!),
+                          ),
+                        ),
+                      ),
+              ),
+            ),
+          ],
+        ),
+        floatingActionButton: FloatingActionButton.extended(
+          backgroundColor: AppColors.warning,
+          foregroundColor: Colors.white,
+          icon: const Icon(Icons.refresh_rounded),
+          label: const Text('Refresh',
+              style: TextStyle(fontWeight: FontWeight.bold)),
+          onPressed: () {
+            ref.invalidate(pricingRulesProvider(activeTurfId));
+            HapticFeedback.mediumImpact();
+          },
+        ),
       ),
     );
   }
@@ -220,7 +286,12 @@ class OwnerDynamicPricingScreen extends ConsumerWidget {
           ),
         ),
       ),
-    );
+    ).whenComplete(() {
+      startCtrl.dispose();
+      endCtrl.dispose();
+      multiplierCtrl.dispose();
+      descCtrl.dispose();
+    });
   }
 
   Widget _sheetField(TextEditingController ctrl, String label, String hint, IconData icon, {TextInputType inputType = TextInputType.text}) {

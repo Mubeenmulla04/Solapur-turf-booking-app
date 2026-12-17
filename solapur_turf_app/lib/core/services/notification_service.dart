@@ -1,10 +1,22 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../network/api_client.dart';
 
 final notificationServiceProvider = Provider((ref) => NotificationService(ref));
+
+final myNotificationsProvider =
+    FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
+  final dio = ref.watch(apiClientProvider);
+  final res = await dio.get('/notifications/my');
+  final raw = res.data is Map ? (res.data['data'] ?? []) : res.data;
+  if (raw is List) {
+    return raw.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+  return [];
+});
 
 class NotificationService {
   final Ref _ref;
@@ -16,13 +28,11 @@ class NotificationService {
     // 1. Check if Firebase is initialized safely
     try {
       if (Firebase.apps.isEmpty) {
-        // In a real project, this requires google-services.json
-        // We catch its absence to avoid crashing the whole app
-        print('FCM: Firebase core not yet configured. Skipping initialization.');
+        debugPrint('FCM: Firebase core not configured; local alerts disabled.');
         return;
       }
     } catch (e) {
-      print('FCM: Initialization error (likely missing config): $e');
+      debugPrint('FCM: Initialization skipped: $e');
       return;
     }
 
@@ -55,17 +65,18 @@ class NotificationService {
   Future<void> updateFcmToken() async {
     try {
       if (Firebase.apps.isEmpty) return;
-      
+
       final token = await FirebaseMessaging.instance.getToken();
-      if (token != null) {
-        print('FCM Token: $token');
+      if (token != null && token.isNotEmpty) {
+        final preview = token.length > 6 ? '${token.substring(0, 6)}...' : '***';
+        debugPrint('FCM: Registering device token ($preview)');
         await _ref.read(apiClientProvider).patch(
           '/users/me/fcm-token',
           data: {'fcmToken': token},
         );
       }
     } catch (e) {
-      print('FCM: Error updating token: $e');
+      debugPrint('FCM: Error updating token: $e');
     }
   }
 

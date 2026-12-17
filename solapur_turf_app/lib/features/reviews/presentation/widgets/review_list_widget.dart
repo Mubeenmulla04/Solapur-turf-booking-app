@@ -140,6 +140,12 @@ class _SubmitReviewSheetState extends ConsumerState<SubmitReviewSheet> {
   final _commentController = TextEditingController();
 
   @override
+  void dispose() {
+    _commentController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final state = ref.watch(reviewNotifierProvider);
     final isLoading = state.isLoading;

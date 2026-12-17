@@ -11,6 +11,7 @@ import '../../../turf/domain/entities/turf_listing.dart';
 import '../../../turf/data/models/turf_model.dart';
 import 'owner_create_turf_screen.dart';
 import 'owner_dashboard_screen.dart';
+import 'owner_dynamic_pricing_screen.dart';
 
 final myTurfsProvider = FutureProvider.autoDispose<List<TurfListing>>((ref) async {
   final dio = ref.watch(apiClientProvider);
@@ -154,6 +155,14 @@ class _ManageTurfCard extends ConsumerWidget {
                 },
                 icon: const Icon(Icons.edit_rounded, size: 18),
                 label: const Text('Edit'),
+              ),
+              Container(width: 1, height: 24, color: AppColors.dividerLight),
+              TextButton.icon(
+                onPressed: () {
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => OwnerDynamicPricingScreen(turfId: turf.turfId)));
+                },
+                icon: const Icon(Icons.trending_up_rounded, size: 18, color: AppColors.warning),
+                label: const Text('Pricing', style: TextStyle(color: AppColors.warning)),
               ),
               Container(width: 1, height: 24, color: AppColors.dividerLight),
               TextButton.icon(

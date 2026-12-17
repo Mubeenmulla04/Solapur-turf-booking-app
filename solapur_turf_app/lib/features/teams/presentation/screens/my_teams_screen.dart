@@ -16,10 +16,11 @@ class MyTeamsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark);
     final teamsAsync = ref.watch(myTeamsProvider);
 
-    return Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
       backgroundColor: AppColors.backgroundLight,
       body: SafeArea(
         child: NestedScrollView(
@@ -147,6 +148,7 @@ class MyTeamsScreen extends ConsumerWidget {
             : null,
         orElse: () => null,
       ),
+    ),
     );
   }
 }

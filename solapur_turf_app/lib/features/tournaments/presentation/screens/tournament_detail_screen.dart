@@ -5,19 +5,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:dio/dio.dart';
 import 'package:intl/intl.dart';
+import 'package:razorpay_flutter/razorpay_flutter.dart';
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/errors/exceptions.dart';
 import '../../../../core/errors/failures.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_widgets.dart';
+import '../../data/models/tournament_model.dart';
 import '../../domain/entities/tournament.dart';
 import '../../../teams/presentation/providers/team_provider.dart';
 import '../../../teams/domain/entities/team.dart';
 import '../widgets/tournament_bracket_view.dart';
 import '../providers/tournament_matches_provider.dart';
 
-// ── Provider ──
+// ── Providers ──
 
 final _tournamentDetailProvider =
     FutureProvider.autoDispose.family<Tournament, String>(
@@ -25,40 +28,130 @@ final _tournamentDetailProvider =
     final dio = ref.watch(apiClientProvider);
     try {
       final res = await dio.get('/tournaments/$id');
-      final j = res.data as Map<String, dynamic>;
-      return Tournament(
-        tournamentId: (j['tournament_id'] ?? j['tournamentId'] ?? '').toString(),
-        name: j['name'] as String? ?? '',
-        sportType: j['sport_type'] as String? ?? j['sportType'] as String? ?? '',
-        format: j['format'] as String? ?? '',
-        entryFee: double.tryParse((j['entry_fee'] ?? j['entryFee'] ?? 0).toString()) ?? 0,
-        prizePool: j['prize_pool'] != null ? double.tryParse(j['prize_pool'].toString()) : null,
-        maxTeams: (j['max_teams'] as int?) ?? (j['maxTeams'] as int?) ?? 0,
-        registeredTeams: (j['registered_teams'] as int?) ?? (j['registeredTeams'] as int?) ?? 0,
-        status: TournamentStatusX.fromString(j['status'] as String? ?? 'UPCOMING'),
-        startDate: (j['start_date'] as String?) ?? (j['startDate'] as String?) ?? '',
-        endDate: (j['end_date'] as String?) ?? (j['endDate'] as String?) ?? '',
-        turfName: (j['turf'] as Map?)?['turf_name'] as String?,
-        description: j['description'] as String?,
-      );
+      final body = res.data as Map<String, dynamic>;
+      final j = (body['data'] as Map<String, dynamic>?) ?? body;
+      return TournamentModel.fromJson(j);
     } on DioException catch (e) {
       throw AppException.fromDioException(e);
     }
   },
 );
 
-class TournamentDetailScreen extends ConsumerWidget {
+final _tournamentRegistrationsProvider =
+    FutureProvider.autoDispose.family<List<Map<String, dynamic>>, String>(
+  (ref, id) async {
+    final dio = ref.watch(apiClientProvider);
+    try {
+      final res = await dio.get('/tournaments/$id/registrations');
+      final raw = res.data is Map ? (res.data['data'] ?? []) : res.data;
+      return (raw as List<dynamic>)
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
+    } on DioException catch (e) {
+      throw AppException.fromDioException(e);
+    }
+  },
+);
+
+class TournamentDetailScreen extends ConsumerStatefulWidget {
   final String tournamentId;
   const TournamentDetailScreen({super.key, required this.tournamentId});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.light);
+  ConsumerState<TournamentDetailScreen> createState() =>
+      _TournamentDetailScreenState();
+}
+
+class _TournamentDetailScreenState extends ConsumerState<TournamentDetailScreen> {
+  Razorpay? _razorpay;
+  String? _pendingOrderId;
+  Team? _pendingTeam;
+  Tournament? _pendingTournament;
+  bool _isRegistering = false;
+
+  Razorpay _ensureRazorpay() {
+    return _razorpay ??= Razorpay()
+      ..on(Razorpay.EVENT_PAYMENT_SUCCESS, _onPaymentSuccess)
+      ..on(Razorpay.EVENT_PAYMENT_ERROR, _onPaymentError)
+      ..on(Razorpay.EVENT_EXTERNAL_WALLET, _onExternalWallet);
+  }
+
+  @override
+  void dispose() {
+    _razorpay?.clear();
+    super.dispose();
+  }
+
+  Future<void> _onPaymentSuccess(PaymentSuccessResponse response) async {
+    final t = _pendingTournament;
+    final team = _pendingTeam;
+    final orderId = response.orderId ?? _pendingOrderId;
+    if (!mounted || t == null || team == null || orderId == null) return;
+
+    setState(() => _isRegistering = true);
+    final dio = ref.read(apiClientProvider);
+    try {
+      await dio.post('/payments/verify', data: {
+        'razorpayOrderId': orderId,
+        'razorpayPaymentId': response.paymentId ?? '',
+        'razorpaySignature': response.signature ?? '',
+      });
+      await dio.post('/tournaments/${t.tournamentId}/register', data: {
+        'teamId': team.teamId,
+        'paymentReference': orderId,
+      });
+      ref.invalidate(_tournamentDetailProvider(widget.tournamentId));
+      ref.invalidate(_tournamentRegistrationsProvider(widget.tournamentId));
+      ref.invalidate(tournamentsProvider);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Entry fee paid & team registered!'),
+          backgroundColor: AppColors.success,
+        ),
+      );
+    } on DioException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppException.fromDioException(e).message),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    } finally {
+      _pendingOrderId = null;
+      _pendingTeam = null;
+      _pendingTournament = null;
+      if (mounted) setState(() => _isRegistering = false);
+    }
+  }
+
+  void _onPaymentError(PaymentFailureResponse response) {
+    _pendingOrderId = null;
+    _pendingTeam = null;
+    _pendingTournament = null;
+    if (!mounted) return;
+    setState(() => _isRegistering = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(response.message ?? 'Payment cancelled or failed'),
+        backgroundColor: AppColors.error,
+      ),
+    );
+  }
+
+  void _onExternalWallet(ExternalWalletResponse response) {}
+
+  @override
+  Widget build(BuildContext context) {
+    final tournamentId = widget.tournamentId;
     final tAsync = ref.watch(_tournamentDetailProvider(tournamentId));
 
-    return DefaultTabController(
-      length: 3,
-      child: Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: DefaultTabController(
+        length: 3,
+        child: Scaffold(
         backgroundColor: AppColors.backgroundLight,
         body: tAsync.when(
           loading: () => const Center(
@@ -179,8 +272,8 @@ class TournamentDetailScreen extends ConsumerWidget {
                         ),
                       ),
 
-                      // 3. TEAMS TAB (Placeholder list)
-                      const Center(child: Text('Registered teams list coming soon')),
+                      // 3. TEAMS TAB
+                      _buildRegisteredTeamsTab(tournamentId),
                     ],
                   ),
                 ),
@@ -230,17 +323,28 @@ class TournamentDetailScreen extends ConsumerWidget {
                                 ],
                               ),
                               ElevatedButton(
-                                onPressed: () {
-                                  HapticFeedback.mediumImpact();
-                                  _showTeamPicker(context, ref, t);
-                                },
+                                onPressed: _isRegistering || spotsLeft <= 0
+                                    ? null
+                                    : () {
+                                        HapticFeedback.mediumImpact();
+                                        _showTeamPicker(context, ref, t);
+                                      },
                                 style: ElevatedButton.styleFrom(
                                   padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
                                   backgroundColor: AppColors.primary,
                                   elevation: 0,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                                 ),
-                                child: const Text('Enter Team', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+                                child: _isRegistering
+                                    ? const SizedBox(
+                                        width: 20,
+                                        height: 20,
+                                        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                                      )
+                                    : Text(
+                                        spotsLeft <= 0 ? 'Full' : 'Enter Team',
+                                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+                                      ),
                               ),
                             ],
                           ),
@@ -253,6 +357,96 @@ class TournamentDetailScreen extends ConsumerWidget {
           },
         ),
       ),
+      ),
+    );
+  }
+
+  Widget _buildRegisteredTeamsTab(String tournamentId) {
+    final regsAsync = ref.watch(_tournamentRegistrationsProvider(tournamentId));
+    return regsAsync.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (e, _) => AppErrorWidget(
+        message: e is Failure ? e.userMessage : e.toString(),
+        onRetry: () => ref.invalidate(_tournamentRegistrationsProvider(tournamentId)),
+      ),
+      data: (regs) {
+        if (regs.isEmpty) {
+          return RefreshIndicator(
+            onRefresh: () async => ref.invalidate(_tournamentRegistrationsProvider(tournamentId)),
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: const [
+                SizedBox(height: 80),
+                EmptyStateWidget(
+                  icon: Icons.groups_outlined,
+                  title: 'No Teams Registered Yet',
+                  subtitle: 'Be the first squad to enter this tournament!',
+                ),
+              ],
+            ),
+          );
+        }
+        return RefreshIndicator(
+          onRefresh: () async => ref.invalidate(_tournamentRegistrationsProvider(tournamentId)),
+          child: ListView.separated(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
+            itemCount: regs.length,
+            separatorBuilder: (_, __) => const Gap(12),
+            itemBuilder: (_, i) {
+              final r = regs[i];
+              final teamName = r['teamName']?.toString() ?? 'Team';
+              final city = r['city']?.toString() ?? '';
+              final sport = r['sportType']?.toString() ?? '';
+              final paymentStatus = r['paymentStatus']?.toString() ?? 'PAID';
+              return Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceLight,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.dividerLight),
+                ),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      backgroundColor: AppColors.primaryContainer,
+                      child: Text(
+                        teamName.isNotEmpty ? teamName[0].toUpperCase() : 'T',
+                        style: const TextStyle(color: AppColors.primaryDark, fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                    const Gap(14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(teamName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                          const Gap(2),
+                          Text(
+                            [if (city.isNotEmpty) city, if (sport.isNotEmpty) AppFormatters.toTitleCase(sport)]
+                                .join(' • '),
+                            style: const TextStyle(fontSize: 12, color: AppColors.textSecondaryLight),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: AppColors.success.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        paymentStatus,
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.success),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        );
+      },
     );
   }
 
@@ -444,12 +638,39 @@ class TournamentDetailScreen extends ConsumerWidget {
 
   Future<void> _handleRegistration(BuildContext context, WidgetRef ref, Tournament t, Team team) async {
     final dio = ref.read(apiClientProvider);
+    setState(() => _isRegistering = true);
     try {
-      await dio.post('/tournaments/register', data: {
-        'tournamentId': t.tournamentId,
+      if (t.entryFee > 0) {
+        final orderRes = await dio.post('/payments/create-order', data: {
+          'transactionType': 'TOURNAMENT_FEE',
+          'amount': t.entryFee,
+        });
+        final body = orderRes.data as Map<String, dynamic>;
+        final orderData = (body['data'] as Map<String, dynamic>?) ?? body;
+        final orderId = (orderData['id'] ?? '').toString();
+        if (orderId.isEmpty) {
+          throw Exception('Could not initiate entry fee payment');
+        }
+        _pendingOrderId = orderId;
+        _pendingTeam = team;
+        _pendingTournament = t;
+        _ensureRazorpay().open({
+          'key': AppConstants.razorpayKeyId,
+          'amount': (t.entryFee * 100).round(),
+          'name': AppConstants.razorpayAppName,
+          'description': 'Entry fee for ${t.name}',
+          'order_id': orderId,
+          'currency': AppConstants.razorpayCurrency,
+        });
+        return;
+      }
+
+      await dio.post('/tournaments/${t.tournamentId}/register', data: {
         'teamId': team.teamId,
       });
-      ref.invalidate(_tournamentDetailProvider(tournamentId));
+      ref.invalidate(_tournamentDetailProvider(widget.tournamentId));
+      ref.invalidate(_tournamentRegistrationsProvider(widget.tournamentId));
+      ref.invalidate(tournamentsProvider);
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Registration successful! 🎉'), backgroundColor: AppColors.success),
@@ -457,8 +678,20 @@ class TournamentDetailScreen extends ConsumerWidget {
     } on DioException catch (e) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Registration failed: ${e.response?.data['message'] ?? e.message}'), backgroundColor: AppColors.error),
+        SnackBar(
+          content: Text('Registration failed: ${AppException.fromDioException(e).message}'),
+          backgroundColor: AppColors.error,
+        ),
       );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Registration failed: $e'), backgroundColor: AppColors.error),
+      );
+    } finally {
+      if (_pendingOrderId == null && mounted) {
+        setState(() => _isRegistering = false);
+      }
     }
   }
 

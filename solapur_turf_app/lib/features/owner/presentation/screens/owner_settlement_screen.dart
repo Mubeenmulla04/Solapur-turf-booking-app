@@ -32,10 +32,11 @@ class OwnerSettlementScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark);
     final settlementsAsync = ref.watch(_ownerSettlementsProvider);
 
-    return Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
       backgroundColor: AppColors.backgroundLight,
       body: SafeArea(
         child: NestedScrollView(
@@ -82,6 +83,7 @@ class OwnerSettlementScreen extends ConsumerWidget {
           ),
         ),
       ),
+    ),
     );
   }
 }
@@ -107,8 +109,10 @@ class _SettlementBody extends StatelessWidget {
             (s['status'] as String?)?.toUpperCase() == 'PENDING')
         .length;
     final processed = list
-        .where((s) =>
-            (s['status'] as String?)?.toUpperCase() == 'COMPLETED')
+        .where((s) {
+          final st = (s['status'] as String?)?.toUpperCase();
+          return st == 'COMPLETED' || st == 'PROCESSED';
+        })
         .length;
 
     return RefreshIndicator(
@@ -252,7 +256,7 @@ class _OwnerSettlementCard extends StatelessWidget {
         double.tryParse((data['commissionAmount'] ?? 0).toString()) ??
             0;
     final status = (data['status'] as String?)?.toUpperCase() ?? 'PENDING';
-    final isProcessed = status == 'COMPLETED';
+    final isProcessed = status == 'COMPLETED' || status == 'PROCESSED';
     final accent = isProcessed ? AppColors.success : AppColors.warning;
 
     // Period

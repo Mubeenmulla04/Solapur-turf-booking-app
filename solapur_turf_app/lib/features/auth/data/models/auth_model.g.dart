@@ -9,8 +9,8 @@ part of 'auth_model.dart';
 _$AuthResponseModelImpl _$$AuthResponseModelImplFromJson(
         Map<String, dynamic> json) =>
     _$AuthResponseModelImpl(
-      accessToken: json['accessToken'] as String,
-      refreshToken: json['refreshToken'] as String,
+      accessToken: json['accessToken'] as String? ?? '',
+      refreshToken: json['refreshToken'] as String? ?? '',
       user: UserModel.fromJson(json['user'] as Map<String, dynamic>),
     );
 

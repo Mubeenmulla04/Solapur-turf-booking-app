@@ -41,6 +41,7 @@ class _OwnerCreateTurfScreenState extends ConsumerState<OwnerCreateTurfScreen> {
   String _surface = 'ARTIFICIAL_GRASS';
   bool _isIndoor = false;
   bool _isLoading = false;
+  final List<String> _existingImageUrls = [];
   final List<File> _uploadedImages = [];
   TimeOfDay _openTime = const TimeOfDay(hour: 6, minute: 0); // 6 AM
   TimeOfDay _closeTime = const TimeOfDay(hour: 23, minute: 0); // 11 PM
@@ -85,6 +86,9 @@ class _OwnerCreateTurfScreenState extends ConsumerState<OwnerCreateTurfScreen> {
     _sport = validSports.contains(mappedSport) ? mappedSport : 'FOOTBALL';
     _surface = validSurfaces.contains(mappedSurface) ? mappedSurface : 'ARTIFICIAL_GRASS';
     _isIndoor = turf.size?.toLowerCase().contains('indoor') ?? false;
+    _existingImageUrls
+      ..clear()
+      ..addAll(turf.imageUrls ?? const []);
   }
 
   Future<void> _loadOwnerData() async {
@@ -153,13 +157,25 @@ class _OwnerCreateTurfScreenState extends ConsumerState<OwnerCreateTurfScreen> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+    final openMins = _openTime.hour * 60 + _openTime.minute;
+    final closeMins = _closeTime.hour * 60 + _closeTime.minute;
+    if (openMins >= closeMins) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Opening time must be before closing time'),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
     HapticFeedback.mediumImpact();
     setState(() => _isLoading = true);
 
     try {
       final dio = ref.read(apiClientProvider);
 
-      String formatTime(TimeOfDay td) => 
+      String formatTime(TimeOfDay td) =>
          '${td.hour.toString().padLeft(2, '0')}:${td.minute.toString().padLeft(2, '0')}:00';
 
       // 1. Create or Update the Turf Listing
@@ -192,9 +208,12 @@ class _OwnerCreateTurfScreenState extends ConsumerState<OwnerCreateTurfScreen> {
       if (_uploadedImages.isNotEmpty && turfId != null) {
         var formData = FormData();
         for (var file in _uploadedImages) {
+          final fileName = file.uri.pathSegments.isNotEmpty
+              ? file.uri.pathSegments.last
+              : 'turf_image.jpg';
           formData.files.add(MapEntry(
             'images',
-            await MultipartFile.fromFile(file.path, filename: file.path.split('/').last),
+            await MultipartFile.fromFile(file.path, filename: fileName),
           ));
         }
 
@@ -225,7 +244,7 @@ class _OwnerCreateTurfScreenState extends ConsumerState<OwnerCreateTurfScreen> {
     } catch (e, st) {
       if (mounted) {
         HapticFeedback.vibrate();
-        print('Error creating turf: $e\n$st');
+        debugPrint('Error creating turf: $e\n$st');
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Failed: ${e.toString().replaceAll("Exception:", "")}'),
@@ -244,12 +263,12 @@ class _OwnerCreateTurfScreenState extends ConsumerState<OwnerCreateTurfScreen> {
     final t = Theme.of(context);
     final isDark = t.brightness == Brightness.dark;
     
-    SystemChrome.setSystemUIOverlayStyle(isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark);
-    
     const sports = ['FOOTBALL', 'BOX_CRICKET', 'BASKETBALL', 'VOLLEYBALL', 'TENNIS', 'BADMINTON', 'MULTI_SPORT'];
     const surfaces = ['ARTIFICIAL_GRASS', 'NATURAL_GRASS', 'CONCRETE', 'WOODEN', 'SYNTHETIC_HARD_COURT', 'CLAY'];
 
-    return Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      child: Scaffold(
       backgroundColor: t.scaffoldBackgroundColor,
       appBar: AppBar(
         elevation: 0,
@@ -512,6 +531,44 @@ class _OwnerCreateTurfScreenState extends ConsumerState<OwnerCreateTurfScreen> {
                       ),
                     ),
                   ),
+                  if (_existingImageUrls.isNotEmpty) ...[
+                    const Gap(14),
+                    Text(
+                      'Saved Photos (${_existingImageUrls.length})',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: isDark ? const Color(0xFF94A3B8) : AppColors.textSecondaryLight,
+                      ),
+                    ),
+                    const Gap(8),
+                    SizedBox(
+                      height: 80,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: _existingImageUrls.length,
+                        separatorBuilder: (_, __) => const Gap(12),
+                        itemBuilder: (context, index) {
+                          return Container(
+                            width: 100,
+                            decoration: BoxDecoration(
+                              color: AppColors.surfaceVariantLight,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: AppColors.dividerLight),
+                            ),
+                            clipBehavior: Clip.antiAlias,
+                            child: Image.network(
+                              _existingImageUrls[index],
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => const Center(
+                                child: Icon(Icons.broken_image_outlined, color: AppColors.textHint),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
                   if (_uploadedImages.isNotEmpty) ...[
                     const Gap(16),
                     SizedBox(
@@ -625,6 +682,7 @@ class _OwnerCreateTurfScreenState extends ConsumerState<OwnerCreateTurfScreen> {
           ),
         ),
       ),
+    ),
     );
   }
 

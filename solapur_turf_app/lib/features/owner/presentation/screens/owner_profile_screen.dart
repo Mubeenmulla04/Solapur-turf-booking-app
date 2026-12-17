@@ -33,7 +33,6 @@ class OwnerProfileScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark);
     final authState = ref.watch(authNotifierProvider);
     final user = authState.valueOrNull?.user;
     final ownerProfile = ref.watch(_ownerProfileProvider);
@@ -42,7 +41,9 @@ class OwnerProfileScreen extends ConsumerWidget {
     final email = user?.email ?? '';
     final initials = fullName.split(' ').map((w) => w.isNotEmpty ? w[0] : '').take(2).join().toUpperCase();
 
-    return Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
       backgroundColor: AppColors.backgroundLight,
       body: CustomScrollView(
         physics: const BouncingScrollPhysics(),
@@ -368,26 +369,37 @@ class OwnerProfileScreen extends ConsumerWidget {
                     _SettingsTile(
                       icon: Icons.contact_support_outlined,
                       title: 'Platform Support',
-                      subtitle: 'Connect via WhatsApp for instant help',
-                      onTap: () {},
-                    ),
-                    _SettingsTile(
-                      icon: Icons.camera_alt_outlined,
-                      title: 'Instagram',
-                      subtitle: '@solapurturf_official',
-                      onTap: () {},
+                      subtitle: 'Get partner help & escalation contact',
+                      onTap: () => _showInfoDialog(
+                        context,
+                        title: 'Partner Support',
+                        body:
+                            'Support Email: support@solapurturf.local\nHours: Mon–Sun, 7:00 AM – 10:00 PM IST\n\nFor settlement inquiries or KYC document verification updates, tap Copy Support Email below.',
+                        copyText: 'support@solapurturf.local',
+                        copyLabel: 'Copy Support Email',
+                      ),
                     ),
                     _SettingsTile(
                       icon: Icons.description_outlined,
                       title: 'Service Agreement',
-                      subtitle: 'View your contract and terms',
-                      onTap: () {},
+                      subtitle: 'View your partner terms & payout schedule',
+                      onTap: () => _showInfoDialog(
+                        context,
+                        title: 'Partner Service Agreement',
+                        body:
+                            '1. Bookings use 100% online payment at checkout.\n2. Platform commission is deducted per confirmed booking based on current platform settings.\n3. Settlements are calculated on completed bookings minus refunds.',
+                      ),
                     ),
                     _SettingsTile(
                       icon: Icons.privacy_tip_outlined,
                       title: 'Privacy Policy',
-                      subtitle: 'How we protect your data',
-                      onTap: () {},
+                      subtitle: 'How we protect owner & player data',
+                      onTap: () => _showInfoDialog(
+                        context,
+                        title: 'Privacy & Data Protection',
+                        body:
+                            'KYC documents and bank payout details are encrypted in transit and accessible only to authorized platform administrators for owner verification and settlement payouts.',
+                      ),
                     ),
 
                     const Gap(24),
@@ -395,20 +407,27 @@ class OwnerProfileScreen extends ConsumerWidget {
                     // Danger Zone
                     _SectionLabel('Account Actions'),
                     _SettingsTile(
-                      icon: Icons.no_accounts_outlined,
-                      title: 'Deactivate Account',
-                      subtitle: 'Temporarily stop receiving bookings',
-                      iconBg: AppColors.error.withValues(alpha: 0.1),
-                      iconColor: AppColors.error,
-                      onTap: () {},
+                      icon: Icons.storefront_outlined,
+                      title: 'Manage Turf Visibility',
+                      subtitle: 'Activate or pause individual turfs',
+                      iconBg: AppColors.warning.withValues(alpha: 0.12),
+                      iconColor: AppColors.warning,
+                      onTap: () => context.go('/owner/turfs'),
                     ),
                     _SettingsTile(
                       icon: Icons.delete_forever_outlined,
-                      title: 'Delete Data',
-                      subtitle: 'Permanently remove account history',
+                      title: 'Request Account Deletion',
+                      subtitle: 'Submit closure request after settlements clear',
                       iconBg: AppColors.error.withValues(alpha: 0.1),
                       iconColor: AppColors.error,
-                      onTap: () {},
+                      onTap: () => _showInfoDialog(
+                        context,
+                        title: 'Account Closure Request',
+                        body:
+                            'Owner accounts with booking or settlement history cannot be hard-deleted automatically for financial audit compliance. Ensure all payouts are settled, pause your turfs, and contact support@solapurturf.local to archive your partner profile.',
+                        copyText: 'support@solapurturf.local',
+                        copyLabel: 'Copy Support Email',
+                      ),
                     ),
 
                     const Gap(32),
@@ -439,6 +458,41 @@ class OwnerProfileScreen extends ConsumerWidget {
                 ),
               ),
             ),
+          ),
+        ],
+      ),
+    ),
+    );
+  }
+
+  void _showInfoDialog(
+    BuildContext context, {
+    required String title,
+    required String body,
+    String? copyText,
+    String? copyLabel,
+  }) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+        content: Text(body, style: const TextStyle(height: 1.45)),
+        actions: [
+          if (copyText != null)
+            TextButton(
+              onPressed: () {
+                Clipboard.setData(ClipboardData(text: copyText));
+                Navigator.pop(ctx);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('$copyText copied to clipboard')),
+                );
+              },
+              child: Text(copyLabel ?? 'Copy'),
+            ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Close'),
           ),
         ],
       ),
@@ -606,6 +660,8 @@ class OwnerProfileScreen extends ConsumerWidget {
                             ref.invalidate(_ownerProfileProvider);
                             if (ctx.mounted) {
                               Navigator.pop(ctx);
+                            }
+                            if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   content: Text('$label updated successfully'),
@@ -615,7 +671,7 @@ class OwnerProfileScreen extends ConsumerWidget {
                               );
                             }
                           } catch (e) {
-                            if (ctx.mounted) {
+                            if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
                                   content: Text('Failed to update. Try again.'),
@@ -651,7 +707,7 @@ class OwnerProfileScreen extends ConsumerWidget {
           ),
         );
       }),
-    );
+    ).whenComplete(ctrl.dispose);
   }
 }
 

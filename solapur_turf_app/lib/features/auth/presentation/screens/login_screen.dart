@@ -55,8 +55,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 
   @override
   Widget build(BuildContext context) {
-    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark);
-
     ref.listen(authNotifierProvider, (_, next) {
       next.whenData((state) {
         state.mapOrNull(
@@ -81,7 +79,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     final isLoading = authState.isLoading;
     final size = MediaQuery.of(context).size;
 
-    return Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
       backgroundColor: AppColors.backgroundLight,
       body: Stack(
         children: [
@@ -272,6 +272,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           ),
         ],
       ),
+    ),
     );
   }
 

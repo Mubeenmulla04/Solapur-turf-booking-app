@@ -4,11 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gap/gap.dart';
 import 'package:intl/intl.dart';
-import '../../../../core/errors/exceptions.dart';
-import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_widgets.dart';
+import '../../../owner/presentation/screens/owner_manage_turfs_screen.dart';
+import '../providers/tournament_provider.dart';
 
 class CreateTournamentScreen extends ConsumerStatefulWidget {
   const CreateTournamentScreen({super.key});
@@ -29,6 +29,7 @@ class _CreateTournamentScreenState
 
   String _sport = 'FOOTBALL';
   String _format = 'KNOCKOUT';
+  String? _selectedTurfId;
   DateTime _startDate = DateTime.now().add(const Duration(days: 7));
   DateTime _endDate = DateTime.now().add(const Duration(days: 14));
   bool _isLoading = false;
@@ -79,24 +80,45 @@ class _CreateTournamentScreenState
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+    if (_endDate.isBefore(_startDate)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('End date cannot be before start date'),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
     HapticFeedback.mediumImpact();
     setState(() => _isLoading = true);
     try {
-      await ref.read(apiClientProvider).post('tournaments', data: {
-        'name': _nameCtrl.text.trim(),
-        'sportType': _sport,
-        'format': _format,
-        'entryFee': double.parse(_entryFeeCtrl.text.trim()),
-        if (_prizePoolCtrl.text.trim().isNotEmpty)
-          'prizePool': double.parse(_prizePoolCtrl.text.trim()),
-        'maxTeams': int.parse(_maxTeamsCtrl.text.trim()),
-        'startDate': _startDate.toIso8601String(),
-        'endDate': _endDate.toIso8601String(),
-        if (_descCtrl.text.trim().isNotEmpty)
-          'description': _descCtrl.text.trim(),
-      });
-      if (mounted) {
+      final apiFmt = DateFormat('yyyy-MM-dd');
+      final entryFee = _entryFeeCtrl.text.trim().isEmpty
+          ? 0.0
+          : (double.tryParse(_entryFeeCtrl.text.trim()) ?? 0.0);
+      final prizePool = _prizePoolCtrl.text.trim().isEmpty
+          ? null
+          : double.tryParse(_prizePoolCtrl.text.trim());
+
+      final created = await ref.read(tournamentCreateProvider.notifier).createTournament(
+            name: _nameCtrl.text.trim(),
+            sportType: _sport,
+            format: _format,
+            entryFee: entryFee,
+            maxTeams: int.parse(_maxTeamsCtrl.text.trim()),
+            startDate: apiFmt.format(_startDate),
+            endDate: apiFmt.format(_endDate),
+            turfId: _selectedTurfId,
+            description: _descCtrl.text.trim().isEmpty ? null : _descCtrl.text.trim(),
+            prizePool: prizePool,
+          );
+
+      if (!mounted) return;
+      if (created != null) {
         HapticFeedback.heavyImpact();
+        ref.invalidate(tournamentsProvider);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Tournament active and launched! 🏆'),
@@ -105,15 +127,15 @@ class _CreateTournamentScreenState
           ),
         );
         context.go('/owner/dashboard');
-      }
-    } on AppException catch (e) {
-      if (mounted) {
+      } else {
         HapticFeedback.vibrate();
+        final msg = ref.read(tournamentCreateProvider).error?.toString() ??
+            'Failed to launch tournament';
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-              content: Text(e.message),
-              backgroundColor: AppColors.error,
-              behavior: SnackBarBehavior.floating,
+            content: Text(msg),
+            backgroundColor: AppColors.error,
+            behavior: SnackBarBehavior.floating,
           ),
         );
       }
@@ -124,15 +146,18 @@ class _CreateTournamentScreenState
 
   @override
   Widget build(BuildContext context) {
-    SystemChrome.setSystemUIOverlayStyle(Theme.of(context).brightness == Brightness.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark);
     const sports = ['FOOTBALL', 'BOX_CRICKET', 'BASKETBALL', 'VOLLEYBALL', 'TENNIS', 'BADMINTON', 'MULTI_SPORT'];
-    const formats = ['KNOCKOUT', 'LEAGUE', 'ROUND_ROBIN'];
+    const formats = ['KNOCKOUT', 'LEAGUE', 'GROUP_AND_KNOCKOUT'];
     final dateFmt = DateFormat('dd MMM yyyy');
+    final turfsAsync = ref.watch(myTurfsProvider);
 
     final t = Theme.of(context);
     final isDark = t.brightness == Brightness.dark;
+    final overlay = isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark;
 
-    return Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: overlay,
+      child: Scaffold(
       backgroundColor: t.scaffoldBackgroundColor,
       appBar: AppBar(
         elevation: 0,
@@ -272,11 +297,42 @@ class _CreateTournamentScreenState
                     label: 'Maximum Teams',
                     hint: 'e.g. 16',
                     controller: _maxTeamsCtrl,
-                    validator: AppValidators.positiveNumber,
+                    validator: (v) {
+                      final n = int.tryParse((v ?? '').trim());
+                      if (n == null || n < 2 || n > 128) {
+                        return 'Enter between 2 and 128 teams';
+                      }
+                      return null;
+                    },
                     keyboardType: TextInputType.number,
                     prefixIcon: const Icon(Icons.groups_rounded, color: AppColors.primary),
                     enabled: !_isLoading,
                   ),
+                  if (turfsAsync.valueOrNull != null && turfsAsync.valueOrNull!.isNotEmpty) ...[
+                    const Divider(height: 32),
+                    DropdownButtonFormField<String?>(
+                      initialValue: _selectedTurfId,
+                      decoration: const InputDecoration(
+                        labelText: 'Venue Turf (Optional)',
+                        border: InputBorder.none,
+                        isDense: true,
+                        prefixIcon: Icon(Icons.stadium_rounded, color: AppColors.primary),
+                      ),
+                      items: [
+                        const DropdownMenuItem<String?>(
+                          value: null,
+                          child: Text('Any / Multiple Venues'),
+                        ),
+                        ...turfsAsync.valueOrNull!.map(
+                          (turf) => DropdownMenuItem<String?>(
+                            value: turf.turfId,
+                            child: Text(turf.turfName, overflow: TextOverflow.ellipsis),
+                          ),
+                        ),
+                      ],
+                      onChanged: _isLoading ? null : (v) => setState(() => _selectedTurfId = v),
+                    ),
+                  ],
                   const Divider(height: 32),
                   Row(
                     children: [
@@ -317,7 +373,12 @@ class _CreateTournamentScreenState
                           label: 'Entry Fee (₹)',
                           hint: '0 for free',
                           controller: _entryFeeCtrl,
-                          validator: AppValidators.positiveNumber,
+                          validator: (v) {
+                            if (v == null || v.trim().isEmpty) return null;
+                            final n = double.tryParse(v.trim());
+                            if (n == null || n < 0) return 'Enter 0 or positive amount';
+                            return null;
+                          },
                           keyboardType: TextInputType.number,
                           prefixIcon: const Icon(Icons.payments_rounded, color: AppColors.primary),
                           enabled: !_isLoading,
@@ -329,6 +390,12 @@ class _CreateTournamentScreenState
                           label: 'Prize Pool (₹)',
                           hint: 'e.g. 5000',
                           controller: _prizePoolCtrl,
+                          validator: (v) {
+                            if (v == null || v.trim().isEmpty) return null;
+                            final n = double.tryParse(v.trim());
+                            if (n == null || n < 0) return 'Enter 0 or positive amount';
+                            return null;
+                          },
                           keyboardType: TextInputType.number,
                           prefixIcon: const Icon(Icons.savings_rounded, color: AppColors.warning),
                           enabled: !_isLoading,
@@ -386,6 +453,7 @@ class _CreateTournamentScreenState
             ),
           ),
         ),
+      ),
       ),
     );
   }

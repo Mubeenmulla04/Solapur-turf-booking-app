@@ -7,6 +7,7 @@ import '../../../../core/errors/failures.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_widgets.dart';
+import '../../../../core/widgets/notifications_sheet.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../domain/entities/turf_listing.dart';
 import '../providers/turf_provider.dart';
@@ -103,23 +104,7 @@ class _TurfBrowseScreenState extends ConsumerState<TurfBrowseScreen> {
                         child: IconButton(
                           icon: const Icon(Icons.notifications_none_outlined,
                               color: AppColors.textPrimaryLight),
-                          onPressed: () {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: const Row(children: [
-                                  Icon(Icons.notifications_none,
-                                      color: Colors.white, size: 18),
-                                  SizedBox(width: 10),
-                                  Text('No new notifications'),
-                                ]),
-                                backgroundColor: AppColors.primaryDark,
-                                behavior: SnackBarBehavior.floating,
-                                shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12)),
-                                margin: const EdgeInsets.all(16),
-                              ),
-                            );
-                          },
+                          onPressed: () => NotificationsBottomSheet.show(context),
                         ),
                       )
                     ],
@@ -658,7 +643,11 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
                     return;
                   }
 
-                  Position position = await Geolocator.getCurrentPosition();
+                  Position position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+        ),
+      );
                   lat = position.latitude;
                   lng = position.longitude;
                 } catch (e) {

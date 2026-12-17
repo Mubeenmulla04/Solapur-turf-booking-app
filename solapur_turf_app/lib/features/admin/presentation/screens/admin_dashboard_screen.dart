@@ -55,12 +55,13 @@ class AdminDashboardScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark);
     final statsAsync = ref.watch(adminStatsProvider);
     final authState = ref.watch(authNotifierProvider);
     final adminName = authState.valueOrNull?.user?.fullName.split(' ').first ?? 'Admin';
 
-    return Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
       backgroundColor: AppColors.backgroundLight,
       body: SafeArea(
         child: RefreshIndicator(
@@ -309,6 +310,7 @@ class AdminDashboardScreen extends ConsumerWidget {
           ),
         ),
       ),
+    ),
     );
   }
 }

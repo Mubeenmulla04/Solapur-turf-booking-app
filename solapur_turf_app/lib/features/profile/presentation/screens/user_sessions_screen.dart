@@ -3,15 +3,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 
 class UserSessionsScreen extends ConsumerWidget {
   const UserSessionsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark);
-
-    return Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
       backgroundColor: AppColors.backgroundLight,
       appBar: AppBar(
         title: const Text('Active Sessions', style: TextStyle(color: AppColors.textPrimaryLight, fontWeight: FontWeight.bold)),
@@ -35,33 +36,28 @@ class UserSessionsScreen extends ConsumerWidget {
 
           // Current Device
           _buildSessionCard(
-            deviceName: 'iPhone 14 Pro',
-            location: 'Solapur, Maharashtra',
+            deviceName: 'Current Device Session',
+            location: 'Active JWT & Refresh Token',
             time: 'Active now',
-            icon: Icons.phone_iphone_rounded,
+            icon: Icons.devices_rounded,
             isCurrentDevice: true,
           ),
-          const Gap(16),
 
-          // Other Device
-          _buildSessionCard(
-            deviceName: 'MacBook Pro 14"',
-            location: 'Pune, Maharashtra',
-            time: 'Last active 2 days ago',
-            icon: Icons.laptop_mac_rounded,
-            isCurrentDevice: false,
-          ),
-
-          const Gap(40),
+          const Gap(32),
           SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
-              onPressed: () {
+              onPressed: () async {
                 HapticFeedback.heavyImpact();
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('All other sessions signed out.')));
+                await ref.read(authNotifierProvider.notifier).logout();
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Signed out and revoked server tokens.')),
+                  );
+                }
               },
               icon: const Icon(Icons.exit_to_app_rounded, color: AppColors.error),
-              label: const Text('Sign Out of All Other Devices', style: TextStyle(color: AppColors.error, fontWeight: FontWeight.w600)),
+              label: const Text('Sign Out & Revoke Sessions', style: TextStyle(color: AppColors.error, fontWeight: FontWeight.w600)),
               style: OutlinedButton.styleFrom(
                 side: const BorderSide(color: AppColors.error),
                 padding: const EdgeInsets.symmetric(vertical: 16),
@@ -71,6 +67,7 @@ class UserSessionsScreen extends ConsumerWidget {
           ),
         ],
       ),
+    ),
     );
   }
 
@@ -113,11 +110,6 @@ class UserSessionsScreen extends ConsumerWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(color: AppColors.success.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
                         child: const Text('THIS DEVICE', style: TextStyle(color: AppColors.success, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 0.5)),
-                      )
-                    else
-                      InkWell(
-                        onTap: () {},
-                         child: const Text('Sign Out', style: TextStyle(color: AppColors.error, fontSize: 13, fontWeight: FontWeight.w600)),
                       ),
                   ],
                 ),

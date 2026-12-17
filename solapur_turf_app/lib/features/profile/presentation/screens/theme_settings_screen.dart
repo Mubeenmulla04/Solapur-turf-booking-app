@@ -16,9 +16,10 @@ class ThemeSettingsScreen extends ConsumerWidget {
     // Automatically match system overlay style
     final isDark = themeMode == ThemeMode.dark ||
         (themeMode == ThemeMode.system && MediaQuery.of(context).platformBrightness == Brightness.dark);
-    SystemChrome.setSystemUIOverlayStyle(isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark);
 
-    return Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      child: Scaffold(
       backgroundColor: isDark ? AppColors.backgroundDark : AppColors.backgroundLight,
       appBar: AppBar(
         title: Text('Display & Theme', style: TextStyle(color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight, fontWeight: FontWeight.bold)),
@@ -79,6 +80,7 @@ class ThemeSettingsScreen extends ConsumerWidget {
           ),
         ],
       ),
+    ),
     );
   }
 

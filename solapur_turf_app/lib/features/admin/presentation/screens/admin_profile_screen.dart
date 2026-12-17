@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/validators.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../providers/admin_providers.dart';
 import 'admin_user_management_screen.dart';
@@ -18,7 +19,6 @@ class AdminProfileScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.light);
     final authState = ref.watch(authNotifierProvider);
     final statsAsync = ref.watch(adminPlatformStatsProvider);
     final user = authState.valueOrNull?.user;
@@ -26,7 +26,9 @@ class AdminProfileScreen extends ConsumerWidget {
     final email = user?.email ?? 'admin@solapur.com';
     final initial = fullName.isNotEmpty ? fullName[0].toUpperCase() : 'A';
 
-    return Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
       backgroundColor: AppColors.backgroundLight,
       body: CustomScrollView(
         physics: const BouncingScrollPhysics(),
@@ -427,6 +429,7 @@ class AdminProfileScreen extends ConsumerWidget {
           ),
         ],
       ),
+    ),
     );
   }
 
@@ -493,9 +496,7 @@ class AdminProfileScreen extends ConsumerWidget {
                       border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12)),
                     ),
-                    validator: (v) => (v == null || v.length < 6)
-                        ? 'At least 6 characters'
-                        : null,
+                    validator: AppValidators.password,
                   ),
                   const Gap(14),
                   TextFormField(
@@ -536,12 +537,16 @@ class AdminProfileScreen extends ConsumerWidget {
                 ),
                 onPressed: () async {
                   if (!formKey.currentState!.validate()) return;
+                  final current = currentCtrl.text;
+                  final next = newCtrl.text;
+                  final confirm = confirmCtrl.text;
                   Navigator.pop(ctx);
                   try {
                     final dio = ref.read(apiClientProvider);
                     await dio.post('/users/me/change-password', data: {
-                      'currentPassword': currentCtrl.text,
-                      'newPassword': newCtrl.text,
+                      'currentPassword': current,
+                      'newPassword': next,
+                      'confirmPassword': confirm,
                     });
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -578,7 +583,11 @@ class AdminProfileScreen extends ConsumerWidget {
           );
         },
       ),
-    );
+    ).whenComplete(() {
+      currentCtrl.dispose();
+      newCtrl.dispose();
+      confirmCtrl.dispose();
+    });
   }
 
   Widget _buildActionCard({

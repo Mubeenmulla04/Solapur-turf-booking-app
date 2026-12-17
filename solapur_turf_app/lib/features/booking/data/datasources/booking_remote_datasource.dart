@@ -15,6 +15,13 @@ abstract class BookingRemoteDataSource {
   Future<List<BookingModel>> getMyBookings({int page, int limit});
   Future<BookingModel> getBookingById(String bookingId);
   Future<BookingModel> reconcilePayment(String bookingId);
+  Future<BookingModel> rescheduleBooking({
+    required String bookingId,
+    required String newDate,
+    required String newStartTime,
+    required String newEndTime,
+    required String reason,
+  });
   Future<void> cancelBooking(String bookingId);
   Future<void> reportPaymentFailure({
     required String orderId,
@@ -105,6 +112,31 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
     try {
       await _dio.post('/payments/bookings/$bookingId/reconcile');
       return getBookingById(bookingId);
+    } on DioException catch (e) {
+      throw AppException.fromDioException(e);
+    }
+  }
+
+  @override
+  Future<BookingModel> rescheduleBooking({
+    required String bookingId,
+    required String newDate,
+    required String newStartTime,
+    required String newEndTime,
+    required String reason,
+  }) async {
+    try {
+      final response = await _dio.patch(
+        '/bookings/$bookingId/reschedule',
+        data: {
+          'bookingId': bookingId,
+          'newDate': newDate,
+          'newStartTime': newStartTime,
+          'newEndTime': newEndTime,
+          'reason': reason,
+        },
+      );
+      return _unwrap(response, BookingModel.fromJson);
     } on DioException catch (e) {
       throw AppException.fromDioException(e);
     }

@@ -1,19 +1,15 @@
-import 'package:flutter_dotenv/flutter_dotenv.dart';
-
-/// App-wide configuration resolved with --dart-define overrides first,
-/// followed by .env defaults for local development.
+/// App-wide configuration resolved via `--dart-define` overrides with safe
+/// local-development defaults.
 class AppConstants {
   AppConstants._();
 
   static const String _dartDefineApiUrl = String.fromEnvironment('API_BASE_URL');
   static const String _dartDefineRazorpayKey = String.fromEnvironment('RAZORPAY_KEY_ID');
   static const String _dartDefineLogging = String.fromEnvironment('ENABLE_LOGGING');
-
-  static String? _env(String key) {
-    if (!dotenv.isInitialized) return null;
-    final val = dotenv.maybeGet(key);
-    return (val != null && val.trim().isNotEmpty) ? val.trim() : null;
-  }
+  static const String _dartDefineCompactLogging =
+      String.fromEnvironment('COMPACT_LOGGING');
+  static const String _dartDefineConnectTimeout = String.fromEnvironment('CONNECT_TIMEOUT');
+  static const String _dartDefineReceiveTimeout = String.fromEnvironment('RECEIVE_TIMEOUT');
 
   /// Normalizes any base host or /api URL so callers can safely pass either
   /// https://xyz.trycloudflare.com or https://xyz.trycloudflare.com/api.
@@ -33,17 +29,20 @@ class AppConstants {
   static String get apiBaseUrl {
     final raw = _dartDefineApiUrl.isNotEmpty
         ? _dartDefineApiUrl
-        : (_env('API_BASE_URL') ?? 'http://localhost:8080/api');
+        : 'http://localhost:8080/api';
     return normalizeApiBaseUrl(raw);
   }
 
   // ── Network ────────────────────────────────────────────────────────────────
-  static Duration get connectTimeout => Duration(
-        milliseconds: int.tryParse(_env('CONNECT_TIMEOUT') ?? '') ?? 30000,
-      );
-  static Duration get receiveTimeout => Duration(
-        milliseconds: int.tryParse(_env('RECEIVE_TIMEOUT') ?? '') ?? 30000,
-      );
+  static Duration get connectTimeout {
+    final ms = (int.tryParse(_dartDefineConnectTimeout) ?? 30000).clamp(1000, 120000);
+    return Duration(milliseconds: ms);
+  }
+
+  static Duration get receiveTimeout {
+    final ms = (int.tryParse(_dartDefineReceiveTimeout) ?? 30000).clamp(1000, 120000);
+    return Duration(milliseconds: ms);
+  }
   static const int maxRetryAttempts = 3;
 
   // ── API Endpoints ──────────────────────────────────────────────────────────
@@ -57,20 +56,21 @@ class AppConstants {
   // ── Razorpay Test / Config Key ─────────────────────────────────────────────
   static String get razorpayKeyId => _dartDefineRazorpayKey.isNotEmpty
       ? _dartDefineRazorpayKey
-      : (_env('RAZORPAY_KEY_ID') ?? 'rzp_test_1DP5mmOlF5G5ag');
+      : 'rzp_test_1DP5mmOlF5G5ag';
   static const String razorpayAppName = 'Solapur Turf Booking';
   static const String razorpayCurrency = 'INR';
 
   // ── Logging ────────────────────────────────────────────────────────────────
   static bool get enableLogging {
-    final raw = _dartDefineLogging.isNotEmpty
-        ? _dartDefineLogging
-        : (_env('ENABLE_LOGGING') ?? 'true');
+    final raw = _dartDefineLogging.isNotEmpty ? _dartDefineLogging : 'true';
     return raw.toLowerCase() == 'true';
   }
 
-  static bool get compactLogging =>
-      (_env('COMPACT_LOGGING') ?? 'true').toLowerCase() == 'true';
+  static bool get compactLogging {
+    final raw =
+        _dartDefineCompactLogging.isNotEmpty ? _dartDefineCompactLogging : 'true';
+    return raw.toLowerCase() == 'true';
+  }
 
   // ── Business Logic ─────────────────────────────────────────────────────────
   static const double platformCommissionRate = 0.10;
@@ -99,4 +99,6 @@ class AppConstants {
   static const String keyUserRole = 'user_role';
   static const String keyUserId = 'user_id';
   static const String keyUserName = 'user_name';
+  static const String keyUserEmail = 'user_email';
+  static const String keyUserPhone = 'user_phone';
 }

@@ -3,81 +3,205 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
-import 'package:dio/dio.dart';
-import '../../../../core/errors/exceptions.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../core/errors/failures.dart';
-import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../domain/entities/team.dart';
-
-// ── Provider ──
-
-final _teamDetailProvider =
-    FutureProvider.autoDispose.family<Team, String>((ref, teamId) async {
-  final dio = ref.watch(apiClientProvider);
-  try {
-    final res = await dio.get('/teams/$teamId');
-    final j = res.data as Map<String, dynamic>;
-    final members = (j['members'] as List<dynamic>? ?? []).map((m) {
-      final mu = m as Map<String, dynamic>;
-      return TeamMember(
-        userId: mu['user_id'] as String? ?? mu['userId'] as String? ?? '',
-        fullName: mu['full_name'] as String? ?? mu['fullName'] as String? ?? '',
-        email: mu['email'] as String? ?? '',
-        role: (mu['role'] as String?) == 'ADMIN'
-            ? TeamMemberRole.admin
-            : TeamMemberRole.member,
-      );
-    }).toList();
-    return Team(
-      teamId: j['team_id'] as String? ?? j['teamId'] as String? ?? '',
-      teamName: j['team_name'] as String? ?? j['teamName'] as String? ?? '',
-      teamCode: j['team_code'] as String? ?? j['teamCode'] as String? ?? '',
-      sportType: j['sport_type'] as String? ?? j['sportType'] as String? ?? '',
-      description: j['description'] as String?,
-      logoUrl: j['logo_url'] as String?,
-      homeCity: j['home_city'] as String? ?? j['homeCity'] as String?,
-      memberCount: members.length,
-      members: members,
-    );
-  } on DioException catch (e) {
-    throw AppException.fromDioException(e);
-  }
-});
+import '../providers/team_provider.dart';
 
 class TeamDetailScreen extends ConsumerWidget {
   final String teamId;
   const TeamDetailScreen({super.key, required this.teamId});
 
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark);
-    final teamAsync = ref.watch(_teamDetailProvider(teamId));
+  void _copyInviteCode(BuildContext context, Team team) {
+    HapticFeedback.lightImpact();
+    if (team.teamCode.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Invite code is visible to squad members only.')),
+      );
+      return;
+    }
+    Clipboard.setData(ClipboardData(text: team.teamCode));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Team Code ${team.teamCode} copied to clipboard!'),
+        backgroundColor: AppColors.success,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
 
-    return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
-      appBar: AppBar(
-        elevation: 0,
-        backgroundColor: AppColors.backgroundLight,
-        iconTheme: const IconThemeData(color: AppColors.textPrimaryLight),
+  void _showSquadStatsDialog(BuildContext context, Team team) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('${team.teamName} Overview'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _statRow('Sport', AppFormatters.toTitleCase(team.sportType)),
+            const Gap(8),
+            _statRow('Home City', team.homeCity?.isNotEmpty == true ? team.homeCity! : 'Not set'),
+            const Gap(8),
+            _statRow('Squad Roster', '${team.memberCount} players'),
+            const Gap(8),
+            _statRow('Join Code Status', team.teamCode.isNotEmpty ? 'Active (${team.teamCode})' : 'Members only'),
+          ],
+        ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.more_vert),
-            onPressed: () {},
-          )
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
         ],
       ),
-      body: teamAsync.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(color: AppColors.primary),
+    );
+  }
+
+  Widget _statRow(String label, String value) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(label, style: const TextStyle(color: AppColors.textSecondaryLight)),
+        Text(value, style: const TextStyle(fontWeight: FontWeight.bold)),
+      ],
+    );
+  }
+
+  void _showInviteDialog(BuildContext context, Team team) {
+    if (team.teamCode.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Only squad members can view and share the invite code.')),
+      );
+      return;
+    }
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Invite Players'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Share this 8-character squad code with teammates so they can join:'),
+            const Gap(16),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+              decoration: BoxDecoration(
+                color: AppColors.primaryContainer.withValues(alpha: 0.4),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
+              ),
+              child: SelectableText(
+                team.teamCode,
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 4,
+                  color: AppColors.primaryDark,
+                ),
+              ),
+            ),
+          ],
         ),
-        error: (e, _) => AppErrorWidget(
-          message: e is Failure ? e.userMessage : e.toString(),
-          onRetry: () => ref.invalidate(_teamDetailProvider(teamId)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+          ElevatedButton.icon(
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: team.teamCode));
+              Navigator.pop(ctx);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Invite code ${team.teamCode} copied!'),
+                  backgroundColor: AppColors.success,
+                  behavior: SnackBarBehavior.floating,
+                ),
+              );
+            },
+            icon: const Icon(Icons.copy_rounded, size: 16),
+            label: const Text('Copy Code'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _confirmLeaveTeam(BuildContext context, WidgetRef ref, Team team) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Leave Squad?'),
+        content: Text('Are you sure you want to leave "${team.teamName}"?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Leave', style: TextStyle(color: AppColors.error)),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true || !context.mounted) return;
+
+    final ok = await ref.read(teamMutationProvider.notifier).leaveTeam(team.teamId);
+    if (!context.mounted) return;
+    if (ok) {
+      ref.invalidate(myTeamsProvider);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Left squad'), backgroundColor: AppColors.success),
+      );
+      if (context.canPop()) {
+        context.pop();
+      } else {
+        context.go('/user/teams');
+      }
+    } else {
+      final err = ref.read(teamMutationProvider).error?.toString() ?? 'Could not leave squad';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(err), backgroundColor: AppColors.error),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final teamAsync = ref.watch(teamDetailProvider(teamId));
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: AppColors.backgroundLight,
+        appBar: AppBar(
+          elevation: 0,
+          backgroundColor: AppColors.backgroundLight,
+          iconTheme: const IconThemeData(color: AppColors.textPrimaryLight),
+          actions: [
+            if (teamAsync.valueOrNull != null)
+              PopupMenuButton<String>(
+                icon: const Icon(Icons.more_vert),
+                onSelected: (value) {
+                  final team = teamAsync.valueOrNull!;
+                  if (value == 'copy') {
+                    _copyInviteCode(context, team);
+                  } else if (value == 'leave') {
+                    _confirmLeaveTeam(context, ref, team);
+                  }
+                },
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 'copy', child: Text('Copy Invite Code')),
+                  PopupMenuItem(value: 'leave', child: Text('Leave Squad', style: TextStyle(color: AppColors.error))),
+                ],
+              ),
+          ],
         ),
-        data: (team) => Stack(
+        body: teamAsync.when(
+          loading: () => const Center(
+            child: CircularProgressIndicator(color: AppColors.primary),
+          ),
+          error: (e, _) => AppErrorWidget(
+            message: e is Failure ? e.userMessage : e.toString(),
+            onRetry: () => ref.invalidate(teamDetailProvider(teamId)),
+          ),
+          data: (team) => Stack(
           children: [
             SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
@@ -138,14 +262,9 @@ class TeamDetailScreen extends ConsumerWidget {
                       Expanded(
                         child: _TeamActionCard(
                           icon: Icons.qr_code_rounded,
-                          label: 'Share Join Code',
+                          label: team.teamCode.isNotEmpty ? 'Share Join Code' : 'Members Only',
                           color: AppColors.textPrimaryLight,
-                          onTap: () {
-                            HapticFeedback.lightImpact();
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('Team Code ${team.teamCode} copied!')),
-                            );
-                          },
+                          onTap: () => _copyInviteCode(context, team),
                         ),
                       ),
                       const Gap(16),
@@ -154,7 +273,10 @@ class TeamDetailScreen extends ConsumerWidget {
                           icon: Icons.emoji_events_rounded,
                           label: 'View Stats',
                           color: AppColors.primaryDark,
-                          onTap: () {},
+                          onTap: () {
+                            HapticFeedback.lightImpact();
+                            _showSquadStatsDialog(context, team);
+                          },
                         ),
                       ),
                     ],
@@ -321,6 +443,7 @@ class TeamDetailScreen extends ConsumerWidget {
                     child: ElevatedButton.icon(
                       onPressed: () {
                         HapticFeedback.lightImpact();
+                        _showInviteDialog(context, team);
                       },
                       icon: const Icon(Icons.person_add_rounded, color: Colors.white),
                       label: const Text('Invite Player', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
@@ -337,6 +460,7 @@ class TeamDetailScreen extends ConsumerWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }

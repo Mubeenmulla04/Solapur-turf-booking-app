@@ -15,12 +15,14 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_widgets.dart';
+import '../../../../core/widgets/notifications_sheet.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../booking/domain/entities/booking.dart';
 import '../../../booking/presentation/providers/booking_provider.dart';
 import '../../../turf/domain/entities/turf_listing.dart';
 import '../../../turf/presentation/providers/turf_provider.dart';
+import '../../../tournaments/data/models/tournament_model.dart';
 import '../../../tournaments/domain/entities/tournament.dart';
 
 // ── Location Provider ────────────────────────────────────────────────────────
@@ -35,36 +37,12 @@ final _homeTournamentsProvider =
     final list = (res.data is Map ? res.data['data'] : res.data) as List;
     return list
         .take(5)
-        .map((j) => _mapTournament(j as Map<String, dynamic>))
+        .map((j) => TournamentModel.fromJson(j as Map<String, dynamic>))
         .toList();
   } on DioException catch (e) {
     throw AppException.fromDioException(e);
   }
 });
-
-Tournament _mapTournament(Map<String, dynamic> j) => Tournament(
-      tournamentId:
-          j['tournament_id'] as String? ?? j['tournamentId'] as String? ?? '',
-      name: j['name'] as String? ?? '',
-      sportType:
-          j['sport_type'] as String? ?? j['sportType'] as String? ?? '',
-      format: j['format'] as String? ?? '',
-      entryFee:
-          double.tryParse((j['entry_fee'] ?? j['entryFee'] ?? 0).toString()) ??
-              0,
-      prizePool: j['prize_pool'] != null
-          ? double.tryParse(j['prize_pool'].toString())
-          : null,
-      maxTeams: (j['max_teams'] as int?) ?? (j['maxTeams'] as int?) ?? 0,
-      registeredTeams:
-          (j['registered_teams'] as int?) ?? (j['registeredTeams'] as int?) ?? 0,
-      status: TournamentStatusX.fromString(j['status'] as String? ?? 'UPCOMING'),
-      startDate:
-          (j['start_date'] as String?) ?? (j['startDate'] as String?) ?? '',
-      endDate: (j['end_date'] as String?) ?? (j['endDate'] as String?) ?? '',
-      turfName: (j['turf'] as Map?)?['turf_name'] as String?,
-      description: j['description'] as String?,
-    );
 
 // ─────────────────────────────────────────────────────────────────────────────
 // User Home Screen
@@ -142,8 +120,6 @@ class _UserHomeScreenState extends ConsumerState<UserHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark);
-
     final authState = ref.watch(authNotifierProvider);
     final user = authState.valueOrNull?.user;
     final firstName = user?.fullName.split(' ').first ?? 'Player';
@@ -178,7 +154,9 @@ class _UserHomeScreenState extends ConsumerState<UserHomeScreen> {
     
     final nextBooking = activeBookings?.firstOrNull;
 
-    return Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
       backgroundColor: AppColors.backgroundLight,
       body: SafeArea(
         child: RefreshIndicator(
@@ -249,7 +227,7 @@ class _UserHomeScreenState extends ConsumerState<UserHomeScreen> {
                               color: AppColors.textPrimaryLight),
                           onPressed: () {
                             HapticFeedback.lightImpact();
-                            _showNotifications(context);
+                            NotificationsBottomSheet.show(context);
                           },
                         ),
                       ),
@@ -537,6 +515,7 @@ class _UserHomeScreenState extends ConsumerState<UserHomeScreen> {
           ),
         ),
       ),
+    ),
     );
   }
 
@@ -850,73 +829,6 @@ class _UserHomeScreenState extends ConsumerState<UserHomeScreen> {
             const Gap(20),
           ],
         ),
-      ),
-    );
-  }
-
-  void _showNotifications(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => Container(
-        height: MediaQuery.of(context).size.height * 0.7,
-        decoration: const BoxDecoration(
-          color: AppColors.backgroundLight,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        child: Column(
-          children: [
-            const Gap(12),
-            Container(width: 40, height: 4, decoration: BoxDecoration(color: AppColors.dividerLight, borderRadius: BorderRadius.circular(2))),
-            const Gap(24),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 24),
-              child: Row(
-                children: [
-                  Text('Notifications', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-                ],
-              ),
-            ),
-            const Gap(16),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                children: [
-                  _notifTile('Booking Confirmed!', 'Your slot at Green Field Turf for tonight is ready.', '2h ago', true),
-                  _notifTile('New Tournament!', 'Solapur Premier League is now open for registration.', '1d ago', false),
-                  _notifTile('Squad Update', 'You have been added to the "Warriors SC" squad.', '3d ago', false),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _notifTile(String title, String body, String time, bool isNew) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: isNew ? AppColors.primaryContainer.withValues(alpha: 0.3) : AppColors.surfaceLight,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: isNew ? AppColors.primary.withValues(alpha: 0.2) : AppColors.dividerLight),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-              Text(time, style: const TextStyle(fontSize: 10, color: AppColors.textHint)),
-            ],
-          ),
-          const Gap(4),
-          Text(body, style: const TextStyle(fontSize: 12, color: AppColors.textSecondaryLight, height: 1.4)),
-        ],
       ),
     );
   }

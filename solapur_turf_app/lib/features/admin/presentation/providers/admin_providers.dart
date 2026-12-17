@@ -40,7 +40,7 @@ final adminAllUsersProvider =
     FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   final dio = ref.watch(apiClientProvider);
   try {
-    final res = await dio.get('/users', queryParameters: {'page': 0, 'size': 50});
+    final res = await dio.get('/users', queryParameters: {'page': 1, 'size': 50});
     final data = res.data is Map ? res.data['data'] : null;
     if (data is Map && data['content'] is List) {
       return List<Map<String, dynamic>>.from(data['content'] as List);
@@ -79,7 +79,7 @@ final adminAuditLogProvider =
     FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   final dio = ref.watch(apiClientProvider);
   try {
-    final res = await dio.get('/admin/audit-log');
+    final res = await dio.get('/admin/audit-logs/recent', queryParameters: {'limit': 100});
     final data = res.data is Map ? res.data['data'] : null;
     if (data is List) {
       return List<Map<String, dynamic>>.from(data);

@@ -23,89 +23,149 @@ final _adminBookingsProvider =
   }
 });
 
-class AdminBookingsScreen extends ConsumerWidget {
+class AdminBookingsScreen extends ConsumerStatefulWidget {
   const AdminBookingsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark);
+  ConsumerState<AdminBookingsScreen> createState() => _AdminBookingsScreenState();
+}
+
+class _AdminBookingsScreenState extends ConsumerState<AdminBookingsScreen> {
+  bool _showSearch = false;
+  final _searchCtrl = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final bookingsAsync = ref.watch(_adminBookingsProvider);
 
-    return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
-      body: SafeArea(
-        child: NestedScrollView(
-          headerSliverBuilder: (context, _) => [
-            SliverAppBar(
-              backgroundColor: AppColors.backgroundLight,
-              elevation: 0,
-              pinned: true,
-              expandedHeight: 120,
-              iconTheme: const IconThemeData(color: AppColors.textPrimaryLight),
-              flexibleSpace: FlexibleSpaceBar(
-                titlePadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-                title: const Text(
-                  'Global Ledger',
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: -0.5,
-                    color: AppColors.textPrimaryLight,
-                  ),
-                ),
-              ),
-              actions: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceLight,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.dividerLight),
-                    ),
-                    child: IconButton(
-                      icon: const Icon(Icons.search_rounded, color: AppColors.primary),
-                      onPressed: () {},
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: AppColors.backgroundLight,
+        body: SafeArea(
+          child: NestedScrollView(
+            headerSliverBuilder: (context, _) => [
+              SliverAppBar(
+                backgroundColor: AppColors.backgroundLight,
+                elevation: 0,
+                pinned: true,
+                expandedHeight: 120,
+                iconTheme: const IconThemeData(color: AppColors.textPrimaryLight),
+                flexibleSpace: FlexibleSpaceBar(
+                  titlePadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                  title: const Text(
+                    'Global Ledger',
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: -0.5,
+                      color: AppColors.textPrimaryLight,
                     ),
                   ),
                 ),
-              ],
-            ),
-          ],
-          body: bookingsAsync.when(
-            loading: () => const Center(
-              child: CircularProgressIndicator(color: AppColors.primary),
-            ),
-            error: (e, _) => AppErrorWidget(
-              message: e is Failure ? e.userMessage : e.toString(),
-              onRetry: () => ref.invalidate(_adminBookingsProvider),
-            ),
-            data: (bookings) => bookings.isEmpty
-                ? const EmptyStateWidget(
-                    icon: Icons.receipt_long_outlined,
-                    title: 'Ledger Empty',
-                    subtitle: 'No transactions found on the platform yet.',
-                  )
-                : RefreshIndicator(
-                    onRefresh: () async => ref.invalidate(_adminBookingsProvider),
-                    color: AppColors.primary,
-                    child: CustomScrollView(
-                      slivers: [
-                        SliverPadding(
-                          padding: const EdgeInsets.fromLTRB(24, 0, 24, 100),
-                          sliver: SliverList(
-                            delegate: SliverChildBuilderDelegate(
-                              (context, i) => Padding(
-                                padding: const EdgeInsets.only(bottom: 16),
-                                child: _AdminBookingTile(j: bookings[i]),
-                              ),
-                              childCount: bookings.length,
-                            ),
-                          ),
+                actions: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceLight,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.dividerLight),
+                      ),
+                      child: IconButton(
+                        icon: Icon(
+                          _showSearch ? Icons.close_rounded : Icons.search_rounded,
+                          color: AppColors.primary,
                         ),
-                      ],
+                        onPressed: () {
+                          setState(() {
+                            _showSearch = !_showSearch;
+                            if (!_showSearch) {
+                              _searchCtrl.clear();
+                              _query = '';
+                            }
+                          });
+                        },
+                      ),
                     ),
                   ),
+                ],
+              ),
+              if (_showSearch)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+                    child: TextField(
+                      controller: _searchCtrl,
+                      onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
+                      decoration: InputDecoration(
+                        hintText: 'Search turf, customer, ID, or status…',
+                        prefixIcon: const Icon(Icons.search_rounded),
+                        filled: true,
+                        fillColor: AppColors.surfaceLight,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(color: AppColors.dividerLight),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+            body: bookingsAsync.when(
+              loading: () => const Center(
+                child: CircularProgressIndicator(color: AppColors.primary),
+              ),
+              error: (e, _) => AppErrorWidget(
+                message: e is Failure ? e.userMessage : e.toString(),
+                onRetry: () => ref.invalidate(_adminBookingsProvider),
+              ),
+              data: (allBookings) {
+                final bookings = _query.isEmpty
+                    ? allBookings
+                    : allBookings.where((b) {
+                        final turf = (b['turfName'] ?? b['turf']?['turfName'] ?? b['turf']?['turf_name'] ?? '').toString().toLowerCase();
+                        final user = (b['user']?['fullName'] ?? b['user']?['full_name'] ?? '').toString().toLowerCase();
+                        final id = (b['bookingId'] ?? b['booking_id'] ?? '').toString().toLowerCase();
+                        final st = (b['bookingStatus'] ?? b['booking_status'] ?? '').toString().toLowerCase();
+                        return turf.contains(_query) || user.contains(_query) || id.contains(_query) || st.contains(_query);
+                      }).toList();
+
+                return bookings.isEmpty
+                    ? const EmptyStateWidget(
+                        icon: Icons.receipt_long_outlined,
+                        title: 'Ledger Empty',
+                        subtitle: 'No matching transactions found.',
+                      )
+                    : RefreshIndicator(
+                        onRefresh: () async => ref.invalidate(_adminBookingsProvider),
+                        color: AppColors.primary,
+                        child: CustomScrollView(
+                          slivers: [
+                            SliverPadding(
+                              padding: const EdgeInsets.fromLTRB(24, 0, 24, 100),
+                              sliver: SliverList(
+                                delegate: SliverChildBuilderDelegate(
+                                  (context, i) => Padding(
+                                    padding: const EdgeInsets.only(bottom: 16),
+                                    child: _AdminBookingTile(j: bookings[i]),
+                                  ),
+                                  childCount: bookings.length,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+              },
+            ),
           ),
         ),
       ),
@@ -164,7 +224,11 @@ class _AdminBookingTile extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          turf['turf_name'] as String? ?? turf['turfName'] as String? ?? 'Turf',
+                          j['turfName'] as String? ??
+                              j['turf_name'] as String? ??
+                              turf['turf_name'] as String? ??
+                              turf['turfName'] as String? ??
+                              'Turf',
                           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: AppColors.textPrimaryLight),
                         ),
                         Text(
@@ -295,7 +359,7 @@ class _AdminBookingTile extends ConsumerWidget {
 
   void _showRefundDialog(BuildContext context, WidgetRef ref, double amount, String bookingId) {
     final amountController = TextEditingController(text: amount.toString());
-    showDialog(
+    showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Initiate Refund'),
@@ -342,7 +406,7 @@ class _AdminBookingTile extends ConsumerWidget {
           ),
         ],
       ),
-    );
+    ).whenComplete(amountController.dispose);
   }
 
   Color _statusColor(String s) => switch (s.toUpperCase()) {

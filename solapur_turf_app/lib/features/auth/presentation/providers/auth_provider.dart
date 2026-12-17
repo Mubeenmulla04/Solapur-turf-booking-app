@@ -61,6 +61,8 @@ class AuthNotifier extends _$AuthNotifier {
       final role = await storage.getUserRole() ?? 'USER';
       final userId = await storage.getUserId() ?? '';
       final userName = await storage.getUserName() ?? 'Player';
+      final userEmail = await storage.getUserEmail() ?? '';
+      final userPhone = await storage.getUserPhone();
       
       // Update FCM token in background
       ref.read(notificationServiceProvider).updateFcmToken();
@@ -69,8 +71,9 @@ class AuthNotifier extends _$AuthNotifier {
       return AuthState.authenticated(
         user: User(
           userId: userId,
-          email: '',
+          email: userEmail,
           fullName: userName,
+          phone: userPhone,
           role: UserRoleX.fromString(role),
         ),
       );
@@ -87,8 +90,10 @@ class AuthNotifier extends _$AuthNotifier {
     result.fold(
       (failure) => state =
           AsyncValue.data(AuthState.error(message: failure.userMessage)),
-      (response) => state =
-          AsyncValue.data(AuthState.authenticated(user: response.user)),
+      (response) {
+        ref.read(notificationServiceProvider).updateFcmToken();
+        state = AsyncValue.data(AuthState.authenticated(user: response.user));
+      },
     );
   }
 
@@ -143,6 +148,7 @@ class AuthNotifier extends _$AuthNotifier {
           // auto-redirects to /owner/dashboard.
           state = AsyncValue.data(AuthState.pendingApproval(user: response.user));
         } else {
+          ref.read(notificationServiceProvider).updateFcmToken();
           state = AsyncValue.data(AuthState.authenticated(user: response.user));
         }
       },

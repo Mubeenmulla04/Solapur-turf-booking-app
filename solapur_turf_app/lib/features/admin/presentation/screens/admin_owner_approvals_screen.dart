@@ -25,10 +25,11 @@ class AdminOwnerApprovalsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark);
     final ownersAsync = ref.watch(pendingOwnersProvider);
 
-    return Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
       backgroundColor: AppColors.backgroundLight,
       body: SafeArea(
         child: Column(
@@ -41,7 +42,13 @@ class AdminOwnerApprovalsScreen extends ConsumerWidget {
                 children: [
                   IconButton(
                     icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.textPrimaryLight, size: 20),
-                    onPressed: () => context.pop(),
+                    onPressed: () {
+                      if (context.canPop()) {
+                        context.pop();
+                      } else {
+                        context.go('/admin/dashboard');
+                      }
+                    },
                   ),
                   const Gap(8),
                   const Expanded(
@@ -100,6 +107,7 @@ class AdminOwnerApprovalsScreen extends ConsumerWidget {
           ],
         ),
       ),
+    ),
     );
   }
 }

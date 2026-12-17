@@ -73,15 +73,32 @@ class _OwnerBookingItem {
   }
 }
 
-class OwnerBookingsScreen extends ConsumerWidget {
+class OwnerBookingsScreen extends ConsumerStatefulWidget {
   const OwnerBookingsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark);
+  ConsumerState<OwnerBookingsScreen> createState() =>
+      _OwnerBookingsScreenState();
+}
+
+class _OwnerBookingsScreenState extends ConsumerState<OwnerBookingsScreen> {
+  String _statusFilter = 'ALL';
+
+  static const _filters = [
+    ('ALL', 'All'),
+    ('CONFIRMED', 'Confirmed'),
+    ('PENDING', 'Pending'),
+    ('COMPLETED', 'Completed'),
+    ('CANCELLED', 'Cancelled'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
     final bookingsAsync = ref.watch(_ownerBookingsProvider);
 
-    return Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
       backgroundColor: AppColors.backgroundLight,
       body: SafeArea(
         child: NestedScrollView(
@@ -112,24 +129,34 @@ class OwnerBookingsScreen extends ConsumerWidget {
                       shape: BoxShape.circle,
                       border: Border.all(color: AppColors.dividerLight),
                     ),
-                    child: IconButton(
-                      icon: const Icon(Icons.filter_list_rounded, color: AppColors.primary),
-                      onPressed: () {
-                        HapticFeedback.lightImpact();
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: const Row(children: [
-                              Icon(Icons.filter_alt_outlined, color: AppColors.primary),
-                              Gap(10),
-                              Text('Advanced filtering coming soon!'),
-                            ]),
-                            backgroundColor: AppColors.surfaceLight,
-                            behavior: SnackBarBehavior.floating,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                            margin: const EdgeInsets.all(16),
-                          ),
-                        );
+                    child: PopupMenuButton<String>(
+                      tooltip: 'Filter by status',
+                      icon: Icon(
+                        Icons.filter_list_rounded,
+                        color: _statusFilter == 'ALL'
+                            ? AppColors.primary
+                            : AppColors.secondary,
+                      ),
+                      onSelected: (val) {
+                        HapticFeedback.selectionClick();
+                        setState(() => _statusFilter = val);
                       },
+                      itemBuilder: (_) => _filters
+                          .map((f) => PopupMenuItem<String>(
+                                value: f.$1,
+                                child: Row(
+                                  children: [
+                                    if (_statusFilter == f.$1)
+                                      const Icon(Icons.check_rounded,
+                                          size: 16, color: AppColors.primary)
+                                    else
+                                      const SizedBox(width: 16),
+                                    const Gap(8),
+                                    Text(f.$2),
+                                  ],
+                                ),
+                              ))
+                          .toList(),
                     ),
                   ),
                 ),
@@ -144,38 +171,96 @@ class OwnerBookingsScreen extends ConsumerWidget {
               message: e is Failure ? e.userMessage : e.toString(),
               onRetry: () => ref.invalidate(_ownerBookingsProvider),
             ),
-            data: (bookings) => bookings.isEmpty
-                ? const EmptyStateWidget(
-                    icon: Icons.assignment_outlined,
-                    title: 'No operations active',
-                    subtitle: 'Paid bookings for your turfs will populate here.',
-                  )
-                : RefreshIndicator(
-                    onRefresh: () async => await ref.refresh(_ownerBookingsProvider.future),
-                    color: AppColors.primary,
-                    child: CustomScrollView(
-                      slivers: [
-                        SliverPadding(
-                          padding: const EdgeInsets.fromLTRB(24, 8, 24, 100),
-                          sliver: SliverList(
-                            delegate: SliverChildBuilderDelegate(
-                              (context, i) => Padding(
-                                padding: const EdgeInsets.only(bottom: 16),
-                                child: _OwnerBookingCard(
-                                  key: ValueKey(bookings[i].bookingId),
-                                  item: bookings[i],
-                                ),
-                              ),
-                              childCount: bookings.length,
-                            ),
+            data: (bookings) {
+              final filtered = _statusFilter == 'ALL'
+                  ? bookings
+                  : bookings
+                      .where((b) =>
+                          b.bookingStatus.toUpperCase() == _statusFilter)
+                      .toList();
+
+              return Column(
+                children: [
+                  SizedBox(
+                    height: 44,
+                    child: ListView.separated(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      scrollDirection: Axis.horizontal,
+                      itemCount: _filters.length,
+                      separatorBuilder: (_, __) => const Gap(8),
+                      itemBuilder: (_, i) {
+                        final f = _filters[i];
+                        final selected = _statusFilter == f.$1;
+                        return ChoiceChip(
+                          label: Text(f.$2),
+                          selected: selected,
+                          selectedColor: AppColors.primaryContainer,
+                          labelStyle: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: selected
+                                ? AppColors.primaryDark
+                                : AppColors.textSecondaryLight,
                           ),
-                        ),
-                      ],
+                          onSelected: (_) {
+                            HapticFeedback.selectionClick();
+                            setState(() => _statusFilter = f.$1);
+                          },
+                        );
+                      },
                     ),
                   ),
+                  const Gap(8),
+                  Expanded(
+                    child: filtered.isEmpty
+                        ? EmptyStateWidget(
+                            icon: Icons.assignment_outlined,
+                            title: _statusFilter == 'ALL'
+                                ? 'No operations active'
+                                : 'No ${_statusFilter.toLowerCase()} bookings',
+                            subtitle: _statusFilter == 'ALL'
+                                ? 'Paid bookings for your turfs will populate here.'
+                                : 'Try switching back to All to inspect other bookings.',
+                            actionLabel:
+                                _statusFilter == 'ALL' ? null : 'Show All',
+                            onAction: _statusFilter == 'ALL'
+                                ? null
+                                : () => setState(() => _statusFilter = 'ALL'),
+                          )
+                        : RefreshIndicator(
+                            onRefresh: () async =>
+                                await ref.refresh(_ownerBookingsProvider.future),
+                            color: AppColors.primary,
+                            child: CustomScrollView(
+                              slivers: [
+                                SliverPadding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                      24, 8, 24, 100),
+                                  sliver: SliverList(
+                                    delegate: SliverChildBuilderDelegate(
+                                      (context, i) => Padding(
+                                        padding:
+                                            const EdgeInsets.only(bottom: 16),
+                                        child: _OwnerBookingCard(
+                                          key: ValueKey(filtered[i].bookingId),
+                                          item: filtered[i],
+                                        ),
+                                      ),
+                                      childCount: filtered.length,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),
+    ),
     );
   }
 }
@@ -187,54 +272,54 @@ class _OwnerBookingCard extends ConsumerWidget {
   Future<void> _cancelBooking(BuildContext context, WidgetRef ref) async {
     HapticFeedback.lightImpact();
     final reasonCtrl = TextEditingController();
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogCtx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Row(children: [
-          Icon(Icons.cancel_outlined, color: AppColors.error),
-          Gap(12),
-          Text('Cancel Booking', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-        ]),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Booking for ${item.turfName}\n${item.bookingDate} • ${item.startTime}–${item.endTime}',
-              style: const TextStyle(fontSize: 13, color: AppColors.textSecondaryLight, height: 1.5),
-            ),
-            const Gap(16),
-            TextField(
-              controller: reasonCtrl,
-              maxLines: 2,
-              decoration: InputDecoration(
-                hintText: 'Reason (optional)',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                contentPadding: const EdgeInsets.all(12),
+    try {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogCtx) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: const Row(children: [
+            Icon(Icons.cancel_outlined, color: AppColors.error),
+            Gap(12),
+            Text('Cancel Booking', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          ]),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Booking for ${item.turfName}\n${item.bookingDate} • ${item.startTime}–${item.endTime}',
+                style: const TextStyle(fontSize: 13, color: AppColors.textSecondaryLight, height: 1.5),
               ),
+              const Gap(16),
+              TextField(
+                controller: reasonCtrl,
+                maxLines: 2,
+                decoration: InputDecoration(
+                  hintText: 'Reason (optional)',
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  contentPadding: const EdgeInsets.all(12),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogCtx).pop(false),
+              child: const Text('Keep Booking'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.error,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              onPressed: () => Navigator.of(dialogCtx).pop(true),
+              child: const Text('Cancel It'),
             ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogCtx).pop(false),
-            child: const Text('Keep Booking'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.error,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            ),
-            onPressed: () => Navigator.of(dialogCtx).pop(true),
-            child: const Text('Cancel It'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-    try {
+      );
+      if (confirmed != true) return;
       await ref.read(apiClientProvider).patch(
         '/bookings/${item.bookingId}/cancel',
         data: {'reason': reasonCtrl.text.trim().isNotEmpty ? reasonCtrl.text.trim() : 'Cancelled by owner'},
@@ -264,6 +349,8 @@ class _OwnerBookingCard extends ConsumerWidget {
           SnackBar(content: Text(msg), backgroundColor: AppColors.error, behavior: SnackBarBehavior.floating),
         );
       }
+    } finally {
+      reasonCtrl.dispose();
     }
   }
 

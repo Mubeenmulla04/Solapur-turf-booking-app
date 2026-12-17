@@ -103,10 +103,11 @@ class _OwnerSlotsScreenState extends ConsumerState<OwnerSlotsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark);
     final turfsAsync = ref.watch(myTurfsProvider);
 
-    return Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
       backgroundColor: AppColors.backgroundLight,
       appBar: AppBar(
         backgroundColor: AppColors.backgroundLight,
@@ -324,6 +325,7 @@ class _OwnerSlotsScreenState extends ConsumerState<OwnerSlotsScreen> {
           );
         },
       ),
+    ),
     );
   }
 }

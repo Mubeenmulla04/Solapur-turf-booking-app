@@ -30,6 +30,7 @@ abstract class AuthRemoteDataSource {
   });
 
   Future<String> refreshToken(String refreshToken);
+  Future<void> logout();
 }
 
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
@@ -133,6 +134,15 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
           (throw const ServerException('No access token in refresh response'));
     } on DioException catch (e) {
       throw AppException.fromDioException(e);
+    }
+  }
+
+  @override
+  Future<void> logout() async {
+    try {
+      await _dio.post('/auth/logout');
+    } catch (_) {
+      // Token may already be expired; ignore network errors on logout.
     }
   }
 }

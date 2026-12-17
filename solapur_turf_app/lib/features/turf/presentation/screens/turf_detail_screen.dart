@@ -27,12 +27,11 @@ class _TurfDetailScreenState extends ConsumerState<TurfDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Force light status bar icons for parallax hero image
-    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.light);
-    
     final turfAsync = ref.watch(turfDetailProvider(widget.turfId));
 
-    return Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
       backgroundColor: AppColors.backgroundLight,
       body: turfAsync.when(
         loading: () => const AppLoadingIndicator(message: 'Loading details...'),
@@ -108,7 +107,9 @@ class _TurfDetailScreenState extends ConsumerState<TurfDetailScreen> {
                           setState(() => _isFavorite = !_isFavorite);
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text(_isFavorite ? 'Removed from favorites' : 'Added to favorites'),
+                              content: Text(_isFavorite
+                                  ? 'Saved to favorites for this session'
+                                  : 'Removed from favorites'),
                               backgroundColor: AppColors.primaryDark,
                               behavior: SnackBarBehavior.floating,
                             ),
@@ -445,6 +446,7 @@ class _TurfDetailScreenState extends ConsumerState<TurfDetailScreen> {
           ],
         ),
       ),
+    ),
     );
   }
 

@@ -100,11 +100,20 @@ class AuthRepositoryImpl implements AuthRepository {
       userId: response.user.userId,
       role: response.user.role.value,
       name: response.user.fullName,
+      email: response.user.email,
+      phone: response.user.phone,
     );
   }
 
   @override
-  Future<void> clearSession() => _storage.clearAll();
+  Future<void> clearSession() async {
+    try {
+      await _remote.logout();
+    } catch (_) {
+      // Best-effort server token revocation; always wipe local tokens.
+    }
+    await _storage.clearAll();
+  }
 
   @override
   Future<bool> hasValidSession() => _storage.hasValidToken();

@@ -66,6 +66,28 @@ class BookingRepositoryImpl implements BookingRepository {
   }
 
   @override
+  Future<Either<Failure, Booking>> rescheduleBooking({
+    required String bookingId,
+    required String newDate,
+    required String newStartTime,
+    required String newEndTime,
+    required String reason,
+  }) async {
+    try {
+      final model = await _remote.rescheduleBooking(
+        bookingId: bookingId,
+        newDate: newDate,
+        newStartTime: newStartTime,
+        newEndTime: newEndTime,
+        reason: reason,
+      );
+      return Right(model.toDomain());
+    } on AppException catch (e) {
+      return Left(_map(e));
+    }
+  }
+
+  @override
   Future<Either<Failure, void>> reportPaymentFailure({
     required String orderId,
     required String paymentId,

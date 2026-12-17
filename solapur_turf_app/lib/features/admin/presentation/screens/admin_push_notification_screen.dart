@@ -187,6 +187,7 @@ class _AdminPushNotificationScreenState
               const Gap(10),
               TextFormField(
                 controller: _titleCtrl,
+                onChanged: (_) => setState(() {}),
                 decoration: _inputDec(
                     hint: 'e.g. New Weekend Offer 🎉',
                     icon: Icons.title_rounded),
@@ -208,6 +209,7 @@ class _AdminPushNotificationScreenState
               const Gap(10),
               TextFormField(
                 controller: _messageCtrl,
+                onChanged: (_) => setState(() {}),
                 decoration:
                     _inputDec(hint: 'Write your message here…', icon: Icons.message_rounded),
                 maxLines: 4,

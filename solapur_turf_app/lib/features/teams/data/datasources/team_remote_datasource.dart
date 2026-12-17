@@ -8,6 +8,11 @@ class TeamRemoteDataSource {
   final Dio _dio;
   const TeamRemoteDataSource(this._dio);
 
+  Map<String, dynamic> _unwrapObject(dynamic raw) {
+    final body = raw as Map<String, dynamic>;
+    return (body['data'] as Map<String, dynamic>?) ?? body;
+  }
+
   Future<List<Team>> getMyTeams() async {
     try {
       final res = await _dio.get('/teams/my-teams');
@@ -21,10 +26,7 @@ class TeamRemoteDataSource {
   Future<Team> getTeamById(String teamId) async {
     try {
       final res = await _dio.get('/teams/$teamId');
-      final j = res.data is Map<String, dynamic>
-          ? res.data as Map<String, dynamic>
-          : (res.data['data'] as Map<String, dynamic>);
-      return TeamModel.fromJson(j);
+      return TeamModel.fromJson(_unwrapObject(res.data));
     } on DioException catch (e) {
       throw AppException.fromDioException(e);
     }
@@ -46,10 +48,7 @@ class TeamRemoteDataSource {
           homeCity: homeCity,
         ),
       );
-      final j = res.data is Map<String, dynamic>
-          ? res.data as Map<String, dynamic>
-          : (res.data['data'] as Map<String, dynamic>);
-      return TeamModel.fromJson(j);
+      return TeamModel.fromJson(_unwrapObject(res.data));
     } on DioException catch (e) {
       throw AppException.fromDioException(e);
     }
@@ -58,10 +57,7 @@ class TeamRemoteDataSource {
   Future<Team> joinTeam(String teamCode) async {
     try {
       final res = await _dio.post('/teams/join', data: {'teamCode': teamCode.toUpperCase()});
-      final j = res.data is Map<String, dynamic>
-          ? res.data as Map<String, dynamic>
-          : (res.data['data'] as Map<String, dynamic>);
-      return TeamModel.fromJson(j);
+      return TeamModel.fromJson(_unwrapObject(res.data));
     } on DioException catch (e) {
       throw AppException.fromDioException(e);
     }

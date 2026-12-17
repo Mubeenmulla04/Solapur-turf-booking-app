@@ -125,17 +125,19 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
 
   void _onPaymentError(PaymentFailureResponse response) {
     if (!mounted) return;
+    final msg = response.message ?? 'Payment failed';
     if (_pendingOrderId != null) {
       ref.read(bookingNotifierProvider.notifier).reportPaymentFailure(
         orderId: _pendingOrderId!,
-        paymentId: '', 
+        paymentId: '',
         errorCode: response.code.toString(),
-        errorMessage: response.message ?? 'Payment failed',
+        errorMessage: msg,
       );
+      return;
     }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Payment failed: ${response.message}'),
+        content: Text('Payment failed: $msg'),
         backgroundColor: AppColors.error,
         behavior: SnackBarBehavior.floating,
       ),
@@ -192,8 +194,6 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark);
-
     ref.listen(bookingNotifierProvider, (_, next) {
       next.mapOrNull(
         awaitingPayment: (s) => _openRazorpay(s.result),
@@ -247,12 +247,19 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
       orElse: () => false,
     );
 
-    return Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
       backgroundColor: AppColors.backgroundLight,
       appBar: AppBar(
         elevation: 0,
         backgroundColor: AppColors.backgroundLight,
         iconTheme: const IconThemeData(color: AppColors.textPrimaryLight),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          onPressed: () =>
+              context.canPop() ? context.pop() : context.go('/user/dashboard'),
+        ),
         centerTitle: true,
         title: const Text(
           'Confirm Booking',
@@ -419,6 +426,12 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                                     } else {
                                       _selectedSlots.add(slot);
                                     }
+                                    _pendingResult = null;
+                                    _pendingBookingId = null;
+                                    _pendingOrderId = null;
+                                    _reservationTimer?.cancel();
+                                    _remainingHold = Duration.zero;
+                                    _checkoutNonce++;
                                   });
                                 },
                               ),
@@ -599,6 +612,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
           ),
         ),
       ),
+    ),
     );
   }
 }

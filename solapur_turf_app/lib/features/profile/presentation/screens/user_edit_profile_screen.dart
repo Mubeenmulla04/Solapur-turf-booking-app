@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/validators.dart';
 import '../providers/profile_provider.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -47,6 +48,7 @@ class _UserEditProfileScreenState
   void initState() {
     super.initState();
     _tabs = TabController(length: 2, vsync: this);
+    _prefillProfile(ref.read(userProfileProvider).valueOrNull);
   }
 
   @override
@@ -71,22 +73,33 @@ class _UserEditProfileScreenState
   // ── Save profile ──────────────────────────────────────────────────────────
   Future<void> _saveProfile() async {
     final name = _nameCtrl.text.trim();
-    if (name.isEmpty) {
-      _showSnack('Full name cannot be empty', isError: true);
+    if (name.length < 2) {
+      _showSnack('Full name must be at least 2 characters', isError: true);
       return;
+    }
+    final phone = _phoneCtrl.text.trim();
+    if (phone.isNotEmpty) {
+      final phoneErr = AppValidators.phone(phone);
+      if (phoneErr != null) {
+        _showSnack(phoneErr, isError: true);
+        return;
+      }
     }
     setState(() => _profileSaving = true);
     try {
-      await ref.read(updateProfileProvider({
-        'fullName': name,
-        'phone': _phoneCtrl.text.trim(),
-      }).future);
+      final payload = <String, dynamic>{'fullName': name};
+      if (phone.isNotEmpty) {
+        payload['phone'] = phone;
+      }
+      await ref.read(updateProfileProvider(payload).future);
       if (mounted) {
         HapticFeedback.mediumImpact();
         _showSnack('Profile updated successfully!');
       }
     } catch (e) {
-      if (mounted) _showSnack('Failed to update profile', isError: true);
+      if (mounted) {
+        _showSnack(e.toString().replaceFirst('Exception: ', ''), isError: true);
+      }
     } finally {
       if (mounted) setState(() => _profileSaving = false);
     }
@@ -101,6 +114,7 @@ class _UserEditProfileScreenState
       await dio.post('/users/me/change-password', data: {
         'currentPassword': _curPwCtrl.text,
         'newPassword': _newPwCtrl.text,
+        'confirmPassword': _confirmPwCtrl.text,
       });
       if (mounted) {
         HapticFeedback.heavyImpact();
@@ -138,9 +152,13 @@ class _UserEditProfileScreenState
 
   @override
   Widget build(BuildContext context) {
-    final profileAsync = ref.watch(userProfileProvider);
-
-    profileAsync.whenData(_prefillProfile);
+    ref.listen(userProfileProvider, (_, next) {
+      next.whenData((user) {
+        if (mounted && !_profileLoaded) {
+          setState(() => _prefillProfile(user));
+        }
+      });
+    });
 
     return Scaffold(
       backgroundColor: AppColors.backgroundLight,
