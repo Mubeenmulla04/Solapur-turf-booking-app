@@ -95,8 +95,7 @@ public class JwtService {
     }
 
     public boolean isAccessToken(String token) {
-        String type = extractTokenType(token);
-        return type == null || TOKEN_TYPE_ACCESS.equals(type);
+        return TOKEN_TYPE_ACCESS.equals(extractTokenType(token));
     }
 
     public boolean isRefreshToken(String token) {

@@ -79,6 +79,7 @@ public class AuditLogService {
         return AuditLogDto.builder()
                 .id(auditLog.getId())
                 .userId(auditLog.getUserId())
+                .actor(auditLog.getActor() != null ? auditLog.getActor() : auditLog.getUserRole())
                 .userEmail(auditLog.getUserEmail())
                 .userRole(auditLog.getUserRole())
                 .action(auditLog.getAction())

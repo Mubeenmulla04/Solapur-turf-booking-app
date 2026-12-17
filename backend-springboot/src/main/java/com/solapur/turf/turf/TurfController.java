@@ -44,8 +44,10 @@ public class TurfController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<ApiResponse<TurfListingDto>> getTurfById(@PathVariable UUID id) {
-        return ResponseEntity.ok(ApiResponse.success(turfService.getTurfById(id), "Turf retrieved successfully"));
+    public ResponseEntity<ApiResponse<TurfListingDto>> getTurfById(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        return ResponseEntity.ok(ApiResponse.success(turfService.getTurfById(id, userDetails), "Turf retrieved successfully"));
     }
 
     @GetMapping("/city/{city}")
@@ -69,24 +71,19 @@ public class TurfController {
             @PathVariable UUID id,
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @RequestParam("images") List<MultipartFile> images) {
-        
-        // Validate ownership
-        turfService.getTurfByIdAndOwnerId(id, userDetails.getUser().getId());
 
-        // Max 10 images per upload request
-        if (images.size() > 10) {
-            throw new com.solapur.turf.common.InvalidRequestException("Maximum 10 images allowed per upload");
+        TurfListing turf = turfService.getTurfByIdAndOwnerId(id, userDetails.getUser().getId());
+        int existingCount = turf.getImageUrls() != null ? turf.getImageUrls().size() : 0;
+        if (images.size() > 10 || existingCount + images.size() > 10) {
+            throw new com.solapur.turf.common.InvalidRequestException("Maximum 10 total images allowed per turf");
         }
 
         List<String> imageUrls = new ArrayList<>();
         for (MultipartFile file : images) {
-            // Validate each file before storing (magic byte check via Tika)
-            fileUploadValidator.validateImageUpload(file);
             String url = fileStorageService.storeFile(file, "turfs/" + id.toString());
             imageUrls.add(url);
         }
 
-        // Save URLs to turf
         turfService.updateTurfImages(id, userDetails.getUser().getId(), imageUrls);
 
         return ResponseEntity.ok(ApiResponse.success(imageUrls, "Images uploaded successfully"));

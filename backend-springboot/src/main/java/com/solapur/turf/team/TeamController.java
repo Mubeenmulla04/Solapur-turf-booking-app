@@ -25,8 +25,11 @@ public class TeamController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<ApiResponse<TeamDto>> getTeam(@PathVariable String id) {
-        TeamDto team = teamService.getTeamById(UUID.fromString(id));
+    public ResponseEntity<ApiResponse<TeamDto>> getTeam(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        UUID requestingUserId = userDetails != null ? userDetails.getUser().getId() : null;
+        TeamDto team = teamService.getTeamById(id, requestingUserId);
         return ResponseEntity.ok(ApiResponse.success(team, "Team fetched successfully"));
     }
 
@@ -40,11 +43,11 @@ public class TeamController {
     }
 
     @PostMapping("/join")
-    public ResponseEntity<ApiResponse<Object>> joinTeam(
+    public ResponseEntity<ApiResponse<TeamDto>> joinTeam(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @Valid @RequestBody JoinTeamRequest request) {
-        teamService.joinTeam(userDetails.getUser().getId(), request);
-        return ResponseEntity.ok(ApiResponse.success(null, "Successfully joined the team"));
+        TeamDto joined = teamService.joinTeam(userDetails.getUser().getId(), request);
+        return ResponseEntity.ok(ApiResponse.success(joined, "Successfully joined the team"));
     }
 
     @DeleteMapping("/{id}/leave")

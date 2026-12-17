@@ -47,14 +47,14 @@ public class OwnerSlotController {
      * Ownership of the turf is verified before the operation.
      */
     @PostMapping("/toggle-block")
-    public ResponseEntity<ApiResponse<AvailabilitySlot>> toggleSlotBlock(
+    public ResponseEntity<ApiResponse<AvailabilitySlotDto>> toggleSlotBlock(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @Valid @RequestBody SlotActionRequest request) {
 
         // Verify the owner actually owns this turf before allowing slot management
         authorizationUtil.requireTurfOwnership(request.getTurfId(), userDetails.getUser().getId());
 
-        AvailabilitySlot updatedSlot = availabilitySlotService.toggleSlotBlock(
+        AvailabilitySlotDto updatedSlot = availabilitySlotService.toggleSlotBlock(
                 userDetails.getUser().getId(),
                 request.getTurfId(),
                 request.getDate(),

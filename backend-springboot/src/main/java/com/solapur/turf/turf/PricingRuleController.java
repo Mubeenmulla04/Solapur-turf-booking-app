@@ -1,10 +1,8 @@
 package com.solapur.turf.turf;
-import com.solapur.turf.common.ApiResponse;
-import com.solapur.turf.common.ResourceNotFoundException;
+
 import com.solapur.turf.auth.CustomUserDetails;
-import com.solapur.turf.common.AuthorizationUtil;
+import com.solapur.turf.common.ApiResponse;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -20,36 +18,27 @@ import java.util.UUID;
 @PreAuthorize("hasRole('OWNER')")
 public class PricingRuleController {
 
-    private final DynamicPricingRuleRepository repository;
-    private final AuthorizationUtil authorizationUtil;
+    private final PricingRuleService pricingRuleService;
 
     /** GET /api/turfs/{turfId}/pricing-rules — owner views their own rules only */
     @GetMapping
-    public ResponseEntity<ApiResponse<List<DynamicPricingRule>>> getRules(
+    public ResponseEntity<ApiResponse<List<PricingRuleDto>>> getRules(
             @PathVariable UUID turfId,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
-
-        // Verify the requesting owner actually owns this turf
-        authorizationUtil.requireTurfOwnership(turfId, userDetails.getUser().getId());
-
         return ResponseEntity.ok(ApiResponse.success(
-                repository.findByTurfIdAndIsActiveTrue(turfId), "Rules fetched"));
+                pricingRuleService.getRules(turfId, userDetails.getUser().getId()),
+                "Rules fetched"));
     }
 
     /** POST /api/turfs/{turfId}/pricing-rules — owner adds a pricing rule */
     @PostMapping
-    public ResponseEntity<ApiResponse<DynamicPricingRule>> addRule(
+    public ResponseEntity<ApiResponse<PricingRuleDto>> addRule(
             @PathVariable UUID turfId,
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            @RequestBody DynamicPricingRule rule) {
-
-        // Verify ownership — also returns the TurfListing so we don't need a separate lookup
-        TurfListing turf = authorizationUtil.requireTurfOwnership(turfId, userDetails.getUser().getId());
-
-        rule.setTurf(turf);
-        rule.setActive(true); // new rules are active by default
-
-        return ResponseEntity.ok(ApiResponse.success(repository.save(rule), "Rule added"));
+            @Valid @RequestBody PricingRuleDto ruleRequest) {
+        return ResponseEntity.ok(ApiResponse.success(
+                pricingRuleService.addRule(turfId, userDetails.getUser().getId(), ruleRequest),
+                "Rule added"));
     }
 
     /** DELETE /api/turfs/{turfId}/pricing-rules/{ruleId} — owner deletes their rule */
@@ -58,14 +47,7 @@ public class PricingRuleController {
             @PathVariable UUID turfId,
             @PathVariable UUID ruleId,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
-
-        // Verify the rule exists and belongs to this owner's turf
-        DynamicPricingRule rule = repository.findById(ruleId)
-                .orElseThrow(() -> new ResourceNotFoundException("PricingRule", "id", ruleId));
-
-        authorizationUtil.requirePricingRuleOwnership(rule, userDetails.getUser().getId());
-
-        repository.deleteById(ruleId);
+        pricingRuleService.deleteRule(turfId, ruleId, userDetails.getUser().getId());
         return ResponseEntity.ok(ApiResponse.success(null, "Rule deleted"));
     }
 }

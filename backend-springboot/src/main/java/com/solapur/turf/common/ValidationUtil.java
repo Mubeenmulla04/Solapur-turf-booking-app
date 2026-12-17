@@ -72,4 +72,19 @@ public class ValidationUtil {
             return false;
         }
     }
+
+    public static String maskEmail(String email) {
+        if (email == null || email.isBlank()) {
+            return "<none>";
+        }
+        String trimmed = email.trim();
+        int at = trimmed.indexOf('@');
+        if (at <= 0 || at == trimmed.length() - 1) {
+            return "***";
+        }
+        String local = trimmed.substring(0, at);
+        String domain = trimmed.substring(at);
+        int visible = local.length() > 2 ? 2 : 1;
+        return local.substring(0, visible) + "***" + domain;
+    }
 }

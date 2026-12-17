@@ -65,12 +65,6 @@ public class AdminController {
         return ResponseEntity.ok(ApiResponse.success(adminService.updateSettings(settings), "Settings updated"));
     }
 
-    // ── Audit Log ─────────────────────────────────────────────────────────────
-    @GetMapping("/audit-log")
-    public ResponseEntity<ApiResponse<List<AuditLog>>> getAuditLog() {
-        return ResponseEntity.ok(ApiResponse.success(adminService.getAuditLog(), "Audit log retrieved"));
-    }
-
     @PostMapping("/backups/trigger")
     public ResponseEntity<ApiResponse<String>> triggerBackup() {
         String result = backupService.runBackupFlow();
@@ -93,6 +87,15 @@ public class AdminController {
             @PathVariable UUID turfId,
             @RequestParam boolean isActive) {
         return ResponseEntity.ok(ApiResponse.success(turfService.mapToDto(adminService.toggleTurfStatus(turfId, isActive)), "Turf status updated"));
+    }
+
+    @PutMapping("/turfs/{turfId}/verify")
+    public ResponseEntity<ApiResponse<com.solapur.turf.turf.TurfListingDto>> verifyTurf(
+            @PathVariable UUID turfId,
+            @RequestParam boolean isVerified) {
+        return ResponseEntity.ok(ApiResponse.success(
+                turfService.mapToDto(adminService.verifyTurf(turfId, isVerified)),
+                isVerified ? "Turf verified successfully" : "Turf unverified successfully"));
     }
 
     /**

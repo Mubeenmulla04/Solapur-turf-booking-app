@@ -2,6 +2,8 @@ package com.solapur.turf.wallet;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -12,4 +14,6 @@ public interface UserWalletRepository extends JpaRepository<UserWallet, UUID> {
     Optional<UserWallet> findByUserIdForUpdate(@org.springframework.data.repository.query.Param("userId") UUID userId);
 
     Optional<UserWallet> findByUserId(UUID userId);
+
+    List<UserWallet> findByUserIdIn(Collection<UUID> userIds);
 }

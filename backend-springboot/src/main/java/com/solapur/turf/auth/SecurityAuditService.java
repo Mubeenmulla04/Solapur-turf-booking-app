@@ -1,5 +1,4 @@
 package com.solapur.turf.auth;
-import com.solapur.turf.admin.AuditLog;
 import com.solapur.turf.admin.AuditLogRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -48,12 +47,16 @@ public class SecurityAuditService {
     }
 
     public void recordFailedLogin(String email, String ipAddress) {
-        String key = email + ":" + ipAddress;
+        String key = lockoutKey(email, ipAddress);
         AttemptTracker tracker = failedLoginAttempts.computeIfAbsent(key, k -> new AttemptTracker());
         if (tracker.incrementAndGet() >= MAX_FAILED_ATTEMPTS) {
-            logSecurityIncident("MULTIPLE_FAILED_LOGINS", email, ipAddress,
+            logSecurityIncident("MULTIPLE_FAILED_LOGINS", normalizeEmail(email), ipAddress,
                     "Multiple failed login attempts detected");
         }
+    }
+
+    public void resetFailedLogins(String email, String ipAddress) {
+        failedLoginAttempts.remove(lockoutKey(email, ipAddress));
     }
 
     public void recordSuspiciousActivity(String activity, String userId, String ipAddress) {
@@ -64,7 +67,7 @@ public class SecurityAuditService {
     }
 
     public boolean isAccountLocked(String email, String ipAddress) {
-        String key = email + ":" + ipAddress;
+        String key = lockoutKey(email, ipAddress);
         AttemptTracker tracker = failedLoginAttempts.get(key);
         if (tracker == null) {
             return false;
@@ -76,24 +79,21 @@ public class SecurityAuditService {
         return tracker.get() >= MAX_FAILED_ATTEMPTS;
     }
 
+    private String lockoutKey(String email, String ipAddress) {
+        return normalizeEmail(email) + ":" + (ipAddress != null ? ipAddress.trim() : "unknown");
+    }
+
+    private String normalizeEmail(String email) {
+        return email != null ? email.trim().toLowerCase() : "";
+    }
+
     private void checkForSuspiciousActivities() {
-        // Check for unusual patterns
         LocalDateTime oneHourAgo = LocalDateTime.now().minusHours(1);
-
-        // Check for rapid API calls from same IP
-        List<AuditLog> recentLogs = auditLogRepository.findByTimestampAfterOrderByTimestampDesc(oneHourAgo);
-        Map<String, Long> ipCounts = recentLogs.stream()
-                .filter(log -> log.getIpAddress() != null)
-                .collect(java.util.stream.Collectors.groupingBy(
-                        AuditLog::getIpAddress,
-                        java.util.stream.Collectors.counting()));
-
-        ipCounts.entrySet().stream()
-                .filter(entry -> entry.getValue() > 1000) // More than 1000 requests per hour
-                .forEach(entry -> {
-                    logSecurityIncident("HIGH_FREQUENCY_REQUESTS", null, entry.getKey(),
-                            "Unusually high request frequency detected");
-                });
+        List<String> noisyIps = auditLogRepository.findHighFrequencyIps(oneHourAgo, 1000L);
+        for (String ip : noisyIps) {
+            logSecurityIncident("HIGH_FREQUENCY_REQUESTS", null, ip,
+                    "Unusually high request frequency detected");
+        }
     }
 
     private void cleanupOldCounters() {

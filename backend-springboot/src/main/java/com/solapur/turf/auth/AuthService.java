@@ -3,6 +3,7 @@ package com.solapur.turf.auth;
 import com.solapur.turf.common.ApiException;
 import com.solapur.turf.common.TimeProvider;
 import com.solapur.turf.notification.NotificationService;
+import com.solapur.turf.turf.OwnerService;
 import com.solapur.turf.turf.TurfOwner;
 import com.solapur.turf.turf.TurfOwnerRepository;
 import com.solapur.turf.turf.VerificationStatus;
@@ -21,11 +22,16 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
+import java.util.Optional;
 import java.util.UUID;
+import org.springframework.scheduling.annotation.Scheduled;
 
 @Slf4j
 @Service
@@ -46,14 +52,22 @@ public class AuthService {
     private final UserDetailsService userDetailsService;
     private final TokenBlacklistService tokenBlacklistService;
     private final NotificationService notificationService;
+    private final OwnerService ownerService;
     private final TimeProvider timeProvider;
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
-        if (userRepository.existsByEmail(request.getEmail())) {
+        if (request.getRole() != UserRole.USER && request.getRole() != UserRole.OWNER) {
+            throw new ApiException("Self-registration is restricted to USER or OWNER roles", HttpStatus.FORBIDDEN);
+        }
+
+        String normalizedEmail = request.getEmail().trim().toLowerCase();
+        String normalizedPhone = request.getPhone().trim();
+
+        if (userRepository.existsByEmail(normalizedEmail)) {
             throw new ApiException("Email already registered", HttpStatus.CONFLICT);
         }
-        if (userRepository.existsByPhone(request.getPhone())) {
+        if (userRepository.existsByPhone(normalizedPhone)) {
             throw new ApiException("Phone number already registered", HttpStatus.CONFLICT);
         }
 
@@ -67,8 +81,8 @@ public class AuthService {
         boolean isActive = request.getRole() == UserRole.USER;
 
         User user = User.builder()
-                .email(request.getEmail().trim().toLowerCase())
-                .phone(request.getPhone().trim())
+                .email(normalizedEmail)
+                .phone(normalizedPhone)
                 .passwordHash(passwordEncoder.encode(request.getPassword()))
                 .fullName(request.getFullName().trim())
                 .role(request.getRole())
@@ -166,34 +180,31 @@ public class AuthService {
 
         String tokenHash = TokenBlacklistService.sha256Hex(refreshToken);
         LocalDateTime now = timeProvider.nowDateTime();
-        RefreshToken stored = refreshTokenRepository.findByTokenHashForUpdate(tokenHash).orElse(null);
+        RefreshToken stored = refreshTokenRepository.findByTokenHashForUpdate(tokenHash)
+                .orElseThrow(() -> new ApiException("Refresh token session not found or revoked", HttpStatus.UNAUTHORIZED));
 
-        if (stored != null) {
-            if (stored.isRevoked()) {
-                // Replay detected on a rotated/revoked refresh token -> revoke all user sessions
-                refreshTokenRepository.revokeAllActiveByUserId(userDetails.getUser().getId(), now);
-                log.warn("Refresh token reuse detected for userId={}; revoked all active sessions",
-                        userDetails.getUser().getId());
-                throw new ApiException("Refresh token has already been rotated or revoked", HttpStatus.UNAUTHORIZED);
-            }
-            if (now.isAfter(stored.getExpiresAt())) {
-                stored.setRevoked(true);
-                stored.setRevokedAt(now);
-                refreshTokenRepository.save(stored);
-                throw new ApiException("Refresh token is expired", HttpStatus.UNAUTHORIZED);
-            }
+        if (stored.isRevoked()) {
+            // Replay detected on a rotated/revoked refresh token -> revoke all user sessions
+            refreshTokenRepository.revokeAllActiveByUserId(userDetails.getUser().getId(), now);
+            log.warn("Refresh token reuse detected for userId={}; revoked all active sessions",
+                    userDetails.getUser().getId());
+            throw new ApiException("Refresh token has already been rotated or revoked", HttpStatus.UNAUTHORIZED);
+        }
+        if (now.isAfter(stored.getExpiresAt())) {
+            stored.setRevoked(true);
+            stored.setRevokedAt(now);
+            refreshTokenRepository.save(stored);
+            throw new ApiException("Refresh token is expired", HttpStatus.UNAUTHORIZED);
         }
 
         String newAccessToken = jwtService.generateToken(userDetails);
         String newRefreshToken = jwtService.generateRefreshToken(userDetails);
         String newTokenId = jwtService.extractTokenId(newRefreshToken);
 
-        if (stored != null) {
-            stored.setRevoked(true);
-            stored.setRevokedAt(now);
-            stored.setReplacedByTokenId(newTokenId);
-            refreshTokenRepository.save(stored);
-        }
+        stored.setRevoked(true);
+        stored.setRevokedAt(now);
+        stored.setReplacedByTokenId(newTokenId);
+        refreshTokenRepository.save(stored);
 
         persistRefreshToken(userDetails.getUser(), newRefreshToken);
         tokenBlacklistService.blacklist(refreshToken, jwtService.extractExpirationMillis(refreshToken));
@@ -249,15 +260,18 @@ public class AuthService {
     @Transactional
     public void sendForgotPasswordOtp(String email) {
         String normalizedEmail = email.trim().toLowerCase();
-        userRepository.findByEmail(normalizedEmail)
-                .orElseThrow(() -> new ApiException("User not found with this email", HttpStatus.NOT_FOUND));
+        Optional<User> userOpt = userRepository.findByEmail(normalizedEmail);
+        if (userOpt.isEmpty()) {
+            log.info("Password reset requested for unregistered email (generic 200 returned)");
+            return;
+        }
 
         String otp = String.format("%06d", SECURE_RANDOM.nextInt(1_000_000));
         otpCodeRepository.deleteByEmail(normalizedEmail);
 
         OtpCode otpCode = OtpCode.builder()
                 .email(normalizedEmail)
-                .code(otp)
+                .code(hashOtp(normalizedEmail, otp))
                 .expiry(timeProvider.nowDateTime().plusMinutes(10))
                 .attempts(0)
                 .build();
@@ -270,7 +284,9 @@ public class AuthService {
     @Transactional(noRollbackFor = ApiException.class)
     public void resetPasswordWithOtp(ResetPasswordRequest request) {
         String normalizedEmail = request.getEmail().trim().toLowerCase();
-        OtpCode latestOtp = otpCodeRepository.findTopByEmailAndIsUsedFalseOrderByCreatedAtDesc(normalizedEmail)
+        OtpCode latestOtp = otpCodeRepository.findActiveByEmailForUpdate(normalizedEmail)
+                .stream()
+                .findFirst()
                 .orElseThrow(() -> new ApiException("Invalid or expired OTP", HttpStatus.BAD_REQUEST));
 
         if (latestOtp.isExpired(timeProvider.nowDateTime())) {
@@ -285,7 +301,11 @@ public class AuthService {
             throw new ApiException("Too many invalid OTP attempts. Please request a new OTP.", HttpStatus.TOO_MANY_REQUESTS);
         }
 
-        if (!latestOtp.getCode().equals(request.getOtp())) {
+        String expectedHash = hashOtp(normalizedEmail, request.getOtp().trim());
+        boolean otpMatches = MessageDigest.isEqual(
+                latestOtp.getCode().getBytes(StandardCharsets.UTF_8),
+                expectedHash.getBytes(StandardCharsets.UTF_8));
+        if (!otpMatches) {
             int nextAttempts = latestOtp.getAttempts() + 1;
             latestOtp.setAttempts(nextAttempts);
             if (nextAttempts >= MAX_OTP_ATTEMPTS) {
@@ -306,6 +326,21 @@ public class AuthService {
         refreshTokenRepository.revokeAllActiveByUserId(user.getId(), timeProvider.nowDateTime());
 
         log.info("Password reset successful for userId={}", user.getId());
+    }
+
+    @Scheduled(fixedRate = 3_600_000)
+    @Transactional
+    public void cleanupExpiredTokensAndOtps() {
+        LocalDateTime now = timeProvider.nowDateTime();
+        int deletedRefresh = refreshTokenRepository.deleteExpiredBefore(now);
+        int deletedOtps = otpCodeRepository.deleteExpiredBefore(now);
+        if (deletedRefresh > 0 || deletedOtps > 0) {
+            log.info("Cleaned up {} expired refresh tokens and {} expired OTPs", deletedRefresh, deletedOtps);
+        }
+    }
+
+    private String hashOtp(String normalizedEmail, String rawOtp) {
+        return TokenBlacklistService.sha256Hex(normalizedEmail + ":" + rawOtp);
     }
 
     private AuthResponse issueTokensForUser(User user, String message) {
@@ -338,6 +373,30 @@ public class AuthService {
                 .expiresAt(expiresAt)
                 .revoked(false)
                 .build());
+    }
+
+    @Transactional
+    public java.util.Map<String, Object> uploadPendingOwnerDocument(
+            String email, String password, String documentType, MultipartFile file) {
+        String normalizedEmail = email != null ? email.trim().toLowerCase() : "";
+        User user = userRepository.findByEmail(normalizedEmail)
+                .orElseThrow(() -> new ApiException("Invalid credentials", HttpStatus.UNAUTHORIZED));
+
+        if (!passwordEncoder.matches(password != null ? password : "", user.getPasswordHash())) {
+            throw new ApiException("Invalid credentials", HttpStatus.UNAUTHORIZED);
+        }
+        if (user.getRole() != UserRole.OWNER) {
+            throw new ApiException("Only owner accounts can upload KYC documents", HttpStatus.FORBIDDEN);
+        }
+        TurfOwner owner = turfOwnerRepository.findByUserId(user.getId())
+                .orElseThrow(() -> new ApiException("Owner profile not found", HttpStatus.NOT_FOUND));
+        if (owner.getVerificationStatus() != VerificationStatus.PENDING) {
+            throw new ApiException(
+                    "Approved or rejected owner accounts must authenticate normally to manage documents",
+                    HttpStatus.FORBIDDEN);
+        }
+
+        return ownerService.uploadVerificationDocument(user, file, documentType);
     }
 
     private void validateOwnerFields(RegisterRequest req) {

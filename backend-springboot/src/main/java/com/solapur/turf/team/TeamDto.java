@@ -1,16 +1,22 @@
 package com.solapur.turf.team;
 import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.solapur.turf.turf.SportType;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
+import java.util.List;
 import java.util.UUID;
 
 @Data
 @Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class TeamDto {
     private UUID id;
 
@@ -39,5 +45,10 @@ public class TeamDto {
     @Size(max = 500, message = "Description must be less than 500 characters")
     private String description;
 
+    @JsonProperty("isActive")
     private boolean isActive;
+
+    private int memberCount;
+
+    private List<TeamMemberDto> members;
 }

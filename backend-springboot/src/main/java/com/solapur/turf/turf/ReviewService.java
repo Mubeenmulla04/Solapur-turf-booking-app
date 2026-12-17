@@ -34,11 +34,12 @@ public class ReviewService {
             throw new ApiException("You have already reviewed this turf", HttpStatus.CONFLICT);
         }
 
-        // Authorization: user must have at least one booking at this turf to review it
-        boolean hasBooking = bookingRepository.existsByUserIdAndTurfId(userId, turfId);
-        if (!hasBooking) {
+        // Authorization: user must have a confirmed or completed booking at this turf to review it
+        boolean hasEligibleBooking = bookingRepository.existsByUserIdAndTurfIdAndBookingStatusIn(
+                userId, turfId, List.of(BookingStatus.CONFIRMED, BookingStatus.COMPLETED));
+        if (!hasEligibleBooking) {
             throw new ApiException(
-                "You can only review a turf you have booked", HttpStatus.FORBIDDEN);
+                "You can only review a turf after a confirmed or completed booking", HttpStatus.FORBIDDEN);
         }
 
         User user = userRepository.findById(userId)
@@ -66,8 +67,9 @@ public class ReviewService {
         return mapToDto(saved);
     }
 
+    @Transactional(readOnly = true)
     public List<ReviewDto> getTurfReviews(UUID turfId) {
-        return reviewRepository.findByTurfIdOrderByCreatedAtDesc(turfId)
+        return reviewRepository.findByTurfIdWithUserAndTurfOrderByCreatedAtDesc(turfId)
                 .stream().map(this::mapToDto).collect(Collectors.toList());
     }
 

@@ -1,4 +1,5 @@
 package com.solapur.turf.turf;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Builder;
 import lombok.Data;
 
@@ -23,6 +24,7 @@ public class TurfListingDto {
     private SportType sportType;
     private SurfaceType surfaceType;
     private String pitchSize;
+    @JsonProperty("isIndoor")
     private boolean isIndoor;
     private BigDecimal hourlyRate;
     private BigDecimal peakHourRate;
@@ -34,7 +36,10 @@ public class TurfListingDto {
     private List<String> imageUrls;
     private LocalTime openingTime;
     private LocalTime closingTime;
+    @JsonProperty("isActive")
     private boolean isActive;
+    @JsonProperty("isVerified")
     private boolean isVerified;
+    @JsonProperty("isFeatured")
     private boolean isFeatured;
 }

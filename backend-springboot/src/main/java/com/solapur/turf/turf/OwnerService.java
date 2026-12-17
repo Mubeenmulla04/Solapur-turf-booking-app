@@ -8,6 +8,7 @@ import com.solapur.turf.common.ApiException;
 import com.solapur.turf.common.TimeProvider;
 import com.solapur.turf.common.ValidationUtil;
 import com.solapur.turf.notification.EmailService;
+import com.solapur.turf.payment.PaymentService;
 import com.solapur.turf.payment.Transaction;
 import com.solapur.turf.payment.TransactionRepository;
 import com.solapur.turf.payment.TransactionStatus;
@@ -17,7 +18,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
 import org.springframework.http.HttpStatus;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -31,7 +34,7 @@ import java.util.*;
 @Slf4j
 public class OwnerService {
 
-    private static final BigDecimal SUBSCRIPTION_FEE_INR = new BigDecimal("699.00");
+    public static final BigDecimal SUBSCRIPTION_FEE_INR = new BigDecimal("699.00");
 
     private final TurfOwnerRepository turfOwnerRepository;
     private final TurfListingRepository turfListingRepository;
@@ -40,6 +43,7 @@ public class OwnerService {
     private final EmailService emailService;
     private final FileStorageService fileStorageService;
     private final TimeProvider timeProvider;
+    private final Environment environment;
 
     @Value("${razorpay.key.id:}")
     private String razorpayKeyId;
@@ -93,7 +97,7 @@ public class OwnerService {
             newOwner.setUpiId("Not Set");
             newOwner.setVerificationStatus(VerificationStatus.PENDING);
             newOwner.setTrialStartsAt(now);
-            newOwner.setTrialEndsAt(now.plusDays(60));
+            newOwner.setTrialEndsAt(now.plusDays(30));
             newOwner.setSubscriptionStatus("TRIAL");
             return newOwner;
         });
@@ -157,20 +161,30 @@ public class OwnerService {
 
     @Transactional
     public Map<String, Object> createSubscriptionOrder(User user) {
-        if (razorpayKeyId == null || razorpayKeyId.isBlank()
-                || razorpayKeySecret == null || razorpayKeySecret.isBlank()) {
+        boolean isProd = Arrays.stream(environment.getActiveProfiles())
+                .anyMatch(p -> "prod".equalsIgnoreCase(p) || "production".equalsIgnoreCase(p));
+        boolean sandboxMode = !isProd && isDummyGatewayMode();
+
+        if (!sandboxMode && (razorpayKeyId == null || razorpayKeyId.isBlank()
+                || razorpayKeySecret == null || razorpayKeySecret.isBlank())) {
             throw new ApiException("Payment gateway not configured", HttpStatus.SERVICE_UNAVAILABLE);
         }
         try {
             int paise = SUBSCRIPTION_FEE_INR.movePointRight(2).intValueExact();
-            JSONObject orderRequest = new JSONObject();
-            orderRequest.put("amount", paise);
-            orderRequest.put("currency", "INR");
-            orderRequest.put("receipt", "sub_" + user.getId().toString().substring(0, 8) + "_" + System.currentTimeMillis() % 10000);
-            orderRequest.put("notes", new JSONObject().put("purpose", "Monthly Subscription"));
+            String orderId;
+            if (sandboxMode) {
+                orderId = "order_dev_sub_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+                log.debug("Generated local dev sandbox subscription orderId={}", orderId);
+            } else {
+                JSONObject orderRequest = new JSONObject();
+                orderRequest.put("amount", paise);
+                orderRequest.put("currency", "INR");
+                orderRequest.put("receipt", "sub_" + user.getId().toString().substring(0, 8) + "_" + System.currentTimeMillis() % 10000);
+                orderRequest.put("notes", new JSONObject().put("purpose", "Monthly Subscription"));
 
-            Order order = razorpayClient.orders.create(orderRequest);
-            String orderId = order.get("id");
+                Order order = razorpayClient.orders.create(orderRequest);
+                orderId = order.get("id");
+            }
 
             transactionRepository.save(Transaction.builder()
                     .user(user)
@@ -301,6 +315,10 @@ public class OwnerService {
 
     @Transactional
     public Map<String, Object> uploadVerificationDocument(User user, MultipartFile file, String documentType) {
+        if (documentType == null || !documentType.trim().matches("^[A-Za-z0-9_-]{2,40}$")) {
+            throw new ApiException("Invalid documentType (use 2-40 alphanumeric, '_' or '-' characters)",
+                    HttpStatus.BAD_REQUEST);
+        }
         TurfOwner owner = turfOwnerRepository.findByUserId(user.getId())
                 .orElseThrow(() -> new ApiException("Owner profile not found", HttpStatus.NOT_FOUND));
 
@@ -311,17 +329,26 @@ public class OwnerService {
         if (docs == null) {
             docs = new HashMap<>();
         }
-        docs.put(documentType, fileUrl);
+        docs.put(documentType.trim(), fileUrl);
         owner.setVerificationDocuments(docs);
         turfOwnerRepository.save(owner);
 
         return buildProfileMap(owner);
     }
 
+    @Scheduled(cron = "0 15 0 * * ?", zone = "Asia/Kolkata")
+    @Transactional
+    public void expireTrialsAndSubscriptions() {
+        LocalDateTime now = timeProvider.nowDateTime();
+        int expiredTrials = turfOwnerRepository.expireTrialsBefore(now);
+        int expiredSubs = turfOwnerRepository.expireSubscriptionsBefore(now);
+        if (expiredTrials > 0 || expiredSubs > 0) {
+            log.info("Expired owner plans: trials={}, subscriptions={}", expiredTrials, expiredSubs);
+        }
+    }
+
     private boolean isDummyGatewayMode() {
-        return razorpayKeyId == null || razorpayKeyId.isBlank()
-                || razorpayKeyId.startsWith("rzp_test_dummy")
-                || razorpayKeyId.startsWith("ci-");
+        return PaymentService.isSandboxKey(razorpayKeyId);
     }
 
     private String cleanField(Map<String, Object> data, String key) {

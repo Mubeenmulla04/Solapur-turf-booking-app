@@ -1,4 +1,7 @@
 package com.solapur.turf.turf;
+import com.solapur.turf.auth.CustomUserDetails;
+import com.solapur.turf.auth.UserRole;
+import com.solapur.turf.booking.BookingRepository;
 import com.solapur.turf.common.ApiException;
 import com.solapur.turf.common.TimeProvider;
 import lombok.RequiredArgsConstructor;
@@ -13,8 +16,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.util.Comparator;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -25,12 +29,19 @@ public class TurfService {
 
     private final TurfListingRepository turfListingRepository;
     private final TurfOwnerRepository turfOwnerRepository;
+    private final AvailabilitySlotRepository availabilitySlotRepository;
+    private final DynamicPricingRuleRepository dynamicPricingRuleRepository;
+    private final BookingRepository bookingRepository;
     private final TimeProvider timeProvider;
 
     @Cacheable(value = "activeTurfs")
+    @Transactional(readOnly = true)
     public List<TurfListingDto> getAllActiveTurfs() {
         return turfListingRepository.findByIsActiveTrueAndIsVerifiedTrue()
-                .stream().map(this::mapToDto).collect(Collectors.toList());
+                .stream()
+                .filter(t -> isOwnerSubscriptionValid(t.getOwner()))
+                .map(this::mapToDto)
+                .collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
@@ -101,13 +112,9 @@ public class TurfService {
         String searchParam  = (search != null && !search.isBlank()) ? search.trim() : null;
 
         Page<TurfListing> dbPage = turfListingRepository.findFiltered(
-                cityParam, sportTypeEnum, searchParam, minPriceBd, maxPriceBd, pageable);
+                cityParam, sportTypeEnum, searchParam, minPriceBd, maxPriceBd, timeProvider.nowDateTime(), pageable);
 
-        // Post-filter by owner subscription (cannot easily push into JPQL without joining owners)
-        List<TurfListing> results = dbPage.getContent().stream()
-                .filter(t -> isOwnerSubscriptionValid(t.getOwner()))
-                .collect(Collectors.toList());
-
+        List<TurfListing> results = new ArrayList<>(dbPage.getContent());
         bubbleFeatured(results);
         return results.stream().map(this::mapToDto).collect(Collectors.toList());
     }
@@ -132,19 +139,42 @@ public class TurfService {
         };
     }
 
+    @Transactional(readOnly = true)
     public List<TurfListingDto> getTurfsByCity(String city) {
         return turfListingRepository.findByCityIgnoreCaseAndIsActiveTrueAndIsVerifiedTrue(city)
-                .stream().map(this::mapToDto).collect(Collectors.toList());
+                .stream()
+                .filter(t -> isOwnerSubscriptionValid(t.getOwner()))
+                .map(this::mapToDto)
+                .collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
     public List<TurfListingDto> getTurfsBySport(SportType sportType) {
         return turfListingRepository.findBySportTypeAndIsActiveTrueAndIsVerifiedTrue(sportType)
-                .stream().map(this::mapToDto).collect(Collectors.toList());
+                .stream()
+                .filter(t -> isOwnerSubscriptionValid(t.getOwner()))
+                .map(this::mapToDto)
+                .collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
     public TurfListingDto getTurfById(UUID id) {
+        return getTurfById(id, null);
+    }
+
+    @Transactional(readOnly = true)
+    public TurfListingDto getTurfById(UUID id, CustomUserDetails caller) {
         TurfListing turf = turfListingRepository.findById(id)
                 .orElseThrow(() -> new ApiException("Turf not found", HttpStatus.NOT_FOUND));
+
+        boolean isPrivilegedCaller = caller != null && caller.getUser() != null && (
+                caller.getUser().getRole() == UserRole.ADMIN ||
+                (turf.getOwner() != null && turf.getOwner().getUser() != null
+                        && turf.getOwner().getUser().getId().equals(caller.getUser().getId())));
+
+        if (!isPrivilegedCaller && (!turf.isActive() || !turf.isVerified() || !isOwnerSubscriptionValid(turf.getOwner()))) {
+            throw new ApiException("Turf not found", HttpStatus.NOT_FOUND);
+        }
         return mapToDto(turf);
     }
 
@@ -200,6 +230,10 @@ public class TurfService {
         TurfOwner owner = turfOwnerRepository.findByUserId(userId)
                 .orElseThrow(() -> new ApiException("Turf owner profile not found", HttpStatus.NOT_FOUND));
 
+        LocalTime opening = turfDto.getOpeningTime() != null ? turfDto.getOpeningTime() : LocalTime.of(6, 0);
+        LocalTime closing = turfDto.getClosingTime() != null ? turfDto.getClosingTime() : LocalTime.of(23, 0);
+        validateOperatingHours(opening, closing);
+
         TurfListing turf = TurfListing.builder()
                 .name(turfDto.getTurfName())
                 .description(turfDto.getDescription())
@@ -218,8 +252,8 @@ public class TurfService {
                 .peakHours(turfDto.getPeakHours())
                 .amenities(turfDto.getAmenities())
                 .rules(turfDto.getRules())
-                .openingTime(turfDto.getOpeningTime() != null ? turfDto.getOpeningTime() : LocalTime.of(6, 0))
-                .closingTime(turfDto.getClosingTime() != null ? turfDto.getClosingTime() : LocalTime.of(23, 0))
+                .openingTime(opening)
+                .closingTime(closing)
                 .owner(owner)
                 .isActive(true)
                 .isVerified(false) // Requires admin approval before becoming visible on user dashboard
@@ -264,13 +298,17 @@ public class TurfService {
         if (turfDto.getPeakHours() != null) turf.setPeakHours(turfDto.getPeakHours());
         if (turfDto.getAmenities() != null) turf.setAmenities(turfDto.getAmenities());
         if (turfDto.getRules() != null) turf.setRules(turfDto.getRules());
-        if (turfDto.getOpeningTime() != null) turf.setOpeningTime(turfDto.getOpeningTime());
-        if (turfDto.getClosingTime() != null) turf.setClosingTime(turfDto.getClosingTime());
+        LocalTime newOpening = turfDto.getOpeningTime() != null ? turfDto.getOpeningTime() : turf.getOpeningTime();
+        LocalTime newClosing = turfDto.getClosingTime() != null ? turfDto.getClosingTime() : turf.getClosingTime();
+        validateOperatingHours(newOpening, newClosing);
+        turf.setOpeningTime(newOpening);
+        turf.setClosingTime(newClosing);
 
         TurfListing saved = turfListingRepository.save(turf);
         return mapToDto(saved);
     }
 
+    @Transactional
     @CacheEvict(value = "activeTurfs", allEntries = true)
     public void deleteTurf(UUID turfId, UUID userId) {
         // Find the turf owner for this user
@@ -285,6 +323,14 @@ public class TurfService {
             throw new ApiException("You can only delete your own turfs", HttpStatus.FORBIDDEN);
         }
 
+        if (bookingRepository.existsByTurfId(turfId)) {
+            throw new ApiException(
+                    "Cannot delete a turf with booking history; deactivate it instead",
+                    HttpStatus.CONFLICT);
+        }
+
+        availabilitySlotRepository.deleteAll(availabilitySlotRepository.findByTurfId(turfId));
+        dynamicPricingRuleRepository.deleteAll(dynamicPricingRuleRepository.findByTurfId(turfId));
         turfListingRepository.delete(turf);
     }
 
@@ -326,20 +372,29 @@ public class TurfService {
         if (currentUrls == null) {
             currentUrls = new java.util.ArrayList<>();
         }
+        if (currentUrls.size() + newUrls.size() > 10) {
+            throw new ApiException("Maximum 10 total images allowed per turf", HttpStatus.BAD_REQUEST);
+        }
         currentUrls.addAll(newUrls);
         turf.setImageUrls(currentUrls);
         turfListingRepository.save(turf);
     }
 
-    private boolean isOwnerSubscriptionValid(TurfOwner owner) {
-        if (owner == null) {
-            return false;
+    private void validateOperatingHours(LocalTime opening, LocalTime closing) {
+        if (opening == null || closing == null || !opening.isBefore(closing)) {
+            throw new ApiException("Opening time must be before closing time", HttpStatus.BAD_REQUEST);
         }
-        if (!owner.isActive()) {
+    }
+
+    public boolean isOwnerSubscriptionValid(TurfOwner owner) {
+        return isOwnerSubscriptionValid(owner, timeProvider.nowDateTime());
+    }
+
+    public static boolean isOwnerSubscriptionValid(TurfOwner owner, LocalDateTime now) {
+        if (owner == null || !owner.isActive()) {
             return false;
         }
         String status = owner.getSubscriptionStatus();
-        java.time.LocalDateTime now = timeProvider.nowDateTime();
         if (status == null || "TRIAL".equalsIgnoreCase(status)) {
             return owner.getTrialEndsAt() != null && now.isBefore(owner.getTrialEndsAt());
         }

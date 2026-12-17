@@ -4,6 +4,7 @@ import com.solapur.turf.auth.UserRole;
 import com.solapur.turf.booking.Booking;
 import com.solapur.turf.booking.BookingDto;
 import com.solapur.turf.booking.BookingRepository;
+import com.solapur.turf.booking.BookingRescheduleRequest;
 import com.solapur.turf.booking.BookingService;
 import com.solapur.turf.booking.BookingStatus;
 import com.solapur.turf.booking.CreateBookingRequest;
@@ -21,6 +22,8 @@ import com.solapur.turf.payment.PaymentVerificationRequest;
 import com.solapur.turf.payment.WebhookEventRepository;
 import com.solapur.turf.turf.AvailabilitySlot;
 import com.solapur.turf.turf.AvailabilitySlotRepository;
+import com.solapur.turf.turf.DynamicPricingRule;
+import com.solapur.turf.turf.DynamicPricingRuleRepository;
 import com.solapur.turf.turf.SlotStatus;
 import com.solapur.turf.turf.SportType;
 import com.solapur.turf.turf.SurfaceType;
@@ -36,12 +39,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.web.servlet.MvcResult;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
@@ -51,7 +56,9 @@ import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class BookingConcurrencyAndPaymentPgTest extends AbstractPostgresIntegrationTest {
@@ -82,6 +89,9 @@ class BookingConcurrencyAndPaymentPgTest extends AbstractPostgresIntegrationTest
 
     @Autowired
     private AvailabilitySlotRepository availabilitySlotRepository;
+
+    @Autowired
+    private DynamicPricingRuleRepository dynamicPricingRuleRepository;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -425,5 +435,120 @@ class BookingConcurrencyAndPaymentPgTest extends AbstractPostgresIntegrationTest
                 .andExpect(status().isOk());
 
         assertTrue(webhookEventRepository.findByEventId(eventId).isPresent());
+    }
+
+    @Test
+    void customerRescheduleSlotAndHigherPriceRejectionPgTest() throws Exception {
+        String tag = UUID.randomUUID().toString().substring(0, 8);
+        TurfListing turf = createTestTurf(tag);
+        User c1 = createCustomer(tag + "_r1");
+        User c2 = createCustomer(tag + "_r2");
+        LocalDate date = timeProvider.today().plusDays(9);
+
+        // Peak evening pricing multiplier 18:00-21:00 so evening slots cost ₹1500 vs ₹1000 morning
+        dynamicPricingRuleRepository.save(DynamicPricingRule.builder()
+                .turf(turf)
+                .startTime(LocalTime.of(18, 0))
+                .endTime(LocalTime.of(21, 0))
+                .multiplier(new BigDecimal("1.50"))
+                .isActive(true)
+                .description("Evening Peak")
+                .build());
+
+        // C1 books 10:00-11:00 and confirms payment
+        BookingDto b1 = bookingService.createBooking(c1.getId(), CreateBookingRequest.builder()
+                .turfId(turf.getId())
+                .bookingDate(date)
+                .startTime(LocalTime.of(10, 0))
+                .endTime(LocalTime.of(11, 0))
+                .paymentMethod(PaymentMethod.FULL_ONLINE)
+                .build(), null);
+        String payId = "pay_resch_" + tag;
+        stubCapturedPayment(b1.getRazorpayOrderId(), payId, 100000);
+        PaymentVerificationRequest verifyReq = new PaymentVerificationRequest();
+        verifyReq.setRazorpayOrderId(b1.getRazorpayOrderId());
+        verifyReq.setRazorpayPaymentId(payId);
+        verifyReq.setRazorpaySignature(razorpayPaymentSignature(b1.getRazorpayOrderId(), payId));
+        assertTrue(paymentService.verifySignature(verifyReq, c1.getId()));
+
+        // C2 occupies 12:00-13:00
+        bookingService.createBooking(c2.getId(), CreateBookingRequest.builder()
+                .turfId(turf.getId())
+                .bookingDate(date)
+                .startTime(LocalTime.of(12, 0))
+                .endTime(LocalTime.of(13, 0))
+                .paymentMethod(PaymentMethod.FULL_ONLINE)
+                .build(), null);
+
+        // Login C1 for MockMvc PATCH /api/bookings/{id}/reschedule
+        MvcResult loginRes = mockMvc.perform(post("/api/auth/login")
+                        .with(req -> {
+                            req.setRemoteAddr("10.88.1.11");
+                            return req;
+                        })
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "identifier", c1.getEmail(),
+                                "password", "Cust@123"))))
+                .andExpect(status().isOk())
+                .andReturn();
+        String c1Jwt = objectMapper.readTree(loginRes.getResponse().getContentAsString())
+                .get("data").get("accessToken").asText();
+
+        UUID bookingId = UUID.fromString(b1.getBookingId());
+
+        // 1. Occupied 12:00-13:00 must reject (400)
+        BookingRescheduleRequest overlapReq = new BookingRescheduleRequest();
+        overlapReq.setBookingId(bookingId);
+        overlapReq.setNewDate(date);
+        overlapReq.setNewStartTime(LocalTime.of(12, 0));
+        overlapReq.setNewEndTime(LocalTime.of(13, 0));
+        overlapReq.setReason("Move to noon");
+        mockMvc.perform(patch("/api/bookings/" + bookingId + "/reschedule")
+                        .header("Authorization", "Bearer " + c1Jwt)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(overlapReq)))
+                .andExpect(status().isBadRequest());
+
+        // 2. Higher-priced peak 18:00-19:00 on already PAID booking rejects (400)
+        BookingRescheduleRequest higherReq = new BookingRescheduleRequest();
+        higherReq.setBookingId(bookingId);
+        higherReq.setNewDate(date);
+        higherReq.setNewStartTime(LocalTime.of(18, 0));
+        higherReq.setNewEndTime(LocalTime.of(19, 0));
+        higherReq.setReason("Evening preferred");
+        mockMvc.perform(patch("/api/bookings/" + bookingId + "/reschedule")
+                        .header("Authorization", "Bearer " + c1Jwt)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(higherReq)))
+                .andExpect(status().isBadRequest());
+
+        // 3. Same-price open 14:00-15:00 succeeds (200) and frees 10:00-11:00
+        BookingRescheduleRequest validReq = new BookingRescheduleRequest();
+        validReq.setBookingId(bookingId);
+        validReq.setNewDate(date);
+        validReq.setNewStartTime(LocalTime.of(14, 0));
+        validReq.setNewEndTime(LocalTime.of(15, 0));
+        validReq.setReason("Afternoon slot works");
+        mockMvc.perform(patch("/api/bookings/" + bookingId + "/reschedule")
+                        .header("Authorization", "Bearer " + c1Jwt)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(validReq)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.startTime").value("14:00:00"));
+
+        Booking updated = bookingRepository.findById(bookingId).orElseThrow();
+        assertEquals(LocalTime.of(14, 0), updated.getStartTime());
+        assertNotNull(updated.getRescheduledAt());
+
+        // Original 10:00-11:00 slot is now free for C2 to book
+        BookingDto rebookOriginal = bookingService.createBooking(c2.getId(), CreateBookingRequest.builder()
+                .turfId(turf.getId())
+                .bookingDate(date)
+                .startTime(LocalTime.of(10, 0))
+                .endTime(LocalTime.of(11, 0))
+                .paymentMethod(PaymentMethod.FULL_ONLINE)
+                .build(), null);
+        assertEquals(BookingStatus.PENDING, rebookOriginal.getBookingStatus());
     }
 }

@@ -3,6 +3,7 @@ package com.solapur.turf.booking;
 import com.solapur.turf.payment.PaymentMethod;
 import jakarta.validation.constraints.FutureOrPresent;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -33,6 +34,9 @@ public class CreateBookingRequest {
 
     @Builder.Default
     private PaymentMethod paymentMethod = PaymentMethod.FULL_ONLINE;
+
+    @Size(max = 50, message = "Coupon code must be 50 characters or fewer")
+    private String couponCode;
 
     private String idempotencyKey;
 }

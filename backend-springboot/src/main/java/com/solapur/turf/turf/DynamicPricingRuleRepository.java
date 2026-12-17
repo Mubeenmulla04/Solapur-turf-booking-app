@@ -7,4 +7,5 @@ import java.util.UUID;
 @Repository
 public interface DynamicPricingRuleRepository extends JpaRepository<DynamicPricingRule, UUID> {
     List<DynamicPricingRule> findByTurfIdAndIsActiveTrue(UUID turfId);
+    List<DynamicPricingRule> findByTurfId(UUID turfId);
 }

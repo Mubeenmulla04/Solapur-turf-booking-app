@@ -24,7 +24,7 @@ public class PaymentOrderRequest {
     private UUID bookingId; // Optional: If payment is for a booking
 
     @NotBlank(message = "Transaction type is required")
-    @Pattern(regexp = "^(BOOKING_PAYMENT|WALLET_TOPUP|SUBSCRIPTION|TOURNAMENT_REGISTRATION)$",
+    @Pattern(regexp = "^(BOOKING_PAYMENT|WALLET_TOPUP|OWNER_SUBSCRIPTION|TOURNAMENT_FEE)$",
              message = "Invalid transaction type")
     private String transactionType;
 }

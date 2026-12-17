@@ -9,6 +9,7 @@ import com.solapur.turf.booking.BookingStatus;
 import com.solapur.turf.common.ApiException;
 import com.solapur.turf.common.PageResponse;
 import com.solapur.turf.common.TimeProvider;
+import com.solapur.turf.payment.PaymentService;
 import com.solapur.turf.payment.PaymentStatus;
 import com.solapur.turf.payment.Transaction;
 import com.solapur.turf.payment.TransactionRepository;
@@ -22,10 +23,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -62,24 +63,17 @@ public class RefundService {
         Pageable pageable = PageRequest.of(Math.max(0, page - 1), Math.max(1, limit),
                 Sort.by(Sort.Direction.DESC, "requestedAt"));
 
-        Page<Refund> refundPage;
+        Specification<Refund> spec = (root, query, cb) -> cb.equal(root.get("user").get("id"), userId);
         if (status != null && !status.isBlank()) {
             try {
                 RefundStatus refundStatus = RefundStatus.valueOf(status.trim().toUpperCase());
-                List<Refund> filtered = refundRepository.findByUserIdOrderByRequestedAtDesc(userId)
-                        .stream()
-                        .filter(refund -> refund.getStatus() == refundStatus)
-                        .toList();
-                int start = Math.min((int) pageable.getOffset(), filtered.size());
-                int end = Math.min(start + pageable.getPageSize(), filtered.size());
-                refundPage = new PageImpl<>(filtered.subList(start, end), pageable, filtered.size());
+                spec = spec.and((root, query, cb) -> cb.equal(root.get("status"), refundStatus));
             } catch (IllegalArgumentException e) {
-                refundPage = Page.empty(pageable);
+                return new PageResponse<>(Page.empty(pageable));
             }
-        } else {
-            refundPage = refundRepository.findByUserIdOrderByRequestedAtDesc(userId, pageable);
         }
 
+        Page<Refund> refundPage = refundRepository.findAll(spec, pageable);
         return new PageResponse<>(refundPage.map(this::mapToDto));
     }
 
@@ -129,6 +123,19 @@ public class RefundService {
         BigDecimal alreadyCommitted = safeAmount(refundRepository.sumCommittedRefundsByBookingId(booking.getId()));
         BigDecimal remaining = paidCap.subtract(alreadyCommitted).max(BigDecimal.ZERO);
         return policyAmount.min(remaining).setScale(2, RoundingMode.HALF_UP);
+    }
+
+    /**
+     * Owner-initiated cancellations issue a full 100% refund of remaining captured funds.
+     */
+    @Transactional(readOnly = true)
+    public BigDecimal calculateOwnerCancellationRefundAmount(Booking booking) {
+        BigDecimal paidCap = resolvePaidAmountCap(booking);
+        if (paidCap.compareTo(BigDecimal.ZERO) <= 0) {
+            return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        }
+        BigDecimal alreadyCommitted = safeAmount(refundRepository.sumCommittedRefundsByBookingId(booking.getId()));
+        return paidCap.subtract(alreadyCommitted).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
     }
 
     /**
@@ -478,30 +485,76 @@ public class RefundService {
         Pageable pageable = PageRequest.of(Math.max(0, page - 1), Math.max(1, limit),
                 Sort.by(Sort.Direction.DESC, "requestedAt"));
 
-        RefundStatus statusEnum = null;
+        Specification<Refund> spec = (root, query, cb) -> cb.conjunction();
         if (status != null && !status.isBlank()) {
             try {
-                statusEnum = RefundStatus.valueOf(status.trim().toUpperCase());
+                RefundStatus statusEnum = RefundStatus.valueOf(status.trim().toUpperCase());
+                spec = spec.and((root, query, cb) -> cb.equal(root.get("status"), statusEnum));
             } catch (IllegalArgumentException ignored) {
-                // ignore unknown filter value
+                return new PageResponse<>(Page.empty(pageable));
             }
         }
+        if (startDate != null) {
+            spec = spec.and((root, query, cb) -> cb.greaterThanOrEqualTo(root.get("requestedAt"), startDate));
+        }
+        if (endDate != null) {
+            spec = spec.and((root, query, cb) -> cb.lessThanOrEqualTo(root.get("requestedAt"), endDate));
+        }
 
-        Page<Refund> refundPage = refundRepository.findWithFilters(statusEnum, startDate, endDate, pageable);
+        Page<Refund> refundPage = refundRepository.findAll(spec, pageable);
         return new PageResponse<>(refundPage.map(this::mapToDto));
+    }
+
+    @Transactional
+    public void handleGatewayRefundWebhook(String gatewayRefundId, boolean processed, String gatewayStatus) {
+        if (gatewayRefundId == null || gatewayRefundId.isBlank()) {
+            return;
+        }
+        Optional<Refund> refundOpt = refundRepository.findByGatewayRefundId(gatewayRefundId);
+        if (refundOpt.isEmpty()) {
+            log.warn("No refund found for gatewayRefundId={}", gatewayRefundId);
+            return;
+        }
+        Refund refund = refundRepository.findByIdForUpdate(refundOpt.get().getId()).orElse(refundOpt.get());
+        refund.setGatewayStatus(gatewayStatus != null && !gatewayStatus.isBlank()
+                ? gatewayStatus : (processed ? "processed" : "failed"));
+        if (processed) {
+            refund.setStatus(RefundStatus.PROCESSED);
+            if (refund.getProcessedAt() == null) {
+                refund.setProcessedAt(timeProvider.nowDateTime());
+            }
+            Booking booking = bookingRepository.findByIdForUpdate(refund.getBooking().getId()).orElse(null);
+            if (booking != null) {
+                BigDecimal paidCap = resolvePaidAmountCap(booking);
+                BigDecimal totalProcessed = safeAmount(refundRepository.sumProcessedByBookingId(booking.getId()))
+                        .add(safeAmount(refund.getApprovedAmount()));
+                if (totalProcessed.compareTo(paidCap) >= 0) {
+                    booking.setPaymentStatus(PaymentStatus.REFUNDED);
+                    bookingRepository.save(booking);
+                }
+            }
+        } else {
+            refund.setStatus(RefundStatus.FAILED);
+            refund.setRejectionReason("Gateway webhook reported refund failure");
+        }
+        refundRepository.save(refund);
+        auditRefundAction(refund.getUser().getId(), "WEBHOOK",
+                processed ? "REFUND_WEBHOOK_PROCESSED" : "REFUND_WEBHOOK_FAILED",
+                refund, "gatewayRefundId=" + gatewayRefundId);
     }
 
     @Transactional(readOnly = true)
     public Map<String, Object> getRefundStats() {
+        long requestedCount = refundRepository.countByStatus(RefundStatus.REQUESTED);
         Map<String, Object> stats = new HashMap<>();
-        stats.put("totalRequested", refundRepository.countByStatus(RefundStatus.REQUESTED));
+        stats.put("totalRequested", requestedCount);
         stats.put("totalPending", refundRepository.countByStatus(RefundStatus.PENDING));
         stats.put("totalApproved", refundRepository.countByStatus(RefundStatus.APPROVED));
         stats.put("totalProcessed", refundRepository.countByStatus(RefundStatus.PROCESSED));
         stats.put("totalRejected", refundRepository.countByStatus(RefundStatus.REJECTED));
         stats.put("totalFailed", refundRepository.countByStatus(RefundStatus.FAILED));
         stats.put("totalRefundedAmount", safeAmount(refundRepository.sumProcessedRefunds()));
-        stats.put("pendingRefundsCount", refundRepository.findPendingRefunds().size());
+        stats.put("pendingRefundsCount", requestedCount);
         return stats;
     }
 
@@ -620,9 +673,7 @@ public class RefundService {
     }
 
     private boolean isDummyGatewayMode() {
-        return razorpayKeyId == null || razorpayKeyId.isBlank()
-                || razorpayKeyId.startsWith("rzp_test_dummy")
-                || razorpayKeyId.startsWith("ci-");
+        return PaymentService.isSandboxKey(razorpayKeyId);
     }
 
     private BigDecimal safeAmount(BigDecimal value) {

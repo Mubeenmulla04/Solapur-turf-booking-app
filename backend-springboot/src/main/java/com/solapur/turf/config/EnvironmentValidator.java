@@ -62,15 +62,18 @@ public class EnvironmentValidator {
         List<String> warnings = new ArrayList<>();
 
         boolean isProd = isActiveProfile("prod") || isActiveProfile("production");
-        boolean isTest = isActiveProfile("test");
+        boolean isDev = isActiveProfile("dev");
+        boolean isTest = isActiveProfile("test") || isActiveProfile("pgtest");
+        boolean isExplicitDevOrTest = isDev || isTest;
+        boolean strictValidation = isProd || !isExplicitDevOrTest;
         boolean isH2 = datasourceUrl != null && datasourceUrl.startsWith("jdbc:h2:");
 
         if (isBlank(jwtSecret)) {
             errors.add("JWT_SECRET is not set");
         } else if (jwtSecret.length() < 32) {
             errors.add("JWT_SECRET is too short — minimum 32 characters required (64+ recommended)");
-        } else if (isProd && (jwtSecret.contains("CHANGE-ME") || jwtSecret.contains("your-") || jwtSecret.contains("dev-only"))) {
-            errors.add("JWT_SECRET holds a development or placeholder value in production");
+        } else if (strictValidation && containsPlaceholder(jwtSecret)) {
+            errors.add("JWT_SECRET holds a development or placeholder value outside dev/test profiles");
         }
 
         if (isBlank(razorpayKeyId)) {
@@ -79,13 +82,15 @@ public class EnvironmentValidator {
         if (isBlank(razorpayKeySecret)) {
             errors.add("RAZORPAY_KEY_SECRET is not set");
         }
-        if (isProd && isBlank(razorpayWebhookSecret)) {
-            errors.add("RAZORPAY_WEBHOOK_SECRET is required in production");
+        if (strictValidation && isBlank(razorpayWebhookSecret)) {
+            errors.add("RAZORPAY_WEBHOOK_SECRET is required outside dev/test profiles");
+        } else if (strictValidation && containsPlaceholder(razorpayWebhookSecret)) {
+            errors.add("RAZORPAY_WEBHOOK_SECRET holds a placeholder value outside dev/test profiles");
         }
 
         if (!isBlank(razorpayKeyId) && razorpayKeyId.startsWith("rzp_test_")) {
-            if (isProd) {
-                errors.add("RAZORPAY_KEY_ID is a TEST key — production profile requires live keys (rzp_live_...)");
+            if (strictValidation) {
+                errors.add("RAZORPAY_KEY_ID is a TEST key — active non-dev/test profile requires live keys (rzp_live_...)");
             } else if (!isTest) {
                 warnings.add("Using Razorpay TEST keys — do not use live payment credentials in dev/demo");
             }
@@ -101,18 +106,19 @@ public class EnvironmentValidator {
             errors.add("DB_PASSWORD is not set");
         } else if (!isBlank(datasourcePassword) && (datasourcePassword.equalsIgnoreCase("root")
                 || datasourcePassword.equalsIgnoreCase("password")
-                || datasourcePassword.equalsIgnoreCase("postgres"))) {
-            if (isProd) {
-                errors.add("DB_PASSWORD uses a trivially weak value in production");
+                || datasourcePassword.equalsIgnoreCase("postgres")
+                || containsPlaceholder(datasourcePassword))) {
+            if (strictValidation) {
+                errors.add("DB_PASSWORD uses a trivially weak or placeholder value outside dev/test profiles");
             } else if (!isTest) {
                 warnings.add("DB_PASSWORD uses a local dev default — do not reuse outside local development");
             }
         }
 
-        if (isProd) {
+        if (strictValidation) {
             if (isBlank(mailUsername) || isBlank(mailPassword)) {
-                errors.add("Mail credentials are required in production");
-            } else if (mailPassword.contains("your_") || mailPassword.contains("YOUR_")) {
+                errors.add("Mail credentials are required outside dev/test profiles");
+            } else if (containsPlaceholder(mailPassword)) {
                 errors.add("SPRING_MAIL_PASSWORD still holds a placeholder value");
             }
         }
@@ -120,8 +126,8 @@ public class EnvironmentValidator {
         if (isBlank(allowedOrigins)) {
             errors.add("ALLOWED_ORIGINS is not set");
         } else if (allowedOrigins.trim().equals("*")) {
-            if (isProd) {
-                errors.add("ALLOWED_ORIGINS='*' is forbidden in production");
+            if (strictValidation) {
+                errors.add("ALLOWED_ORIGINS='*' is forbidden outside dev/test profiles");
             } else {
                 warnings.add("ALLOWED_ORIGINS is '*' — restrict to explicit origins in production");
             }
@@ -139,12 +145,26 @@ public class EnvironmentValidator {
         if (!errors.isEmpty()) {
             log.error("=== ENVIRONMENT VALIDATION FAILED ({} error(s)) ===", errors.size());
             errors.forEach(e -> log.error("  [ERROR] {}", e));
-            if (isProd || (cloudflareTunnelActive && testEndpointsEnabled)) {
+            if (strictValidation || (cloudflareTunnelActive && testEndpointsEnabled)) {
                 throw new IllegalStateException("Application startup aborted due to environment configuration errors.");
             }
         } else {
             log.info("=== Environment validation passed ({} warning(s)) ===", warnings.size());
         }
+    }
+
+    private boolean containsPlaceholder(String value) {
+        if (value == null) {
+            return false;
+        }
+        String lower = value.toLowerCase();
+        return lower.contains("change-me")
+                || lower.contains("change_me")
+                || lower.contains("your-")
+                || lower.contains("your_")
+                || lower.contains("dev-only")
+                || lower.contains("dev_only")
+                || lower.contains("placeholder");
     }
 
     private boolean isBlank(String value) {

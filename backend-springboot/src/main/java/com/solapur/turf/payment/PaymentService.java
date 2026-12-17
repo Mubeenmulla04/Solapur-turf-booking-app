@@ -11,6 +11,9 @@ import com.solapur.turf.common.ApiException;
 import com.solapur.turf.common.TimeProvider;
 import com.solapur.turf.notification.EmailService;
 import com.solapur.turf.notification.NotificationService;
+import com.solapur.turf.refund.RefundService;
+import com.solapur.turf.turf.OwnerService;
+import com.solapur.turf.turf.TurfOwnerRepository;
 import com.solapur.turf.user.User;
 import com.solapur.turf.user.UserRepository;
 import com.solapur.turf.wallet.TopUpRequest;
@@ -25,7 +28,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.LocalDateTime;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -39,7 +45,9 @@ public class PaymentService {
     private final TransactionRepository transactionRepository;
     private final BookingRepository bookingRepository;
     private final UserRepository userRepository;
+    private final TurfOwnerRepository turfOwnerRepository;
     private final WalletService walletService;
+    private final RefundService refundService;
     private final NotificationService notificationService;
     private final EmailService emailService;
     private final PaymentExceptionRepository paymentExceptionRepository;
@@ -55,6 +63,14 @@ public class PaymentService {
 
     @Value("${razorpay.webhook.secret:}")
     private String webhookSecret;
+
+    public static boolean isSandboxKey(String razorpayKey) {
+        return razorpayKey == null || razorpayKey.isBlank()
+                || razorpayKey.startsWith("rzp_test_dummy")
+                || razorpayKey.startsWith("ci-")
+                || "rzp_test_dev_placeholder".equals(razorpayKey)
+                || "rzp_test_replace_with_your_test_key".equals(razorpayKey);
+    }
 
     @Transactional
     public void handleWebhook(String payload, String signature, String eventIdHeader) {
@@ -82,12 +98,17 @@ public class PaymentService {
         JSONObject paymentEntity = payloadObj.has("payment")
                 ? payloadObj.getJSONObject("payment").optJSONObject("entity")
                 : null;
+        JSONObject refundEntity = payloadObj.has("refund")
+                ? payloadObj.getJSONObject("refund").optJSONObject("entity")
+                : null;
 
         String orderId = paymentEntity != null ? paymentEntity.optString("order_id", "") : "";
         String paymentId = paymentEntity != null ? paymentEntity.optString("id", "") : "";
+        String refundId = refundEntity != null ? refundEntity.optString("id", "") : "";
+        String entityKey = !paymentId.isBlank() ? paymentId : (!refundId.isBlank() ? refundId : sha256Hex(payload));
         String eventKey = (eventIdHeader != null && !eventIdHeader.isBlank())
                 ? eventIdHeader.trim()
-                : eventName + ":" + (!paymentId.isBlank() ? paymentId : UUID.randomUUID());
+                : eventName + ":" + entityKey;
 
         if (webhookEventRepository.findByEventId(eventKey).isPresent()) {
             log.info("Skipping duplicate webhook eventKey={}", eventKey);
@@ -98,12 +119,27 @@ public class PaymentService {
                 .eventId(eventKey)
                 .eventType(eventName)
                 .gatewayOrderId(orderId)
-                .gatewayPaymentId(paymentId)
+                .gatewayPaymentId(!paymentId.isBlank() ? paymentId : refundId)
                 .payload(payload.length() > 4000 ? payload.substring(0, 4000) : payload)
                 .status("RECEIVED")
                 .build());
 
         try {
+            if ("refund.processed".equals(eventName) || "refund.failed".equals(eventName)) {
+                if (!refundId.isBlank()) {
+                    refundService.handleGatewayRefundWebhook(
+                            refundId,
+                            "refund.processed".equals(eventName),
+                            refundEntity.optString("status", ""));
+                    webhookLog.setStatus("PROCESSED");
+                } else {
+                    webhookLog.setStatus("IGNORED");
+                }
+                webhookLog.setProcessedAt(timeProvider.nowDateTime());
+                webhookEventRepository.save(webhookLog);
+                return;
+            }
+
             if (!"payment.captured".equals(eventName) && !"payment.failed".equals(eventName)) {
                 webhookLog.setStatus("IGNORED");
                 webhookLog.setProcessedAt(timeProvider.nowDateTime());
@@ -209,6 +245,32 @@ public class PaymentService {
                             .status("created")
                             .build();
                 }
+            } else if (txType == TransactionType.OWNER_SUBSCRIPTION) {
+                if (request.getBookingId() != null) {
+                    throw new ApiException("Unexpected booking reference", HttpStatus.BAD_REQUEST);
+                }
+                turfOwnerRepository.findByUserId(userId)
+                        .orElseThrow(() -> new ApiException("Owner profile not found", HttpStatus.NOT_FOUND));
+                payable = OwnerService.SUBSCRIPTION_FEE_INR;
+                if (request.getAmount() != null && payable.compareTo(request.getAmount()) != 0) {
+                    throw new ApiException("Subscription amount must be ₹" + payable, HttpStatus.BAD_REQUEST);
+                }
+            } else if (txType == TransactionType.WALLET_TOPUP) {
+                if (request.getBookingId() != null) {
+                    throw new ApiException("Unexpected booking reference", HttpStatus.BAD_REQUEST);
+                }
+                if (payable == null || payable.compareTo(new BigDecimal("10.00")) < 0
+                        || payable.compareTo(new BigDecimal("50000.00")) > 0) {
+                    throw new ApiException("Wallet top-up amount must be between ₹10 and ₹50,000", HttpStatus.BAD_REQUEST);
+                }
+            } else if (txType == TransactionType.TOURNAMENT_FEE) {
+                if (request.getBookingId() != null) {
+                    throw new ApiException("Unexpected booking reference", HttpStatus.BAD_REQUEST);
+                }
+                if (payable == null || payable.compareTo(BigDecimal.ONE) < 0
+                        || payable.compareTo(new BigDecimal("100000.00")) > 0) {
+                    throw new ApiException("Invalid tournament registration fee", HttpStatus.BAD_REQUEST);
+                }
             } else if (request.getBookingId() != null) {
                 throw new ApiException("Unexpected booking reference", HttpStatus.BAD_REQUEST);
             }
@@ -224,9 +286,9 @@ public class PaymentService {
             String orderStatus = "created";
 
             boolean isProd = java.util.Arrays.asList(environment.getActiveProfiles()).contains("prod");
-            if (!isProd && "rzp_test_replace_with_your_test_key".equals(keyId)) {
+            if (!isProd && isSandboxKey(keyId)) {
                 orderId = "order_dev_" + UUID.randomUUID().toString().replace("-", "").substring(0, 14);
-                log.debug("Generated local dev sandbox Razorpay orderId={} (set real rzp_test_* keys in deploy/.env for live test checkout)", orderId);
+                log.debug("Generated local dev sandbox Razorpay orderId={}", orderId);
             } else {
                 JSONObject orderRequest = new JSONObject();
                 orderRequest.put("amount", amountInPaise);
@@ -263,7 +325,7 @@ public class PaymentService {
         }
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = ApiException.class)
     public boolean verifySignature(PaymentVerificationRequest request, UUID userId) {
         try {
             JSONObject options = new JSONObject();
@@ -329,7 +391,7 @@ public class PaymentService {
         }
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = ApiException.class)
     public PaymentReceiptDto reconcileBookingPayment(UUID bookingId, UUID requestingUserId, boolean isAdmin) {
         Booking booking = bookingRepository.findByIdForUpdate(bookingId)
                 .orElseThrow(() -> new ApiException("Booking not found", HttpStatus.NOT_FOUND));
@@ -427,6 +489,19 @@ public class PaymentService {
 
             notificationService.sendPushNotification(transaction.getUser().getFcmToken(),
                     "Wallet Recharged", "₹" + transaction.getAmount() + " added to your wallet.");
+            return;
+        }
+
+        if (transaction.getTransactionType() == TransactionType.OWNER_SUBSCRIPTION) {
+            turfOwnerRepository.findByUserId(transaction.getUser().getId()).ifPresent(owner -> {
+                LocalDateTime newExpiry = now.plusDays(30);
+                if (owner.getSubscriptionExpiresAt() != null && owner.getSubscriptionExpiresAt().isAfter(now)) {
+                    newExpiry = owner.getSubscriptionExpiresAt().plusDays(30);
+                }
+                owner.setSubscriptionExpiresAt(newExpiry);
+                owner.setSubscriptionStatus("ACTIVE");
+                turfOwnerRepository.save(owner);
+            });
             return;
         }
 
@@ -533,5 +608,15 @@ public class PaymentService {
                 .paidAt(tx != null && tx.getStatus() == TransactionStatus.SUCCESS ? tx.getUpdatedAt() : null)
                 .receiptNumber("RCPT-" + booking.getId().toString().substring(0, 8).toUpperCase())
                 .build();
+    }
+
+    private String sha256Hex(String input) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] digest = md.digest(input.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest);
+        } catch (Exception e) {
+            return UUID.randomUUID().toString();
+        }
     }
 }

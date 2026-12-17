@@ -1,6 +1,7 @@
 package com.solapur.turf.user;
 import com.solapur.turf.common.ApiResponse;
 import com.solapur.turf.auth.ChangePasswordRequest;
+import com.solapur.turf.common.InvalidRequestException;
 import com.solapur.turf.common.PageResponse;
 import com.solapur.turf.auth.CustomUserDetails;
 import jakarta.validation.Valid;
@@ -17,13 +18,17 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/users")
 @RequiredArgsConstructor
 public class UserController {
+
+    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of(
+            "createdAt", "fullName", "email", "phone", "role", "isActive"
+    );
 
     private final UserService userService;
 
@@ -43,6 +48,8 @@ public class UserController {
                 .fullName(updateDto.getName())
                 .email(updateDto.getEmail())
                 .phone(updateDto.getPhone())
+                .favoriteSports(updateDto.getFavoriteSports())
+                .preferredTimeSlots(updateDto.getPreferredTimeSlots())
                 .build();
         UserDto user = userService.updateUserProfile(userDetails.getUser().getId(), dto);
         return ResponseEntity.ok(ApiResponse.success(user, "User profile updated successfully"));
@@ -51,15 +58,23 @@ public class UserController {
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<PageResponse<UserDto>>> getAllUsers(
-            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "createdAt,desc") String[] sort,
             @RequestParam(required = false) String search,
             @RequestParam(required = false) String role) {
 
-        Sort.Direction direction = sort.length > 1 && sort[1].equalsIgnoreCase("asc")
+        String sortField = (sort != null && sort.length > 0 && sort[0] != null && !sort[0].isBlank())
+                ? sort[0].trim()
+                : "createdAt";
+        if (!ALLOWED_SORT_FIELDS.contains(sortField)) {
+            throw new InvalidRequestException("Invalid sort field: " + sortField);
+        }
+        Sort.Direction direction = (sort != null && sort.length > 1 && "asc".equalsIgnoreCase(sort[1]))
                 ? Sort.Direction.ASC : Sort.Direction.DESC;
-        Pageable pageable = PageRequest.of(page, size, Sort.by(direction, sort[0]));
+        int zeroBasedPage = Math.max(0, page - 1);
+        int clampedSize = Math.min(Math.max(1, size), 100);
+        Pageable pageable = PageRequest.of(zeroBasedPage, clampedSize, Sort.by(direction, sortField));
 
         Page<UserDto> users = userService.getAllUsers(pageable, search, role);
         return ResponseEntity.ok(ApiResponse.success(new PageResponse<>(users), "Users retrieved successfully"));
@@ -108,6 +123,9 @@ public class UserController {
     public ResponseEntity<ApiResponse<String>> changePassword(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @Valid @RequestBody ChangePasswordRequest request) {
+        if (!request.getNewPassword().equals(request.getConfirmPassword())) {
+            throw new InvalidRequestException("New password and confirmation do not match");
+        }
         userService.changePassword(
                 userDetails.getUser().getId(),
                 request.getCurrentPassword(),

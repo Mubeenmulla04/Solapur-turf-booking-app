@@ -16,8 +16,11 @@ import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -106,7 +109,7 @@ public class DatabaseBackupService {
             
             Process process = pb.start();
 
-            // Read error stream if any
+            // Drain error stream if any
             try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getErrorStream(), StandardCharsets.UTF_8))) {
                 String line;
                 while ((line = reader.readLine()) != null) {
@@ -114,12 +117,26 @@ public class DatabaseBackupService {
                 }
             }
 
-            int exitCode = process.waitFor();
+            boolean completed = process.waitFor(5, TimeUnit.MINUTES);
+            if (!completed) {
+                process.destroyForcibly();
+                if (backupFile.exists()) {
+                    // Clean up partial dump file on timeout
+                    boolean deleted = backupFile.delete();
+                    if (!deleted) {
+                        log.warn("Could not remove timed-out backup file {}", fileName);
+                    }
+                }
+                return "Backup failed: database dump timed out after 5 minutes";
+            }
+
+            int exitCode = process.exitValue();
             if (exitCode != 0) {
                 throw new RuntimeException("pg_dump failed with exit code: " + exitCode);
             }
 
-            log.info("Backup successfully written to local file: {}", backupFile.getAbsolutePath());
+            log.info("Backup successfully written locally: {}", fileName);
+            pruneOldLocalBackups(backupDir, 14);
 
             // 4. Try uploading to Google Drive
             boolean uploaded = uploadToGoogleDrive(backupFile);
@@ -127,8 +144,21 @@ public class DatabaseBackupService {
                     : "WARNING: Local backup created but offsite upload did not succeed: " + fileName;
 
         } catch (Exception e) {
-            log.error("Database backup process failed: {}", e.getMessage(), e);
-            return "Backup failed: " + e.getMessage();
+            log.error("Database backup process failed: {}", e.getMessage());
+            return "Backup failed: unable to complete database backup cleanly";
+        }
+    }
+
+    private void pruneOldLocalBackups(File backupDir, int maxToKeep) {
+        File[] files = backupDir.listFiles((dir, name) -> name.startsWith("turf_booking_backup_") && name.endsWith(".sql"));
+        if (files == null || files.length <= maxToKeep) {
+            return;
+        }
+        Arrays.sort(files, Comparator.comparingLong(File::lastModified).reversed());
+        for (int i = maxToKeep; i < files.length; i++) {
+            if (!files[i].delete()) {
+                log.warn("Failed to prune old backup {}", files[i].getName());
+            }
         }
     }
 
@@ -138,14 +168,9 @@ public class DatabaseBackupService {
             return false;
         }
 
-        try {
-            // Get credentials from json string or json file path
-            InputStream credsStream;
-            if (credentialsJson != null && !credentialsJson.isBlank()) {
-                credsStream = new ByteArrayInputStream(credentialsJson.getBytes(StandardCharsets.UTF_8));
-            } else {
-                credsStream = new FileInputStream(credentialsPath);
-            }
+        try (InputStream credsStream = (credentialsJson != null && !credentialsJson.isBlank())
+                ? new ByteArrayInputStream(credentialsJson.getBytes(StandardCharsets.UTF_8))
+                : new FileInputStream(credentialsPath)) {
 
             GoogleCredentials credentials = GoogleCredentials.fromStream(credsStream)
                     .createScoped(Collections.singleton(DriveScopes.DRIVE_FILE));

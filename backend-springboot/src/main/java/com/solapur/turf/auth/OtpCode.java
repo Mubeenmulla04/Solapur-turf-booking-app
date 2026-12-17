@@ -26,7 +26,7 @@ public class OtpCode extends BaseEntity {
     @Column(nullable = false)
     private String email;
 
-    @Column(nullable = false, length = 6)
+    @Column(nullable = false, length = 128)
     private String code;
 
     @Column(nullable = false)

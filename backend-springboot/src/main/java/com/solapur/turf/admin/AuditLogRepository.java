@@ -2,6 +2,8 @@ package com.solapur.turf.admin;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
@@ -13,6 +15,9 @@ public interface AuditLogRepository extends JpaRepository<AuditLog, UUID> {
     List<AuditLog> findTop100ByOrderByTimestampDesc();
 
     List<AuditLog> findByTimestampAfterOrderByTimestampDesc(LocalDateTime timestamp);
+
+    @Query("SELECT a.ipAddress FROM AuditLog a WHERE a.timestamp >= :since AND a.ipAddress IS NOT NULL GROUP BY a.ipAddress HAVING COUNT(a) > :threshold")
+    List<String> findHighFrequencyIps(@Param("since") LocalDateTime since, @Param("threshold") long threshold);
 
     Page<AuditLog> findAllByOrderByTimestampDesc(Pageable pageable);
 

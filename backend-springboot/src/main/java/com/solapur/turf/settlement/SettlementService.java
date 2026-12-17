@@ -141,13 +141,18 @@ public class SettlementService {
             return null;
         }
 
-        List<Booking> candidates = bookingRepository.findUnsettledCompletedBookings(owner.getId(), startDate, endDate);
-        List<Booking> eligibleBookings = candidates.stream()
-                .filter(b -> b.getSettlementId() == null && !settlementItemRepository.existsByBookingId(b.getId()))
-                .toList();
+        List<Booking> eligibleBookings = bookingRepository.findUnsettledCompletedBookings(owner.getId(), startDate, endDate);
 
         if (eligibleBookings.isEmpty()) {
             return null;
+        }
+
+        List<UUID> bookingIds = eligibleBookings.stream().map(Booking::getId).toList();
+        Map<UUID, BigDecimal> refundedByBooking = new java.util.HashMap<>();
+        for (Object[] row : refundRepository.sumProcessedGroupedByBookingIds(bookingIds)) {
+            if (row[0] instanceof UUID id && row[1] instanceof BigDecimal sum) {
+                refundedByBooking.put(id, sum);
+            }
         }
 
         PlatformSettings settings = settingsRepository.getSettings();
@@ -169,7 +174,7 @@ public class SettlementService {
             BigDecimal gross = booking.getFinalAmount() != null
                     ? booking.getFinalAmount().setScale(2, RoundingMode.HALF_UP)
                     : BigDecimal.ZERO;
-            BigDecimal refunded = safeAmount(refundRepository.sumProcessedByBookingId(booking.getId()))
+            BigDecimal refunded = safeAmount(refundedByBooking.get(booking.getId()))
                     .setScale(2, RoundingMode.HALF_UP);
             BigDecimal netRevenue = gross.subtract(refunded).max(BigDecimal.ZERO);
 
@@ -233,13 +238,6 @@ public class SettlementService {
         return mapToDto(savedSettlement);
     }
 
-    @Transactional
-    public void processPendingSettlements() {
-        throw new ApiException(
-                "Automatic live bank transfers are not integrated; mark verified manual/simulated payouts individually",
-                HttpStatus.SERVICE_UNAVAILABLE);
-    }
-
     @Transactional(readOnly = true)
     public Map<String, Object> getSettlementStats() {
         return Map.of(
@@ -254,7 +252,8 @@ public class SettlementService {
     }
 
     private String resolvePayoutMode() {
-        boolean isProd = Arrays.asList(environment.getActiveProfiles()).contains("prod");
+        boolean isProd = Arrays.stream(environment.getActiveProfiles())
+                .anyMatch(p -> "prod".equalsIgnoreCase(p) || "production".equalsIgnoreCase(p));
         return isProd ? "MANUAL_BANK_TRANSFER" : "SIMULATED_DEV";
     }
 

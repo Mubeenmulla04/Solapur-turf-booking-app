@@ -6,7 +6,7 @@ SELECT id, turf_id, booking_date, start_time, end_time FROM bookings WHERE end_t
 SELECT a.id AS booking_a, b.id AS booking_b, a.turf_id, a.booking_date
 FROM bookings a JOIN bookings b ON a.turf_id=b.turf_id AND a.booking_date=b.booking_date
  AND a.id < b.id AND a.start_time < b.end_time AND b.start_time < a.end_time
-WHERE a.booking_status <> 'CANCELLED' AND b.booking_status <> 'CANCELLED';
+WHERE a.booking_status NOT IN ('CANCELLED', 'EXPIRED') AND b.booking_status NOT IN ('CANCELLED', 'EXPIRED');
 -- Duplicate successful booking payments.
 SELECT booking_id, count(*) FROM transactions
 WHERE transaction_type='BOOKING_PAYMENT' AND status='SUCCESS' AND booking_id IS NOT NULL

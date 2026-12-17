@@ -18,7 +18,6 @@ import com.solapur.turf.payment.TransactionRepository;
 import com.solapur.turf.payment.TransactionStatus;
 import com.solapur.turf.payment.TransactionType;
 import com.solapur.turf.refund.RefundService;
-import com.solapur.turf.settlement.SettlementService;
 import com.solapur.turf.turf.AvailabilitySlot;
 import com.solapur.turf.turf.AvailabilitySlotRepository;
 import com.solapur.turf.turf.DynamicPricingRule;
@@ -74,7 +73,7 @@ public class BookingService {
     private final TransactionRepository transactionRepository;
     private final PaymentService paymentService;
     private final RefundService refundService;
-    private final SettlementService settlementService;
+    private final CouponRepository couponRepository;
     private final EmailService emailService;
     private final PlatformSettingsRepository settingsRepository;
     private final TimeProvider timeProvider;
@@ -238,10 +237,45 @@ public class BookingService {
 
         PriceBreakdown breakdown = calculatePriceBreakdown(
                 turf, request.getBookingDate(), request.getStartTime(), request.getEndTime());
-        BigDecimal finalAmount = breakdown.finalAmount();
-        if (finalAmount.compareTo(BigDecimal.ONE) < 0) {
+        BigDecimal totalBeforeDiscount = breakdown.finalAmount();
+        if (totalBeforeDiscount.compareTo(BigDecimal.ONE) < 0) {
             throw new InvalidRequestException("Calculated booking amount must be at least ₹1");
         }
+
+        Coupon appliedCoupon = null;
+        BigDecimal discountAmount = BigDecimal.ZERO;
+        if (request.getCouponCode() != null && !request.getCouponCode().isBlank()) {
+            String normalizedCode = request.getCouponCode().trim();
+            appliedCoupon = couponRepository.findByCodeIgnoreCaseAndIsActiveTrue(normalizedCode)
+                    .orElseThrow(() -> new InvalidRequestException("Invalid or inactive coupon code"));
+            if ((appliedCoupon.getValidFrom() != null && now.isBefore(appliedCoupon.getValidFrom()))
+                    || (appliedCoupon.getValidUntil() != null && now.isAfter(appliedCoupon.getValidUntil()))) {
+                throw new InvalidRequestException("Coupon is expired or not yet active");
+            }
+            if (appliedCoupon.getUsageLimit() != null && appliedCoupon.getTimesUsed() >= appliedCoupon.getUsageLimit()) {
+                throw new InvalidRequestException("Coupon usage limit reached");
+            }
+            if (appliedCoupon.getMinAmount() != null && totalBeforeDiscount.compareTo(appliedCoupon.getMinAmount()) < 0) {
+                throw new InvalidRequestException("Minimum booking amount for coupon is ₹" + appliedCoupon.getMinAmount());
+            }
+            if (appliedCoupon.getDiscountType() == DiscountType.PERCENTAGE) {
+                discountAmount = totalBeforeDiscount
+                        .multiply(appliedCoupon.getDiscountValue())
+                        .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+                if (appliedCoupon.getMaxDiscount() != null && discountAmount.compareTo(appliedCoupon.getMaxDiscount()) > 0) {
+                    discountAmount = appliedCoupon.getMaxDiscount().setScale(2, RoundingMode.HALF_UP);
+                }
+            } else {
+                discountAmount = appliedCoupon.getDiscountValue().setScale(2, RoundingMode.HALF_UP);
+            }
+            if (discountAmount.compareTo(totalBeforeDiscount) >= 0) {
+                discountAmount = totalBeforeDiscount.subtract(BigDecimal.ONE).max(BigDecimal.ZERO);
+            }
+            appliedCoupon.setTimesUsed(appliedCoupon.getTimesUsed() + 1);
+            couponRepository.save(appliedCoupon);
+        }
+
+        BigDecimal finalAmount = totalBeforeDiscount.subtract(discountAmount).max(BigDecimal.ONE).setScale(2, RoundingMode.HALF_UP);
 
         BigDecimal commissionPct = (settings != null && settings.getPlatformFeePercentage() != null)
                 ? settings.getPlatformFeePercentage()
@@ -259,6 +293,8 @@ public class BookingService {
                 .durationHours(breakdown.durationHours())
                 .baseAmount(breakdown.baseAmount())
                 .peakSurcharge(breakdown.surcharge())
+                .coupon(appliedCoupon)
+                .discountAmount(discountAmount)
                 .finalAmount(finalAmount)
                 .platformCommission(platformCommission)
                 .ownerShare(ownerShare)
@@ -384,17 +420,6 @@ public class BookingService {
         }
 
         Booking saved = bookingRepository.save(booking);
-
-        try {
-            LocalDate today = timeProvider.today();
-            settlementService.generateSettlementForOwner(
-                    booking.getTurf().getOwner(),
-                    today.withDayOfMonth(1),
-                    today);
-        } catch (Exception ex) {
-            log.warn("Deferred settlement calculation after completion {}: {}", saved.getId(), ex.getMessage());
-        }
-
         return mapToDto(saved);
     }
 
@@ -428,9 +453,15 @@ public class BookingService {
                 .orElseThrow(() -> new ResourceNotFoundException("Booking", "id", bookingId));
 
         validateCancellationPermission(booking, userId);
-        validateCancellationEligibility(booking);
+        boolean isOwnerInitiated = booking.getTurf().getOwner() != null
+                && booking.getTurf().getOwner().getUser().getId().equals(userId)
+                && !booking.getUser().getId().equals(userId);
+        int minHours = resolveMinimumCancellationHours();
+        validateCancellationEligibility(booking, isOwnerInitiated, minHours);
 
-        BigDecimal refundAmount = refundService.calculateCancellationRefundAmount(booking);
+        BigDecimal refundAmount = isOwnerInitiated
+                ? refundService.calculateOwnerCancellationRefundAmount(booking)
+                : refundService.calculateCancellationRefundAmount(booking);
 
         booking.setBookingStatus(BookingStatus.CANCELLED);
         booking.setCancellationReason(request.getReason());
@@ -465,15 +496,17 @@ public class BookingService {
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Booking", "id", bookingId));
 
+        int minHours = resolveMinimumCancellationHours();
         Map<String, Object> policy = new HashMap<>();
         policy.put("bookingId", bookingId);
         policy.put("bookingDate", booking.getBookingDate());
         policy.put("bookingTime", booking.getStartTime());
         policy.put("totalAmount", booking.getFinalAmount());
+        policy.put("minimumCancellationHours", minHours);
         policy.put("cancellationDeadline",
-                LocalDateTime.of(booking.getBookingDate(), booking.getStartTime()).minusHours(2));
-        policy.put("refundPolicy", getRefundPolicy());
-        policy.put("isCancellable", isCancellable(booking));
+                LocalDateTime.of(booking.getBookingDate(), booking.getStartTime()).minusHours(minHours));
+        policy.put("refundPolicy", getRefundPolicy(minHours));
+        policy.put("isCancellable", isCancellable(booking, minHours));
         policy.put("estimatedRefund", refundService.calculateCancellationRefundAmount(booking));
         return policy;
     }
@@ -702,13 +735,9 @@ public class BookingService {
         LocalTime opening = turf.getOpeningTime();
         LocalTime closing = turf.getClosingTime();
         if (opening != null && closing != null) {
-            boolean isWithinHours;
-            if (opening.isBefore(closing)) {
-                isWithinHours = !start.isBefore(opening) && !end.isAfter(closing);
-            } else {
-                isWithinHours = (!start.isBefore(opening) || !start.isAfter(closing))
-                        && (!end.isBefore(opening) || !end.isAfter(closing));
-            }
+            boolean isWithinHours = opening.isBefore(closing)
+                    && !start.isBefore(opening)
+                    && !end.isAfter(closing);
             if (!isWithinHours) {
                 throw new InvalidRequestException(
                         "Booking time must be within turf operating hours: " + opening + " to " + closing);
@@ -792,45 +821,53 @@ public class BookingService {
         throw new InvalidRequestException("You don't have permission to cancel this booking");
     }
 
-    private void validateCancellationEligibility(Booking booking) {
+    private int resolveMinimumCancellationHours() {
+        PlatformSettings settings = settingsRepository.getSettings();
+        return (settings != null && settings.getMinimumCancellationHours() != null
+                && settings.getMinimumCancellationHours() >= 0)
+                ? settings.getMinimumCancellationHours()
+                : 2;
+    }
+
+    private void validateCancellationEligibility(Booking booking, boolean isOwnerInitiated, int minHours) {
         if (booking.getBookingStatus() == BookingStatus.CANCELLED) {
             throw new InvalidRequestException("Booking is already cancelled");
         }
         if (booking.getBookingStatus() == BookingStatus.EXPIRED) {
             throw new InvalidRequestException("Booking reservation has already expired");
         }
-        if (booking.getBookingStatus() == BookingStatus.CANCELLATION_REQUESTED) {
-            throw new InvalidRequestException("Cancellation request already submitted");
-        }
         if (booking.getBookingStatus() == BookingStatus.COMPLETED) {
             throw new InvalidRequestException("Cannot cancel a completed booking");
         }
 
-        LocalDateTime bookingDT = LocalDateTime.of(booking.getBookingDate(), booking.getStartTime());
-        if (Duration.between(timeProvider.nowDateTime(), bookingDT).toHours() < 2) {
-            throw new InvalidRequestException("Cannot cancel less than 2 hours before start time");
+        if (!isOwnerInitiated) {
+            LocalDateTime bookingDT = LocalDateTime.of(booking.getBookingDate(), booking.getStartTime());
+            if (Duration.between(timeProvider.nowDateTime(), bookingDT).toHours() < minHours) {
+                throw new InvalidRequestException(
+                        "Cannot cancel less than " + minHours + " hours before start time");
+            }
         }
     }
 
-    private Map<String, Object> getRefundPolicy() {
+    private Map<String, Object> getRefundPolicy(int minHours) {
         Map<String, Object> policy = new HashMap<>();
         policy.put("fullRefundHours", 48);
         policy.put("partialRefundHours", 24);
-        policy.put("minimumRefundHours", 2);
+        policy.put("minimumRefundHours", minHours);
         policy.put("fullRefundPercentage", 100);
         policy.put("partialRefundPercentage", 50);
         policy.put("minimumRefundPercentage", 25);
         return policy;
     }
 
-    private boolean isCancellable(Booking booking) {
+    private boolean isCancellable(Booking booking, int minHours) {
         if (booking.getBookingStatus() == BookingStatus.CANCELLED
                 || booking.getBookingStatus() == BookingStatus.EXPIRED
                 || booking.getBookingStatus() == BookingStatus.COMPLETED) {
             return false;
         }
         LocalDateTime bookingDT = LocalDateTime.of(booking.getBookingDate(), booking.getStartTime());
-        return Duration.between(timeProvider.nowDateTime(), bookingDT).toHours() >= 2;
+        return Duration.between(timeProvider.nowDateTime(), bookingDT).toHours() >= minHours;
     }
 
     private void validateReschedulePermission(Booking booking, UUID userId) {

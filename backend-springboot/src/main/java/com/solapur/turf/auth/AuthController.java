@@ -8,9 +8,11 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -39,6 +41,17 @@ public class AuthController {
                 .body(ApiResponse.created(authResponse, "Registration successful"));
     }
 
+    @PostMapping(value = "/owner-documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ApiResponse<java.util.Map<String, Object>>> uploadPendingOwnerDocument(
+            @RequestParam("email") String email,
+            @RequestParam("password") String password,
+            @RequestParam("documentType") String documentType,
+            @RequestParam("file") MultipartFile file) {
+        return ResponseEntity.ok(ApiResponse.success(
+                authService.uploadPendingOwnerDocument(email, password, documentType, file),
+                "Verification document uploaded successfully"));
+    }
+
     @PostMapping("/login")
     public ResponseEntity<ApiResponse<AuthResponse>> login(
             @Valid @RequestBody LoginRequest request,
@@ -55,6 +68,7 @@ public class AuthController {
 
         try {
             AuthResponse authResponse = authService.login(request);
+            securityAuditService.resetFailedLogins(identifier, clientIp);
             return ResponseEntity.ok(ApiResponse.success(authResponse, "Login successful"));
         } catch (Exception e) {
             securityAuditService.recordFailedLogin(identifier, clientIp);
@@ -98,7 +112,8 @@ public class AuthController {
     public ResponseEntity<ApiResponse<Object>> requestForgotPassword(
             @Valid @RequestBody ForgotPasswordRequest request) {
         authService.sendForgotPasswordOtp(request.getEmail());
-        return ResponseEntity.ok(ApiResponse.success(null, "OTP sent to your email"));
+        return ResponseEntity.ok(ApiResponse.success(
+                null, "If an account exists for that email, an OTP has been sent"));
     }
 
     @PostMapping("/forgot-password/reset")

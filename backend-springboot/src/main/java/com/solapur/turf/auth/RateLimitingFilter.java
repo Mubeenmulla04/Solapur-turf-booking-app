@@ -1,4 +1,6 @@
 package com.solapur.turf.auth;
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import com.solapur.turf.common.TrustedIpResolver;
 import io.github.bucket4j.Bandwidth;
 import io.github.bucket4j.Bucket;
@@ -15,8 +17,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.time.Duration;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Slf4j
 @Component
@@ -25,11 +25,10 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 
     private final TrustedIpResolver trustedIpResolver;
 
-    // Store buckets per IP address
-    private final Map<String, Bucket> cache = new ConcurrentHashMap<>();
-    private static final int MAX_BUCKETS = 20000;
-    private final Bucket overflowBucket = Bucket.builder()
-            .addLimit(Bandwidth.builder().capacity(100).refillIntervally(100, Duration.ofMinutes(1)).build())
+    // Bounded per-IP/category token buckets with automatic idle eviction (no global lock)
+    private final Cache<String, Bucket> cache = Caffeine.newBuilder()
+            .maximumSize(20_000)
+            .expireAfterAccess(Duration.ofHours(2))
             .build();
 
     // Default rate limit: configurable per-IP general API capacity
@@ -37,13 +36,16 @@ public class RateLimitingFilter extends OncePerRequestFilter {
     private int defaultCapacity = 600;
     private static final Duration DEFAULT_REFILL_DURATION = Duration.ofMinutes(1);
 
-    // Strict rate limit for auth endpoints: 10 requests per minute
-    private static final int AUTH_CAPACITY = 10;
+    // Strict rate limit for auth endpoints: configurable, defaults to 10 requests per minute
+    @Value("${app.rate-limit.auth-per-minute:10}")
+    private int authCapacity = 10;
     private static final Duration AUTH_REFILL_DURATION = Duration.ofMinutes(1);
 
-    // Very strict for password reset: 3 requests per hour
-    private static final int PASSWORD_RESET_CAPACITY = 3;
-    private static final Duration PASSWORD_RESET_REFILL_DURATION = Duration.ofHours(1);
+    // Password reset request: 5 requests per hour; OTP submit verification: 15 requests per 15 minutes
+    private static final int PASSWORD_RESET_REQUEST_CAPACITY = 5;
+    private static final Duration PASSWORD_RESET_REQUEST_DURATION = Duration.ofHours(1);
+    private static final int PASSWORD_RESET_SUBMIT_CAPACITY = 15;
+    private static final Duration PASSWORD_RESET_SUBMIT_DURATION = Duration.ofMinutes(15);
 
     @Override
     protected void doFilterInternal(
@@ -75,34 +77,27 @@ public class RateLimitingFilter extends OncePerRequestFilter {
     /**
      * Resolve or create a bucket for the given IP and endpoint
      */
-    private synchronized Bucket resolveBucket(String clientIp, String requestUri) {
-        String category = requestUri.contains("/api/auth/forgot-password") ? "reset"
+    private Bucket resolveBucket(String clientIp, String requestUri) {
+        String category = requestUri.contains("/api/auth/forgot-password/request") ? "reset_request"
+                : requestUri.contains("/api/auth/forgot-password/reset") ? "reset_submit"
+                : requestUri.contains("/api/auth/forgot-password") ? "reset"
                 : (requestUri.contains("/api/auth/login") || requestUri.contains("/api/auth/register")) ? "auth" : "general";
         String key = clientIp + ":" + category;
-        if (!cache.containsKey(key) && cache.size() >= MAX_BUCKETS) {
-            return overflowBucket;
+        return cache.get(key, k -> createBucket(category));
+    }
+
+    private Bucket createBucket(String category) {
+        Bandwidth limit;
+        if ("auth".equals(category)) {
+            limit = Bandwidth.builder().capacity(authCapacity).refillIntervally(authCapacity, AUTH_REFILL_DURATION).build();
+        } else if ("reset_request".equals(category) || "reset".equals(category)) {
+            limit = Bandwidth.builder().capacity(PASSWORD_RESET_REQUEST_CAPACITY).refillIntervally(PASSWORD_RESET_REQUEST_CAPACITY, PASSWORD_RESET_REQUEST_DURATION).build();
+        } else if ("reset_submit".equals(category)) {
+            limit = Bandwidth.builder().capacity(PASSWORD_RESET_SUBMIT_CAPACITY).refillIntervally(PASSWORD_RESET_SUBMIT_CAPACITY, PASSWORD_RESET_SUBMIT_DURATION).build();
+        } else {
+            limit = Bandwidth.builder().capacity(defaultCapacity).refillIntervally(defaultCapacity, DEFAULT_REFILL_DURATION).build();
         }
-        
-        return cache.computeIfAbsent(key, k -> {
-            // Different rate limits based on endpoint sensitivity
-            Bandwidth limit;
-            
-            if (requestUri.contains("/api/auth/login") ||
-                requestUri.contains("/api/auth/register")) {
-                // Auth endpoints: 10 requests per minute
-                limit = Bandwidth.builder().capacity(AUTH_CAPACITY).refillIntervally(AUTH_CAPACITY, AUTH_REFILL_DURATION).build();
-            } else if (requestUri.contains("/api/auth/forgot-password")) {
-                // Password reset: 3 requests per hour
-                limit = Bandwidth.builder().capacity(PASSWORD_RESET_CAPACITY).refillIntervally(PASSWORD_RESET_CAPACITY, PASSWORD_RESET_REFILL_DURATION).build();
-            } else {
-                // Default: configurable requests per minute
-                limit = Bandwidth.builder().capacity(defaultCapacity).refillIntervally(defaultCapacity, DEFAULT_REFILL_DURATION).build();
-            }
-            
-            return Bucket.builder()
-                    .addLimit(limit)
-                    .build();
-        });
+        return Bucket.builder().addLimit(limit).build();
     }
 
     /**

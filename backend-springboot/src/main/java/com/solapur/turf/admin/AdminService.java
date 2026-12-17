@@ -108,23 +108,35 @@ public class AdminService {
 
     // ── Push Notification Broadcast ───────────────────────────────────────────
 
+    @Transactional
     public Map<String, Object> broadcastNotification(String title, String message, String audience) {
         addAuditEntry("ADMIN", "Broadcast sent [" + audience + "]: " + title);
-        
+
         List<User> targetUsers;
         if ("OWNERS".equalsIgnoreCase(audience)) {
-            targetUsers = userRepository.findByRoleAndFcmTokenIsNotNull(com.solapur.turf.auth.UserRole.OWNER);
-        } else if ("PLAYERS".equalsIgnoreCase(audience)) {
-            targetUsers = userRepository.findByRoleAndFcmTokenIsNotNull(com.solapur.turf.auth.UserRole.USER);
+            targetUsers = userRepository.findAll().stream()
+                    .filter(u -> u.isActive() && u.getRole() == com.solapur.turf.auth.UserRole.OWNER)
+                    .toList();
+        } else if ("USERS".equalsIgnoreCase(audience) || "PLAYERS".equalsIgnoreCase(audience)) {
+            targetUsers = userRepository.findAll().stream()
+                    .filter(u -> u.isActive() && u.getRole() == com.solapur.turf.auth.UserRole.USER)
+                    .toList();
+        } else if ("ADMIN".equalsIgnoreCase(audience)) {
+            targetUsers = userRepository.findAll().stream()
+                    .filter(u -> u.isActive() && u.getRole() == com.solapur.turf.auth.UserRole.ADMIN)
+                    .toList();
         } else {
-            targetUsers = userRepository.findByFcmTokenIsNotNull();
+            targetUsers = userRepository.findAll().stream()
+                    .filter(User::isActive)
+                    .toList();
         }
 
-        int successCount = 0;
+        int pushSentCount = 0;
         for (User user : targetUsers) {
+            notificationService.persistNotification(user, title, message, "BROADCAST");
             if (user.getFcmToken() != null && !user.getFcmToken().isBlank()) {
                 notificationService.sendPushNotification(user.getFcmToken(), title, message);
-                successCount++;
+                pushSentCount++;
             }
         }
 
@@ -135,7 +147,8 @@ public class AdminService {
         result.put("audience", audience != null ? audience : "ALL");
         result.put("sentAt", LocalDateTime.now().toString());
         result.put("estimatedReach", targetUsers.size());
-        result.put("actualSent", successCount);
+        result.put("inAppDelivered", targetUsers.size());
+        result.put("actualSent", pushSentCount);
         return result;
     }
 
@@ -148,17 +161,18 @@ public class AdminService {
     @Transactional
     public PlatformSettings updateSettings(PlatformSettings updates) {
         PlatformSettings existing = settingsRepository.getSettings();
-        
+
         if (updates.getPlatformName() != null) existing.setPlatformName(updates.getPlatformName());
         if (updates.getPlatformFeePercentage() != null) existing.setPlatformFeePercentage(updates.getPlatformFeePercentage());
         if (updates.getPartialAdvanceAmount() != null) existing.setPartialAdvanceAmount(updates.getPartialAdvanceAmount());
         if (updates.getSupportEmail() != null) existing.setSupportEmail(updates.getSupportEmail());
         if (updates.getSupportContact() != null) existing.setSupportContact(updates.getSupportContact());
         if (updates.getMinimumCancellationHours() != null) existing.setMinimumCancellationHours(updates.getMinimumCancellationHours());
+        if (updates.getMaximumAdvanceBookingDays() != null) existing.setMaximumAdvanceBookingDays(updates.getMaximumAdvanceBookingDays());
         if (updates.getMaxBookingsPerUser() != null) existing.setMaxBookingsPerUser(updates.getMaxBookingsPerUser());
-        
+
         existing.setMaintenanceMode(updates.isMaintenanceMode());
-        
+
         addAuditEntry("ADMIN", "Platform settings updated");
         return settingsRepository.save(existing);
     }
@@ -220,7 +234,7 @@ public class AdminService {
 
     @Transactional(readOnly = true)
     public List<TurfListing> getAllTurfs() {
-        return turfListingRepository.findAll();
+        return turfListingRepository.findAllWithOwnerOrderByCreatedAtDesc();
     }
 
     @Transactional
@@ -230,6 +244,16 @@ public class AdminService {
                 .orElseThrow(() -> new ApiException("Turf not found", HttpStatus.NOT_FOUND));
         turf.setActive(isActive);
         addAuditEntry("ADMIN", (isActive ? "Enabled" : "Disabled") + " turf: " + turf.getName());
+        return turfListingRepository.save(turf);
+    }
+
+    @Transactional
+    @CacheEvict(value = "activeTurfs", allEntries = true)
+    public TurfListing verifyTurf(UUID turfId, boolean isVerified) {
+        TurfListing turf = turfListingRepository.findById(turfId)
+                .orElseThrow(() -> new ApiException("Turf not found", HttpStatus.NOT_FOUND));
+        turf.setVerified(isVerified);
+        addAuditEntry("ADMIN", (isVerified ? "Verified" : "Unverified") + " turf: " + turf.getName());
         return turfListingRepository.save(turf);
     }
 

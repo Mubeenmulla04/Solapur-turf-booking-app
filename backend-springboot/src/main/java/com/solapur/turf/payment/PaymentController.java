@@ -2,9 +2,11 @@ package com.solapur.turf.payment;
 
 import com.solapur.turf.auth.CustomUserDetails;
 import com.solapur.turf.auth.UserRole;
+import com.solapur.turf.common.ApiException;
 import com.solapur.turf.common.ApiResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -23,26 +25,34 @@ public class PaymentController {
     private final PaymentService paymentService;
 
     @PostMapping("/create-order")
-    public ResponseEntity<PaymentOrderResponse> createOrder(
+    public ResponseEntity<ApiResponse<PaymentOrderResponse>> createOrder(
             @Valid @RequestBody PaymentOrderRequest request,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
-        return ResponseEntity.ok(paymentService.createOrder(request, userDetails.getUser().getId()));
+        PaymentOrderResponse order = paymentService.createOrder(request, userDetails.getUser().getId());
+        return ResponseEntity.ok(ApiResponse.success(order, "Payment order created successfully"));
     }
 
     @PostMapping("/verify")
-    public ResponseEntity<Map<String, Boolean>> verifyPayment(
+    public ResponseEntity<ApiResponse<Map<String, Boolean>>> verifyPayment(
             @Valid @RequestBody PaymentVerificationRequest request,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
         boolean isValid = paymentService.verifySignature(request, userDetails.getUser().getId());
-        return ResponseEntity.ok(Collections.singletonMap("success", isValid));
+        if (!isValid) {
+            throw new ApiException("Invalid payment signature", HttpStatus.BAD_REQUEST);
+        }
+        return ResponseEntity.ok(ApiResponse.success(
+                Collections.singletonMap("success", true),
+                "Payment verified successfully"));
     }
 
     @PostMapping("/failure")
-    public ResponseEntity<Map<String, String>> handleFailure(
+    public ResponseEntity<ApiResponse<Map<String, String>>> handleFailure(
             @Valid @RequestBody PaymentFailureRequest request,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
         paymentService.handlePaymentFailure(request, userDetails.getUser().getId());
-        return ResponseEntity.ok(Collections.singletonMap("status", "Handled"));
+        return ResponseEntity.ok(ApiResponse.success(
+                Collections.singletonMap("status", "Handled"),
+                "Payment failure recorded"));
     }
 
     @PostMapping("/bookings/{bookingId}/reconcile")

@@ -2,9 +2,11 @@ package com.solapur.turf.turf;
 
 import com.solapur.turf.booking.Booking;
 import com.solapur.turf.booking.BookingRepository;
+import com.solapur.turf.common.ApiException;
 import com.solapur.turf.common.ResourceNotFoundException;
 import com.solapur.turf.common.TimeProvider;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,22 +31,30 @@ public class SlotService {
 
     @Transactional(readOnly = true)
     public List<AvailabilitySlotDto> getAvailableSlots(UUID turfId, LocalDate date) {
-        return generateSlots(turfId, date).stream()
+        return generateSlots(turfId, date, true).stream()
                 .filter(slot -> slot.getStatus() == SlotStatus.AVAILABLE)
                 .toList();
     }
 
     @Transactional(readOnly = true)
     public List<AvailabilitySlotDto> getAllSlots(UUID turfId, LocalDate date) {
-        return generateSlots(turfId, date);
+        return generateSlots(turfId, date, false);
     }
 
-    private List<AvailabilitySlotDto> generateSlots(UUID turfId, LocalDate date) {
+    private List<AvailabilitySlotDto> generateSlots(UUID turfId, LocalDate date, boolean requirePubliclyBookable) {
         LocalDateTime nowDt = timeProvider.nowDateTime();
         LocalDate today = nowDt.toLocalDate();
         LocalTime nowTime = nowDt.toLocalTime();
         boolean isToday = date.equals(today);
         boolean isPastDate = date.isBefore(today);
+
+        TurfListing turf = turfListingRepository.findById(turfId)
+                .orElseThrow(() -> new ResourceNotFoundException("Turf", "id", turfId));
+
+        if (requirePubliclyBookable && (!turf.isActive() || !turf.isVerified()
+                || !TurfService.isOwnerSubscriptionValid(turf.getOwner(), nowDt))) {
+            throw new ApiException("Turf is not available for booking", HttpStatus.NOT_FOUND);
+        }
 
         List<Booking> existingBookings = bookingRepository.findActiveByTurfIdAndDate(turfId, date)
                 .stream()
@@ -52,8 +62,6 @@ public class SlotService {
                 .toList();
 
         List<AvailabilitySlot> explicitSlots = availabilitySlotRepository.findByTurfIdAndDate(turfId, date);
-        TurfListing turf = turfListingRepository.findById(turfId)
-                .orElseThrow(() -> new ResourceNotFoundException("Turf", "id", turfId));
 
         List<DynamicPricingRule> rules = dynamicPricingRuleRepository.findByTurfIdAndIsActiveTrue(turfId);
 
@@ -61,6 +69,9 @@ public class SlotService {
         LocalTime closing = turf.getClosingTime() != null ? turf.getClosingTime() : LocalTime.of(23, 0);
 
         List<AvailabilitySlotDto> dailySlots = new ArrayList<>();
+        if (!opening.isBefore(closing)) {
+            return dailySlots;
+        }
         LocalTime currentSlotTime = opening;
 
         while (currentSlotTime.isBefore(closing)) {

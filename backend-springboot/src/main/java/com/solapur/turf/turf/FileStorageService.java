@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -73,7 +74,9 @@ public class FileStorageService {
                 throw new ApiException("Invalid file path", HttpStatus.BAD_REQUEST);
             }
 
-            Files.copy(file.getInputStream(), targetLocation, StandardCopyOption.REPLACE_EXISTING);
+            try (InputStream in = file.getInputStream()) {
+                Files.copy(in, targetLocation, StandardCopyOption.REPLACE_EXISTING);
+            }
             return "/api/files/" + subFolder + "/" + safeFileName;
         } catch (IOException ex) {
             throw new ApiException("Could not store file. Please try again.", HttpStatus.INTERNAL_SERVER_ERROR);

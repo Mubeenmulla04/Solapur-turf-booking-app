@@ -3,6 +3,7 @@ package com.solapur.turf.booking;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Repository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -25,21 +27,22 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
 
     Optional<Booking> findByUserIdAndIdempotencyKey(UUID userId, String idempotencyKey);
 
-    @Query(value = "SELECT b FROM Booking b JOIN FETCH b.turf WHERE b.user.id = :userId",
+    @Query(value = "SELECT b FROM Booking b JOIN FETCH b.turf LEFT JOIN FETCH b.turf.owner JOIN FETCH b.user WHERE b.user.id = :userId",
            countQuery = "SELECT COUNT(b) FROM Booking b WHERE b.user.id = :userId")
     Page<Booking> findByUserId(@Param("userId") UUID userId, Pageable pageable);
 
-    @Query(value = "SELECT b FROM Booking b JOIN FETCH b.turf WHERE b.turf.id = :turfId",
+    @Query(value = "SELECT b FROM Booking b JOIN FETCH b.turf LEFT JOIN FETCH b.turf.owner JOIN FETCH b.user WHERE b.turf.id = :turfId",
            countQuery = "SELECT COUNT(b) FROM Booking b WHERE b.turf.id = :turfId")
     Page<Booking> findByTurfId(@Param("turfId") UUID turfId, Pageable pageable);
 
-    @Query(value = "SELECT b FROM Booking b JOIN FETCH b.turf WHERE b.turf.owner.id = :ownerId",
+    @Query(value = "SELECT b FROM Booking b JOIN FETCH b.turf LEFT JOIN FETCH b.turf.owner JOIN FETCH b.user WHERE b.turf.owner.id = :ownerId",
            countQuery = "SELECT COUNT(b) FROM Booking b WHERE b.turf.owner.id = :ownerId")
     Page<Booking> findByTurfOwnerId(@Param("ownerId") UUID ownerId, Pageable pageable);
 
-    @Query("SELECT b FROM Booking b WHERE b.turf.owner.id = :ownerId")
+    @Query("SELECT b FROM Booking b JOIN FETCH b.turf LEFT JOIN FETCH b.turf.owner JOIN FETCH b.user WHERE b.turf.owner.id = :ownerId")
     List<Booking> findAllByTurfOwnerId(@Param("ownerId") UUID ownerId);
 
+    @EntityGraph(attributePaths = {"turf", "turf.owner", "user"})
     Page<Booking> findByBookingStatus(BookingStatus status, Pageable pageable);
 
     @Query("SELECT b FROM Booking b WHERE b.turf.id = :turfId AND b.bookingDate = :date " +
@@ -67,7 +70,8 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
            "AND b.bookingDate BETWEEN :startDate AND :endDate " +
            "AND b.bookingStatus = com.solapur.turf.booking.BookingStatus.COMPLETED " +
            "AND b.paymentStatus IN (com.solapur.turf.payment.PaymentStatus.PAID, com.solapur.turf.payment.PaymentStatus.COMPLETED) " +
-           "AND b.settlementId IS NULL")
+           "AND b.settlementId IS NULL " +
+           "AND NOT EXISTS (SELECT 1 FROM SettlementItem si WHERE si.booking.id = b.id)")
     List<Booking> findUnsettledCompletedBookings(
             @Param("ownerId") UUID ownerId,
             @Param("startDate") LocalDate startDate,
@@ -78,7 +82,11 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
 
     boolean existsByUserIdAndTurfIdAndBookingStatus(UUID userId, UUID turfId, BookingStatus status);
 
+    boolean existsByUserIdAndTurfIdAndBookingStatusIn(UUID userId, UUID turfId, Collection<BookingStatus> statuses);
+
     boolean existsByUserIdAndTurfId(UUID userId, UUID turfId);
+
+    boolean existsByTurfId(UUID turfId);
 
     @Query("SELECT COALESCE(SUM(b.finalAmount), 0) FROM Booking b WHERE b.finalAmount IS NOT NULL " +
            "AND b.paymentStatus IN (com.solapur.turf.payment.PaymentStatus.PAID, com.solapur.turf.payment.PaymentStatus.COMPLETED) " +

@@ -4,6 +4,10 @@ import com.solapur.turf.auth.CustomUserDetails;
 import com.solapur.turf.common.ApiResponse;
 import com.solapur.turf.common.PageResponse;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
@@ -76,7 +80,7 @@ public class RefundController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<RefundDto>> cancelRefund(
             @PathVariable UUID id,
-            @RequestBody CancelRefundRequest request) {
+            @Valid @RequestBody CancelRefundRequest request) {
         RefundDto refund = refundService.cancelRefund(id, request.getReason());
         return ResponseEntity.ok(ApiResponse.success(refund, "Refund cancelled successfully"));
     }
@@ -101,9 +105,13 @@ public class RefundController {
     }
 
     public static class RefundRequest {
+        @NotNull(message = "Booking ID is required")
         private UUID bookingId;
+        @Size(max = 500, message = "Reason must be 500 characters or fewer")
         private String reason;
+        @Size(max = 32, message = "Refund method must be 32 characters or fewer")
         private String refundMethod; // "ORIGINAL_PAYMENT", "WALLET"
+        @DecimalMin(value = "0.01", message = "Requested amount must be positive")
         private BigDecimal requestedAmount;
 
         public UUID getBookingId() { return bookingId; }
@@ -117,9 +125,12 @@ public class RefundController {
     }
 
     public static class ProcessRefundRequest {
+        @NotBlank(message = "Action is required (APPROVE or REJECT)")
         private String action; // "APPROVE", "REJECT"
         private String processedBy;
+        @Size(max = 500, message = "Notes must be 500 characters or fewer")
         private String notes;
+        @DecimalMin(value = "0.01", message = "Approved amount must be positive")
         private BigDecimal approvedAmount;
 
         public String getAction() { return action; }
@@ -133,6 +144,7 @@ public class RefundController {
     }
 
     public static class CancelRefundRequest {
+        @Size(max = 500, message = "Reason must be 500 characters or fewer")
         private String reason;
 
         public String getReason() { return reason; }

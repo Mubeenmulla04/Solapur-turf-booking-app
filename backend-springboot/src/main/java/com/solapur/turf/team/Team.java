@@ -6,6 +6,8 @@ import com.solapur.turf.turf.SportType;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.security.SecureRandom;
+import java.util.Locale;
 import java.util.UUID;
 
 @Entity
@@ -16,6 +18,9 @@ import java.util.UUID;
 @AllArgsConstructor
 @Builder
 public class Team extends BaseEntity {
+
+    private static final String INVITE_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -51,16 +56,17 @@ public class Team extends BaseEntity {
 
     @PrePersist
     public void generateInviteCode() {
-        if (this.inviteCode == null || this.inviteCode.isEmpty()) {
+        if (this.inviteCode == null || this.inviteCode.isBlank()) {
             this.inviteCode = generateRandomCode();
+        } else {
+            this.inviteCode = this.inviteCode.trim().toUpperCase(Locale.ROOT);
         }
     }
 
     private String generateRandomCode() {
-        String chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-        StringBuilder code = new StringBuilder();
+        StringBuilder code = new StringBuilder(8);
         for (int i = 0; i < 8; i++) {
-            code.append(chars.charAt((int) (Math.random() * chars.length())));
+            code.append(INVITE_CHARS.charAt(SECURE_RANDOM.nextInt(INVITE_CHARS.length())));
         }
         return code.toString();
     }
