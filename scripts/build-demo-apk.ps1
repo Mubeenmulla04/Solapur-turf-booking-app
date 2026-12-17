@@ -42,6 +42,7 @@ if ($RazorpayKeyId.StartsWith('rzp_live_')) {
 
 $modeFlag = if ($Release) { '--release' } else { '--debug' }
 $modeName = if ($Release) { 'release' } else { 'debug' }
+$enableLogging = if ($Release) { 'false' } else { 'true' }
 
 Write-Host "[build-demo-apk] Building Android $modeName APK with API_BASE_URL=$trimmed ..." -ForegroundColor Cyan
 Push-Location $FlutterDir
@@ -49,7 +50,7 @@ try {
     & flutter build apk $modeFlag `
         --dart-define="API_BASE_URL=$trimmed" `
         --dart-define="RAZORPAY_KEY_ID=$RazorpayKeyId" `
-        --dart-define="ENABLE_LOGGING=true"
+        --dart-define="ENABLE_LOGGING=$enableLogging"
     if ($LASTEXITCODE -ne 0) {
         throw 'Flutter APK build failed.'
     }

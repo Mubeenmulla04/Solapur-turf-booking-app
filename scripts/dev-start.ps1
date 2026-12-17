@@ -165,7 +165,7 @@ $ServerPort = if ($env:SERVER_PORT) { $env:SERVER_PORT } else { '8080' }
 $HealthUrl = "http://127.0.0.1:${ServerPort}/api/health"
 Write-Step "Waiting for backend health at $HealthUrl ..."
 $beHealthy = $false
-for ($i = 0; $i -lt 45; $i++) {
+for ($i = 0; $i -lt 60; $i++) {
     if ($beProc.HasExited) {
         Write-Host '--- backend.err.log ---' -ForegroundColor Red
         Get-Content $beErr -Tail 40 -ErrorAction SilentlyContinue
@@ -183,7 +183,7 @@ for ($i = 0; $i -lt 45; $i++) {
 }
 if (-not $beHealthy) {
     Get-Content $beLog -Tail 40 -ErrorAction SilentlyContinue
-    throw "Backend did not become healthy at $HealthUrl within 90s."
+    throw "Backend did not become healthy at $HealthUrl within 120s."
 }
 $listenPid = (Get-NetTCPConnection -LocalPort ([int]$ServerPort) -State Listen -ErrorAction SilentlyContinue |
     Select-Object -First 1 -ExpandProperty OwningProcess)

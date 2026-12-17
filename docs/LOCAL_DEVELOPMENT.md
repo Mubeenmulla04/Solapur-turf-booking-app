@@ -51,7 +51,7 @@ What `dev-start` performs:
 2. Loads `deploy/.env` and blocks any accidental `rzp_live_*` credentials.
 3. Starts the Windows PostgreSQL service if stopped, verifies connectivity, and creates `turf_dev_db` if absent.
 4. Starts Mailpit strictly bound to `127.0.0.1:1025` and `127.0.0.1:8025`.
-5. Starts `solapur-turf-backend-0.0.1-SNAPSHOT.jar` with `dev` profile, applying Flyway migrations (`V1`–`V3`) and seeding synthetic demo users/turfs via `DevDataInitializer`.
+5. Starts `solapur-turf-backend-0.0.1-SNAPSHOT.jar` with `dev` profile, applying Flyway migrations (`V1`–`V4`) and seeding synthetic demo users/turfs via `DevDataInitializer`.
 6. Polls `http://127.0.0.1:8080/api/health` and records the active JVM PID in `.local-dev/backend.pid`.
 7. Launches Cloudflare Quick Tunnel (`.\scripts\tunnel-start.ps1`), writes `.local-dev/tunnel-url.txt` and `.local-dev/demo-config.json`, and displays local/remote URLs.
 

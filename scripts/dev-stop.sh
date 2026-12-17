@@ -16,6 +16,8 @@ for name in tunnel backend mailpit; do
   fi
 done
 
+rm -f "$STATE_DIR/tunnel-url.txt"
+
 if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
   if [[ -f "$REPO_ROOT/deploy/compose.dev.yaml" ]]; then
     docker compose --env-file "${REPO_ROOT}/deploy/.env" -f "$REPO_ROOT/deploy/compose.dev.yaml" stop >/dev/null 2>&1 || true

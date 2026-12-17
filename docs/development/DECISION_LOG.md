@@ -1,0 +1,9 @@
+# Architecture & Product Decision Log
+
+| ID | Date | Area | Decision & Rationale |
+|---|---|---|---|
+| **DEC-001** | 2026-12-16 | Booking Checkout Policy | **100% Online Only (`FULL_ONLINE`) on all new customer bookings.** Historical legacy records (`CASH_ON_BOOKING`, `PARTIAL_ONLINE_CASH`) in `turf_booking_db` remain untouched and queryable. |
+| **DEC-002** | 2026-12-16 | Wallet Ledger vs Online Booking | Support full **Phase 13 Wallet Management** locally (`GET /wallets/me`, `GET /wallets/transactions`, Razorpay test-verified `WALLET_TOPUP` via `/payments/create-order` + `/payments/verify`, transactional withdrawal `POST /wallets/withdraw` via `WalletService.debitFunds`, `WALLET` refund ledger credits, balance >= 0 locks) **while preserving DEC-001** (`BookingService` keeps rejecting `PaymentMethod.WALLET` for new turf bookings). Disable/hide broken direct stub `POST /wallets/topup` in favor of verified order flow. |
+| **DEC-003** | 2026-12-16 | Teams & Tournaments Scope | Complete Teams & Tournaments backend + Flutter contracts locally (`TeamService` `@Transactional`, `inviteCode` privacy, captain auto-join, `CreateTournamentScreen` URL/keys, `TournamentDetailScreen` route/teams tab, fair knockout byes, draws, server creatorId). For tournaments with `entryFeePerTeam > 0`, wire `PaymentOrderRequest`/`TOURNAMENT_FEE` or register free/paid teams cleanly via Razorpay Test Mode order verification. |
+| **DEC-004** | 2026-12-16 | Local Tracking Root | `docs/development/` + `AGENTS.md` serve as the single authoritative SDLC management workspace for local completion; `docs/team/` task IDs (`M01`–`M26`) are preserved in `MASTER_TASK_TRACKER.md` without double-counting. |
+| **DEC-005** | 2026-12-16 | Strict Local Scope | Exclude deployment, Cloudflare Tunnel, hosting, DNS, paid services, and GitHub pushes (`security/production-hardening` commits stay local unless user explicitly requests push). |

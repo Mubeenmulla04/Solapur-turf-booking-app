@@ -22,4 +22,9 @@ foreach ($name in @('tunnel', 'backend', 'mailpit')) {
     }
 }
 
+$tunnelUrlFile = Join-Path $StateDir 'tunnel-url.txt'
+if (Test-Path $tunnelUrlFile) {
+    Remove-Item $tunnelUrlFile -Force
+}
+
 Write-Host '[dev-stop] PostgreSQL database volumes and historical data were NOT modified.' -ForegroundColor Green

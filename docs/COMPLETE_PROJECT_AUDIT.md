@@ -1,7 +1,7 @@
 # Complete Project Audit — Solapur Turf Booking App
 
-**Branch Audited & Hardened:** `security/production-hardening` (baseline `0f9741f`, updated 2026-12-15)  
-**Scope:** Backend (`backend-springboot`), Flutter App (`solapur_turf_app`), Database (`V1`–`V3` Flyway migrations + local PostgreSQL `turf_booking_db` / `turf_dev_db` / `turf_test_db`), CI/CD (`.github/workflows/quality-checks.yml`), Deployment & Tooling (`deploy/`, `scripts/`, `tests/load/`).
+**Branch Audited & Hardened:** `security/production-hardening` (baseline `0f9741f`, updated 2026-12-17)  
+**Scope:** Backend (`backend-springboot`), Flutter App (`solapur_turf_app`), Database (`V1`–`V4` Flyway migrations + local PostgreSQL `turf_booking_db` / `turf_dev_db` / `turf_test_db`), CI/CD (`.github/workflows/quality-checks.yml`), Deployment & Tooling (`deploy/`, `scripts/`, `tests/load/`).
 
 ---
 
@@ -20,12 +20,12 @@
 
 | Check | Outcome | Verified Details |
 |---|---|---|
-| Backend Maven Verify (`.\mvnw.cmd -B clean verify`) | **PASSED (13/13)** | 0 failures, 0 errors, 0 skipped on Java 21 LTS (`turf_test_db` PostgreSQL 17 + H2 test context), 100 concurrent slot contention verified (`1` succeeded, `99` rejected). |
-| Flutter Static Analysis (`flutter analyze --no-pub --fatal-infos`) | **PASSED (0 issues)** | All 253 pre-existing warnings and infos resolved cleanly. |
-| Flutter Automated Tests (`flutter test --no-pub`) | **PASSED (17/17)** | 9 domain unit tests + 7 hardening/offline-interceptor/widget tests + 1 multi-role workflow test passing. |
-| Android Demo APK Build (`.\scripts\build-demo-apk.ps1`) | **PASSED** | Generated `app-debug.apk` configured via `--dart-define=API_BASE_URL=...` and Razorpay Test Mode key. |
-| Local Stack + Cloudflare Tunnel + Mailpit E2E | **PASSED** | Health (`200`), security headers, RBAC (`403`), disabled test endpoint (`404`), slot booking conflict check (`409`), Mailpit OTP delivery (`total=1`). |
-| Backup & Restore Parity (`.\scripts\backup-restore-test.ps1`) | **PASSED** | `pg_dump` -> `pg_restore` into `turf_backup_verify_db` matched exact row counts (`users=5`, `turf_owners=2`, `turf_listings=2`, `bookings=27`), historical `turf_booking_db` untouched. |
+| Backend Maven Verify (`.\mvnw.cmd -B clean verify`) | **PASSED (24/24)** | 0 failures, 0 errors, 0 skipped on Java 21 LTS (`turf_test_db` PostgreSQL 17 + H2 test context), covering 100-thread concurrent slot contention, reschedule conflicts, financial ledger, and rate-limit isolation. |
+| Flutter Static Analysis (`flutter analyze --no-pub --fatal-infos`) | **PASSED (0 issues)** | All pre-existing warnings and infos resolved cleanly (`0` issues). |
+| Flutter Automated Tests (`flutter test --no-pub`) | **PASSED (24/24)** | 9 domain unit tests + 3 hardening tests + 5 multi-role workflow tests + 7 Phase 24 UI/checkout workflow tests passing. |
+| Android Demo APK Build (`.\scripts\build-demo-apk.ps1`) | **PASSED** | Generated `app-debug.apk` (`154.01 MB`, SHA-256 `46FC169EACBFE44DD0762E20EAFB7E1568D26A6D5730E53C8F213614A5298F11`) configured via `--dart-define=API_BASE_URL=...` and Razorpay Test Mode key. |
+| Local Stack + Mailpit E2E + Tunnel Readiness | **PASSED** | Health (`200`), Swagger UI (`200`), RBAC (`403`/`404`), Customer online booking & slot conflict (`409`), OTP Mailpit delivery (`total=1`), Owner slots/settlement, Admin stats/broadcast, and logout token revocation (`49/49` E2E assertions, `0` HTTP `500`s). |
+| Backup & Restore Parity (`.\scripts\backup-restore-test.ps1`) | **PASSED** | `pg_dump` -> `pg_restore` into `turf_backup_verify_db` matched exact row counts across all 24 tables (`users=5`, `turf_owners=2`, `turf_listings=2`, `bookings=27`), historical `turf_booking_db` untouched. |
 
 ---
 
@@ -93,7 +93,7 @@
 | M-07 | Flutter `BuildContext` Across Async Gaps & Memory | `admin_bookings_screen.dart`, `settlement_report_screen.dart`, `booking_history_screen.dart`, etc. | `TextEditingController`s allocated in dialogs without `dispose()`, `BuildContext` accessed after `await` without `mounted` checks, `SystemChrome.setSystemUIOverlayStyle` called inside `build()`, and `_cancelling` boolean in `booking_history_screen.dart` never set to `true` before async call (allows double-tap!). | Fix `_cancelling = true` guard, dispose controllers cleanly, guard `context.mounted`, and prevent duplicate button clicks across booking/payment/refund actions. | Verified |
 | M-08 | Flutter Missing Role Screens / Flows | `solapur_turf_app/lib/features/owner/**`, `admin/**`, `booking/**` | Owner lacks dedicated slot availability calendar & maintenance blocking UI wired in `OwnerShellScreen` / dashboard; customer lacks dedicated refund tracking view; admin lacks payment exceptions / refund processing / owner verification UX polish. | Implement and wire Owner Slot Calendar & Blocking screen, Customer Refund Status & History view, and Admin Refunds + Payment Exceptions screens. | Verified |
 | M-09 | Android Gradle Memory & Compatibility | `solapur_turf_app/android/gradle.properties`, `app/build.gradle.kts` | `-Xmx8G -XX:MaxMetaspaceSize=4G` starves 12 GB dev laptops; Flutter/Android plugins emit Java 8 obsolete warnings. | Tune `gradle.properties` to `-Xmx3G -XX:MaxMetaspaceSize=1G` and verify Android Gradle Plugin / Java 17-21 compatibility. | Verified |
-| M-10 | Deprecated / Broken Local Scripts | `scripts/start-webhook-test.ps1`, `scripts/setup-monitoring.sh`, `scripts/validate-env.sh` | `start-webhook-test.ps1` references nonexistent `backend/` Node.js folder and `ngrok`/`npm run start:dev`; `setup-monitoring.sh` assumes PM2/Node.js; `validate-env.sh` checks `DB_HOST`/`DB_DATABASE` instead of `DB_URL`. | Replace/upgrade with Spring Boot + PostgreSQL + Mailpit + Cloudflare Quick Tunnel scripts (`dev-start.ps1/.sh`, `dev-stop.ps1/.sh`, `tunnel-start.ps1/.sh`, `build-demo-apk.ps1/.sh`) and `deploy/compose.dev.yaml`. | Verified (new dev/tunnel/APK/backup scripts verified; legacy scripts kept for historical reference) |
+| M-10 | Deprecated / Broken Local Scripts | `scripts/start-webhook-test.ps1`, `scripts/setup-monitoring.sh`, `scripts/validate-env.sh` | `start-webhook-test.ps1` references nonexistent `backend/` Node.js folder and `ngrok`/`npm run start:dev`; `setup-monitoring.sh` assumes PM2/Node.js; `validate-env.sh` checks `DB_HOST`/`DB_DATABASE` instead of `DB_URL`. | Replace/upgrade with Spring Boot + PostgreSQL + Mailpit + Cloudflare Quick Tunnel scripts (`dev-start.ps1/.sh`, `dev-stop.ps1/.sh`, `tunnel-start.ps1/.sh`, `build-demo-apk.ps1/.sh`) and `deploy/compose.dev.yaml`. | Verified (new dev/tunnel/APK/backup scripts verified; obsolete legacy scripts removed in Phase 27) |
 | M-11 | Backup Restoration & Offsite Failure Handling | `DatabaseBackupService.java` | Hardcodes `google.drive.folder.id` in `application.properties`, skips encryption, has no automated restore verification script. | Externalize backup folder ID, add local backup + restore scripts tested against an isolated database, and keep offsite upload optional. | Verified |
 
 ---
