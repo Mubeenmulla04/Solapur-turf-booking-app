@@ -56,23 +56,30 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   @override
   Widget build(BuildContext context) {
     ref.listen(authNotifierProvider, (_, next) {
-      next.whenData((state) {
-        state.mapOrNull(
-          error: (e) {
-            HapticFeedback.vibrate();
-            _showErrorSnack(e.message);
-          },
-          authenticated: (s) {
-            HapticFeedback.heavyImpact();
-            final route = switch (s.user.role.name.toUpperCase()) {
-              'OWNER' => '/owner/dashboard',
-              'ADMIN' => '/admin/dashboard',
-              _ => '/user/dashboard',
-            };
-            context.go(route);
-          },
-        );
-      });
+      next.when(
+        loading: () {},
+        error: (err, _) {
+          HapticFeedback.vibrate();
+          _showErrorSnack(err.toString());
+        },
+        data: (state) {
+          state.mapOrNull(
+            error: (e) {
+              HapticFeedback.vibrate();
+              _showErrorSnack(e.message);
+            },
+            authenticated: (s) {
+              HapticFeedback.heavyImpact();
+              final route = switch (s.user.role.name.toUpperCase()) {
+                'OWNER' => '/owner/dashboard',
+                'ADMIN' => '/admin/dashboard',
+                _ => '/user/dashboard',
+              };
+              context.go(route);
+            },
+          );
+        },
+      );
     });
 
     final authState = ref.watch(authNotifierProvider);

@@ -35,7 +35,7 @@ class AppConstants {
 
   // ── Network ────────────────────────────────────────────────────────────────
   static Duration get connectTimeout {
-    final ms = (int.tryParse(_dartDefineConnectTimeout) ?? 30000).clamp(1000, 120000);
+    final ms = (int.tryParse(_dartDefineConnectTimeout) ?? 12000).clamp(1000, 120000);
     return Duration(milliseconds: ms);
   }
 

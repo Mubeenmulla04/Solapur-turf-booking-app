@@ -83,18 +83,22 @@ class AuthNotifier extends _$AuthNotifier {
 
   Future<void> login({required String email, required String password}) async {
     state = const AsyncValue.loading();
-    final result = await ref
-        .read(authRepositoryProvider)
-        .login(email: email, password: password);
+    try {
+      final result = await ref
+          .read(authRepositoryProvider)
+          .login(email: email, password: password);
 
-    result.fold(
-      (failure) => state =
-          AsyncValue.data(AuthState.error(message: failure.userMessage)),
-      (response) {
-        ref.read(notificationServiceProvider).updateFcmToken();
-        state = AsyncValue.data(AuthState.authenticated(user: response.user));
-      },
-    );
+      result.fold(
+        (failure) => state =
+            AsyncValue.data(AuthState.error(message: failure.userMessage)),
+        (response) {
+          ref.read(notificationServiceProvider).updateFcmToken();
+          state = AsyncValue.data(AuthState.authenticated(user: response.user));
+        },
+      );
+    } catch (e) {
+      state = AsyncValue.data(AuthState.error(message: e.toString()));
+    }
   }
 
   Future<void> register({
@@ -118,41 +122,45 @@ class AuthNotifier extends _$AuthNotifier {
     String? panNumber,
   }) async {
     state = const AsyncValue.loading();
-    final result = await ref.read(authRepositoryProvider).register(
-          email: email,
-          phone: phone,
-          password: password,
-          fullName: fullName,
-          role: role,
-          businessName: businessName,
-          contactNumber: contactNumber,
-          addressLine1: addressLine1,
-          addressLine2: addressLine2,
-          city: city,
-          state: stateProvince,
-          pinCode: pinCode,
-          upiId: upiId,
-          bankAccountNumber: bankAccountNumber,
-          ifscCode: ifscCode,
-          gstNumber: gstNumber,
-          panNumber: panNumber,
-        );
+    try {
+      final result = await ref.read(authRepositoryProvider).register(
+            email: email,
+            phone: phone,
+            password: password,
+            fullName: fullName,
+            role: role,
+            businessName: businessName,
+            contactNumber: contactNumber,
+            addressLine1: addressLine1,
+            addressLine2: addressLine2,
+            city: city,
+            state: stateProvince,
+            pinCode: pinCode,
+            upiId: upiId,
+            bankAccountNumber: bankAccountNumber,
+            ifscCode: ifscCode,
+            gstNumber: gstNumber,
+            panNumber: panNumber,
+          );
 
-    result.fold(
-      (failure) => state =
-          AsyncValue.data(AuthState.error(message: failure.userMessage)),
-      (response) {
-        if (role == 'OWNER') {
-          // OWNER accounts have no token — pending admin approval.
-          // Emit pendingApproval (NOT authenticated) so GoRouter never
-          // auto-redirects to /owner/dashboard.
-          state = AsyncValue.data(AuthState.pendingApproval(user: response.user));
-        } else {
-          ref.read(notificationServiceProvider).updateFcmToken();
-          state = AsyncValue.data(AuthState.authenticated(user: response.user));
-        }
-      },
-    );
+      result.fold(
+        (failure) => state =
+            AsyncValue.data(AuthState.error(message: failure.userMessage)),
+        (response) {
+          if (role == 'OWNER') {
+            // OWNER accounts have no token — pending admin approval.
+            // Emit pendingApproval (NOT authenticated) so GoRouter never
+            // auto-redirects to /owner/dashboard.
+            state = AsyncValue.data(AuthState.pendingApproval(user: response.user));
+          } else {
+            ref.read(notificationServiceProvider).updateFcmToken();
+            state = AsyncValue.data(AuthState.authenticated(user: response.user));
+          }
+        },
+      );
+    } catch (e) {
+      state = AsyncValue.data(AuthState.error(message: e.toString()));
+    }
   }
 
   Future<void> logout() async {

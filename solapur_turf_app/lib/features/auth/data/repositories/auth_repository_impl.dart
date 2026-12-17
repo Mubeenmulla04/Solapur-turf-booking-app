@@ -25,6 +25,8 @@ class AuthRepositoryImpl implements AuthRepository {
       return Right(domain);
     } on AppException catch (e) {
       return Left(e.toFailure());
+    } catch (e) {
+      return Left(Failure.unknown(message: e.toString()));
     }
   }
 
@@ -77,6 +79,8 @@ class AuthRepositoryImpl implements AuthRepository {
       return Right(domain);
     } on AppException catch (e) {
       return Left(e.toFailure());
+    } catch (e) {
+      return Left(Failure.unknown(message: e.toString()));
     }
   }
 
@@ -87,6 +91,8 @@ class AuthRepositoryImpl implements AuthRepository {
       return Right(token);
     } on AppException catch (e) {
       return Left(e.toFailure());
+    } catch (e) {
+      return Left(Failure.unknown(message: e.toString()));
     }
   }
 
