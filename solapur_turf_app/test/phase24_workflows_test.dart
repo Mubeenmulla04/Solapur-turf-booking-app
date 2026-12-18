@@ -804,6 +804,42 @@ void main() {
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
         expect(find.byType(AdminDashboardScreen), findsOneWidget);
+
+        // 4. Press Android system Back from Dashboard root -> asks exit confirmation
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.text('Exit App?'), findsOneWidget);
+        expect(
+          find.text('Are you sure you want to exit Solapur Turf?'),
+          findsOneWidget,
+        );
+        expect(find.byType(AdminDashboardScreen), findsOneWidget);
+
+        // Dismiss with Cancel -> stays on Dashboard
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+        expect(find.text('Exit App?'), findsNothing);
+        expect(find.byType(AdminDashboardScreen), findsOneWidget);
+
+        // Press Back again and confirm Exit -> calls SystemNavigator.pop
+        final platformCalls = <String>[];
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+          platformCalls.add(call.method);
+          return null;
+        });
+        addTearDown(() {
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .setMockMethodCallHandler(SystemChannels.platform, null);
+        });
+
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.text('Exit App?'), findsOneWidget);
+
+        await tester.tap(find.text('Exit'));
+        await tester.pumpAndSettle();
+        expect(platformCalls, contains('SystemNavigator.pop'));
       },
     );
   });

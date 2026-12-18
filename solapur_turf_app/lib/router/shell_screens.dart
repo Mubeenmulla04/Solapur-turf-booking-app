@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import '../core/theme/app_colors.dart';
 
-class _ShellScaffold extends StatelessWidget {
+class _ShellScaffold extends StatefulWidget {
   final Widget body;
   final Widget bottomNavigationBar;
   final String location;
@@ -16,24 +17,63 @@ class _ShellScaffold extends StatelessWidget {
   });
 
   @override
+  State<_ShellScaffold> createState() => _ShellScaffoldState();
+}
+
+class _ShellScaffoldState extends State<_ShellScaffold> {
+  bool _exitDialogOpen = false;
+
+  Future<void> _confirmExit() async {
+    if (_exitDialogOpen || !mounted) return;
+    _exitDialogOpen = true;
+    try {
+      final shouldExit = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Exit App?'),
+          content: const Text('Are you sure you want to exit Solapur Turf?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Exit'),
+            ),
+          ],
+        ),
+      );
+      if (shouldExit == true && mounted) {
+        await SystemNavigator.pop();
+      }
+    } finally {
+      _exitDialogOpen = false;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final isDashboardRoot = location == tabs.first || location == '${tabs.first}/';
-    final canPopInner = GoRouter.of(context).canPop();
+    final isDashboardRoot =
+        widget.location == widget.tabs.first ||
+        widget.location == '${widget.tabs.first}/';
 
     return PopScope(
-      canPop: isDashboardRoot && !canPopInner,
+      canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
         final router = GoRouter.of(context);
         if (router.canPop()) {
           router.pop();
         } else if (!isDashboardRoot) {
-          context.go(tabs.first);
+          context.go(widget.tabs.first);
+        } else {
+          _confirmExit();
         }
       },
       child: Scaffold(
-        body: body,
-        bottomNavigationBar: bottomNavigationBar,
+        body: widget.body,
+        bottomNavigationBar: widget.bottomNavigationBar,
       ),
     );
   }
