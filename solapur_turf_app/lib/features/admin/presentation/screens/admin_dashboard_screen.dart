@@ -151,7 +151,39 @@ class AdminDashboardScreen extends ConsumerWidget {
                               ),
                             ),
                           ),
-                          error: (_, __) => const SizedBox.shrink(),
+                          error: (_, __) => Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: AppColors.cardSurface(context),
+                              borderRadius:
+                                  BorderRadius.circular(AppRadii.card),
+                              border: Border.all(
+                                  color: AppColors.hairline(context)),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(Icons.error_outline_rounded,
+                                    color: AppColors.negative(context),
+                                    size: 18),
+                                const Gap(10),
+                                Expanded(
+                                  child: Text(
+                                    'Could not load platform metrics',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: AppColors.inkSecondary(context),
+                                    ),
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: () =>
+                                      ref.invalidate(adminStatsProvider),
+                                  child: const Text('Retry'),
+                                ),
+                              ],
+                            ),
+                          ),
                           data: (stats) => Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -466,7 +498,31 @@ class _RevenueChartState extends State<_RevenueChart> {
   @override
   Widget build(BuildContext context) {
     if (widget.chartData.isEmpty) {
-      return const SizedBox.shrink();
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColors.cardSurface(context),
+          borderRadius: BorderRadius.circular(AppRadii.card),
+          border: Border.all(color: AppColors.hairline(context)),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.bar_chart_rounded,
+                color: AppColors.inkMuted(context), size: 18),
+            const Gap(10),
+            Expanded(
+              child: Text(
+                'Revenue trend · No monthly transactions recorded yet',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: AppColors.inkSecondary(context),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
     }
 
     double maxVal = 0.0;

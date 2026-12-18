@@ -641,50 +641,53 @@ class OwnerProfileScreen extends ConsumerWidget {
                 autofocus: true,
               ),
               const Gap(20),
-              ElevatedButton(
-                onPressed: isLoading
-                    ? null
-                    : () async {
-                        if (ctrl.text.isEmpty) return;
-                        setState(() => isLoading = true);
-                        try {
-                          HapticFeedback.lightImpact();
-                          final dio = ref.read(apiClientProvider);
-                          await dio.put('/owners/me',
-                              data: {fieldKey: ctrl.text.trim()});
-                          ref.invalidate(_ownerProfileProvider);
-                          if (ctx.mounted) Navigator.pop(ctx);
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text('$label updated'),
-                                backgroundColor: AppColors.positive(context),
-                                behavior: SnackBarBehavior.floating,
-                              ),
-                            );
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: isLoading
+                      ? null
+                      : () async {
+                          if (ctrl.text.isEmpty) return;
+                          setState(() => isLoading = true);
+                          try {
+                            HapticFeedback.lightImpact();
+                            final dio = ref.read(apiClientProvider);
+                            await dio.put('/owners/me',
+                                data: {fieldKey: ctrl.text.trim()});
+                            ref.invalidate(_ownerProfileProvider);
+                            if (ctx.mounted) Navigator.pop(ctx);
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('$label updated'),
+                                  backgroundColor: AppColors.positive(context),
+                                  behavior: SnackBarBehavior.floating,
+                                ),
+                              );
+                            }
+                          } catch (e) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: const Text('Failed to update'),
+                                  backgroundColor: AppColors.negative(context),
+                                  behavior: SnackBarBehavior.floating,
+                                ),
+                              );
+                            }
+                          } finally {
+                            if (ctx.mounted) setState(() => isLoading = false);
                           }
-                        } catch (e) {
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: const Text('Failed to update'),
-                                backgroundColor: AppColors.negative(context),
-                                behavior: SnackBarBehavior.floating,
-                              ),
-                            );
-                          }
-                        } finally {
-                          if (ctx.mounted) setState(() => isLoading = false);
-                        }
-                      },
-                child: isLoading
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(
-                            color: Colors.white, strokeWidth: 2),
-                      )
-                    : const Text('Save Changes'),
+                        },
+                  child: isLoading
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(
+                              color: Colors.white, strokeWidth: 2),
+                        )
+                      : const Text('Save Changes'),
+                ),
               ),
             ],
           ),

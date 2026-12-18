@@ -52,7 +52,7 @@ class AppTheme {
             foregroundColor: AppColors.textOnPrimary,
             disabledBackgroundColor: AppColors.dividerLight,
             disabledForegroundColor: AppColors.textHint,
-            minimumSize: const Size(double.infinity, 48),
+            minimumSize: const Size(0, 44),
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppRadii.control),
@@ -85,9 +85,9 @@ class AppTheme {
         outlinedButtonTheme: OutlinedButtonThemeData(
           style: OutlinedButton.styleFrom(
             foregroundColor: AppColors.textPrimaryLight,
-            minimumSize: const Size(double.infinity, 48),
+            minimumSize: const Size(0, 44),
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-            side: const BorderSide(color: AppColors.dividerLight, width: 1),
+            side: const BorderSide(color: Color(0xFFD2D8CF), width: 1),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppRadii.control),
             ),
@@ -122,11 +122,11 @@ class AppTheme {
           ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(AppRadii.control),
-            borderSide: const BorderSide(color: AppColors.dividerLight, width: 1),
+            borderSide: const BorderSide(color: Color(0xFFD2D8CF), width: 1),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(AppRadii.control),
-            borderSide: const BorderSide(color: AppColors.dividerLight, width: 1),
+            borderSide: const BorderSide(color: Color(0xFFD2D8CF), width: 1),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(AppRadii.control),
@@ -320,7 +320,7 @@ class AppTheme {
             foregroundColor: AppColors.backgroundDark,
             disabledBackgroundColor: AppColors.surfaceVariantDark,
             disabledForegroundColor: AppColors.textMutedDark,
-            minimumSize: const Size(double.infinity, 48),
+            minimumSize: const Size(0, 44),
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppRadii.control),
@@ -353,7 +353,7 @@ class AppTheme {
         outlinedButtonTheme: OutlinedButtonThemeData(
           style: OutlinedButton.styleFrom(
             foregroundColor: AppColors.textPrimaryDark,
-            minimumSize: const Size(double.infinity, 48),
+            minimumSize: const Size(0, 44),
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
             side: const BorderSide(color: AppColors.dividerDark, width: 1),
             shape: RoundedRectangleBorder(

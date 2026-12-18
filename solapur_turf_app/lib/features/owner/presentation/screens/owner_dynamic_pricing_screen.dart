@@ -285,28 +285,32 @@ class _OwnerDynamicPricingScreenState
                 onChanged: (v) => setSheet(() => selectedDay = v),
               ),
               const Gap(20),
-              ElevatedButton(
-                onPressed: () async {
-                  try {
-                    final m = double.tryParse(multiplierCtrl.text.trim()) ?? 1.0;
-                    await notifier.addRule(
-                      DynamicPricingRule(
-                        startTime: '${startCtrl.text.trim()}:00',
-                        endTime: '${endCtrl.text.trim()}:00',
-                        multiplier: m,
-                        dayOfWeek: selectedDay,
-                        description: descCtrl.text.trim(),
-                      ),
-                    );
-                    if (!ctx.mounted) return;
-                    Navigator.pop(ctx);
-                  } catch (e) {
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context)
-                        .showSnackBar(SnackBar(content: Text('Error: $e')));
-                  }
-                },
-                child: const Text('Save Rule'),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () async {
+                    try {
+                      final m =
+                          double.tryParse(multiplierCtrl.text.trim()) ?? 1.0;
+                      await notifier.addRule(
+                        DynamicPricingRule(
+                          startTime: '${startCtrl.text.trim()}:00',
+                          endTime: '${endCtrl.text.trim()}:00',
+                          multiplier: m,
+                          dayOfWeek: selectedDay,
+                          description: descCtrl.text.trim(),
+                        ),
+                      );
+                      if (!ctx.mounted) return;
+                      Navigator.pop(ctx);
+                    } catch (e) {
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context)
+                          .showSnackBar(SnackBar(content: Text('Error: $e')));
+                    }
+                  },
+                  child: const Text('Save Rule'),
+                ),
               ),
             ],
           ),

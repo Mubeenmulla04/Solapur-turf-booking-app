@@ -133,25 +133,28 @@ class UserSessionsScreen extends ConsumerWidget {
               ),
             ),
             const Gap(28),
-            OutlinedButton.icon(
-              onPressed: () async {
-                HapticFeedback.heavyImpact();
-                await ref.read(authNotifierProvider.notifier).logout();
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Signed out and revoked server tokens'),
-                    ),
-                  );
-                }
-              },
-              icon: Icon(Icons.exit_to_app_rounded, size: 18, color: neg),
-              label: Text(
-                'Sign Out and Revoke Sessions',
-                style: TextStyle(color: neg),
-              ),
-              style: OutlinedButton.styleFrom(
-                side: BorderSide(color: neg.withValues(alpha: 0.5)),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () async {
+                  HapticFeedback.heavyImpact();
+                  await ref.read(authNotifierProvider.notifier).logout();
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Signed out and revoked server tokens'),
+                      ),
+                    );
+                  }
+                },
+                icon: Icon(Icons.exit_to_app_rounded, size: 18, color: neg),
+                label: Text(
+                  'Sign Out and Revoke Sessions',
+                  style: TextStyle(color: neg),
+                ),
+                style: OutlinedButton.styleFrom(
+                  side: BorderSide(color: neg.withValues(alpha: 0.5)),
+                ),
               ),
             ),
           ],

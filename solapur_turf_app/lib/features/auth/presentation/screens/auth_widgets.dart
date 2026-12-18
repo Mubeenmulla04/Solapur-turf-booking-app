@@ -64,7 +64,11 @@ class AuthTextField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = AppColors.accent(context);
-    final hairline = AppColors.hairline(context);
+    final isDark = AppColors.isDark(context);
+    final borderColor =
+        isDark ? AppColors.dividerDark : const Color(0xFFCFD6CD);
+    final fillColor =
+        isDark ? AppColors.surfaceVariantDark : const Color(0xFFF6F8F5);
     final neg = AppColors.negative(context);
 
     return Column(
@@ -73,7 +77,7 @@ class AuthTextField extends StatelessWidget {
         Text(
           label,
           style: TextStyle(
-            color: AppColors.inkSecondary(context),
+            color: AppColors.inkPrimary(context),
             fontSize: 13,
             fontWeight: FontWeight.w500,
           ),
@@ -106,30 +110,30 @@ class AuthTextField extends StatelessWidget {
             ),
             suffixIcon: suffixIcon,
             filled: true,
-            fillColor: AppColors.raised(context),
+            fillColor: fillColor,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppRadii.control),
-              borderSide: BorderSide(color: hairline, width: 1),
+              borderSide: BorderSide(color: borderColor, width: 1.1),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppRadii.control),
-              borderSide: BorderSide(color: hairline, width: 1),
+              borderSide: BorderSide(color: borderColor, width: 1.1),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppRadii.control),
-              borderSide: BorderSide(color: accent, width: 1.5),
+              borderSide: BorderSide(color: accent, width: 1.6),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppRadii.control),
-              borderSide: BorderSide(color: neg, width: 1),
+              borderSide: BorderSide(color: neg, width: 1.1),
             ),
             focusedErrorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppRadii.control),
-              borderSide: BorderSide(color: neg, width: 1.5),
+              borderSide: BorderSide(color: neg, width: 1.6),
             ),
             errorStyle: TextStyle(color: neg, fontSize: 12),
             contentPadding:
-                const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
           ),
         ),
       ],
@@ -157,40 +161,40 @@ class AuthGreenButton extends StatelessWidget {
     final isDark = AppColors.isDark(context);
     final fg = isDark ? AppColors.backgroundDark : Colors.white;
 
-    return GestureDetector(
-      onTap: onPressed,
-      child: AnimatedContainer(
-        duration: AppMotion.fast,
-        curve: AppMotion.curve,
-        height: 48,
-        decoration: BoxDecoration(
-          color: onPressed == null ? accent.withValues(alpha: 0.45) : accent,
-          borderRadius: BorderRadius.circular(AppRadii.control),
-        ),
-        child: Center(
-          child: isLoading
-              ? SizedBox(
-                  height: 20,
-                  width: 20,
-                  child: CircularProgressIndicator(color: fg, strokeWidth: 2),
-                )
-              : Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      label,
-                      style: TextStyle(
-                        color: fg,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w500,
+    return Material(
+      color: onPressed == null ? accent.withValues(alpha: 0.45) : accent,
+      borderRadius: BorderRadius.circular(AppRadii.control),
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(AppRadii.control),
+        child: SizedBox(
+          width: double.infinity,
+          height: 50,
+          child: Center(
+            child: isLoading
+                ? SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(color: fg, strokeWidth: 2),
+                  )
+                : Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        label,
+                        style: TextStyle(
+                          color: fg,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
-                    if (showArrow) ...[
-                      const Gap(8),
-                      Icon(Icons.arrow_forward_rounded, color: fg, size: 18),
+                      if (showArrow) ...[
+                        const Gap(8),
+                        Icon(Icons.arrow_forward_rounded, color: fg, size: 18),
+                      ],
                     ],
-                  ],
-                ),
+                  ),
+          ),
         ),
       ),
     );

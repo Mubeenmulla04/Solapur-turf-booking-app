@@ -19,7 +19,10 @@ final _tournamentsProvider =
   final dio = ref.watch(apiClientProvider);
   try {
     final res = await dio.get('/tournaments');
-    final list = (res.data is Map ? res.data['data'] : res.data) as List;
+    final raw = res.data is Map ? res.data['data'] : res.data;
+    final list = raw is Map && raw['content'] is List
+        ? raw['content'] as List
+        : (raw is List ? raw : const []);
     return list
         .map((j) => TournamentModel.fromJson(j as Map<String, dynamic>))
         .toList();

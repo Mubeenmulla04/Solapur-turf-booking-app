@@ -390,66 +390,61 @@ class _BookingTicketCardState extends ConsumerState<_BookingTicketCard> {
                   bottom: Radius.circular(AppRadii.card),
                 ),
               ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Total amount',
-                          style: TextStyle(fontSize: 12, color: inkSecondary),
-                        ),
-                        const Gap(4),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.baseline,
-                          textBaseline: TextBaseline.alphabetic,
-                          children: [
-                            Text(
-                              AppFormatters.formatCurrency(booking.totalAmount),
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w600,
-                                fontFeatures: kTabularNums,
-                                color: isCancelled ? neg : inkPrimary,
-                                decoration: isCancelled
-                                    ? TextDecoration.lineThrough
-                                    : null,
-                              ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Total amount',
+                            style: TextStyle(fontSize: 12, color: inkSecondary),
+                          ),
+                          const Gap(4),
+                          Text(
+                            AppFormatters.formatCurrency(booking.totalAmount),
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w600,
+                              fontFeatures: kTabularNums,
+                              color: isCancelled ? neg : inkPrimary,
+                              decoration: isCancelled
+                                  ? TextDecoration.lineThrough
+                                  : null,
                             ),
-                            const Gap(8),
-                            Flexible(
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color:
-                                      booking.paymentStatus == PaymentStatus.paid
-                                          ? AppColors.accentSoft(context)
-                                          : cardSurface,
-                                  borderRadius:
-                                      BorderRadius.circular(AppRadii.tag),
-                                  border: Border.all(color: hairline),
-                                ),
-                                child: Text(
-                                  booking.paymentMethod.label,
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w500,
-                                    color: booking.paymentStatus ==
-                                            PaymentStatus.paid
-                                        ? accent
-                                        : inkSecondary,
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
+                          ),
+                        ],
+                      ),
+                      const Gap(12),
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: booking.paymentStatus == PaymentStatus.paid
+                                ? AppColors.accentSoft(context)
+                                : cardSurface,
+                            borderRadius: BorderRadius.circular(AppRadii.tag),
+                            border: Border.all(color: hairline),
+                          ),
+                          child: Text(
+                            booking.paymentMethod.label,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                              color: booking.paymentStatus == PaymentStatus.paid
+                                  ? accent
+                                  : inkSecondary,
                             ),
-                          ],
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                   const Gap(12),
                   booking.bookingStatus == BookingStatus.confirmed
@@ -510,7 +505,7 @@ class _BookingTicketCardState extends ConsumerState<_BookingTicketCard> {
                           ],
                         )
                       : Row(
-                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.end,
                           children: [
                             StatusChip(
                               label: booking.bookingStatus.label,

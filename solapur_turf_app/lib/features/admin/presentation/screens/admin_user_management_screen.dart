@@ -219,93 +219,104 @@ class _UserCard extends StatelessWidget {
               : AppColors.negative(context).withValues(alpha: 0.4),
         ),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: AppColors.raised(context),
-              shape: BoxShape.circle,
-              border: Border.all(color: AppColors.hairline(context)),
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              initial,
-              style: TextStyle(
-                fontWeight: FontWeight.w500,
-                color: roleColor,
-                fontSize: 16,
-              ),
-            ),
-          ),
-          const Gap(12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        name,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w500,
-                          fontSize: 14,
-                          color: AppColors.inkPrimary(context),
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    const Gap(8),
-                    StatusChip(
-                      label: role,
-                      color: roleColor,
-                    ),
-                  ],
+          Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: AppColors.raised(context),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.hairline(context)),
                 ),
-                const Gap(4),
-                Text(
-                  email,
+                alignment: Alignment.center,
+                child: Text(
+                  initial,
                   style: TextStyle(
-                    fontSize: 12,
-                    color: AppColors.inkSecondary(context),
+                    fontWeight: FontWeight.w500,
+                    color: roleColor,
+                    fontSize: 16,
                   ),
-                  overflow: TextOverflow.ellipsis,
                 ),
-                const Gap(4),
-                Row(
+              ),
+              const Gap(12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: isActive
-                            ? AppColors.positive(context)
-                            : AppColors.negative(context),
-                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            name,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w500,
+                              fontSize: 14,
+                              color: AppColors.inkPrimary(context),
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const Gap(8),
+                        StatusChip(
+                          label: role,
+                          color: roleColor,
+                        ),
+                      ],
                     ),
-                    const Gap(6),
+                    const Gap(4),
                     Text(
-                      isActive ? 'Active' : 'Suspended',
+                      email,
                       style: TextStyle(
                         fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: isActive
-                            ? AppColors.positive(context)
-                            : AppColors.negative(context),
+                        color: AppColors.inkSecondary(context),
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const Gap(4),
+                    Row(
+                      children: [
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: isActive
+                                ? AppColors.positive(context)
+                                : AppColors.negative(context),
+                          ),
+                        ),
+                        const Gap(6),
+                        Expanded(
+                          child: Text(
+                            isActive ? 'Active' : 'Suspended',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: isActive
+                                  ? AppColors.positive(context)
+                                  : AppColors.negative(context),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          const Gap(8),
-          if (role != 'ADMIN')
+          if (role != 'ADMIN') ...[
+            const Gap(12),
             Row(
-              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 OutlinedButton(
                   onPressed: () {
@@ -313,6 +324,7 @@ class _UserCard extends StatelessWidget {
                     _confirmToggle(context, userId, isActive, name);
                   },
                   style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 36),
                     foregroundColor: isActive
                         ? AppColors.negative(context)
                         : AppColors.positive(context),
@@ -325,7 +337,7 @@ class _UserCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(AppRadii.control),
                     ),
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
+                      horizontal: 12,
                       vertical: 6,
                     ),
                     visualDensity: VisualDensity.compact,
@@ -338,7 +350,7 @@ class _UserCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                const Gap(4),
+                const Gap(8),
                 IconButton(
                   icon: Icon(
                     Icons.delete_outline_rounded,
@@ -353,6 +365,7 @@ class _UserCard extends StatelessWidget {
                 ),
               ],
             ),
+          ],
         ],
       ),
     );

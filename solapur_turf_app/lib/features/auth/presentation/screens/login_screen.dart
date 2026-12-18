@@ -111,85 +111,105 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const Gap(24),
+                          const Gap(20),
 
-                          // ── Brand mark ───────────────────────────────
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(4),
-                                decoration: BoxDecoration(
-                                  color: AppColors.cardSurface(context),
-                                  borderRadius:
-                                      BorderRadius.circular(AppRadii.card),
-                                  border: Border.all(color: hairline),
-                                ),
-                                child: ClipRRect(
-                                  borderRadius:
-                                      BorderRadius.circular(AppRadii.control),
-                                  child: Image.asset(
-                                    'assets/images/splash-logo1.jpeg',
-                                    width: 40,
-                                    height: 40,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => SizedBox(
-                                      width: 40,
-                                      height: 40,
-                                      child: Icon(
+                          // ── Brand Lockup Banner ──────────────────────
+                          Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: AppColors.isDark(context)
+                                  ? AppColors.surfaceDark
+                                  : const Color(0xFF0E1D17),
+                              borderRadius:
+                                  BorderRadius.circular(AppRadii.panel),
+                              border: Border.all(
+                                color: AppColors.isDark(context)
+                                    ? AppColors.dividerDark
+                                    : const Color(0xFF1F382E),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 60,
+                                  height: 60,
+                                  padding: const EdgeInsets.all(2),
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: Colors.black,
+                                    border: Border.all(
+                                      color: AppColors.primaryLight
+                                          .withValues(alpha: 0.55),
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                  child: ClipOval(
+                                    child: Image.asset(
+                                      'assets/images/splash-logo1.jpeg',
+                                      width: 56,
+                                      height: 56,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) => Icon(
                                         Icons.sports_soccer_rounded,
-                                        size: 20,
+                                        size: 26,
                                         color: accent,
                                       ),
                                     ),
                                   ),
                                 ),
-                              ),
-                              const Gap(12),
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Solapur Turf',
-                                    style: TextStyle(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.w500,
-                                      color: inkPrimary,
-                                    ),
+                                const Gap(16),
+                                const Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Solapur Turf',
+                                        style: TextStyle(
+                                          fontSize: 20,
+                                          fontWeight: FontWeight.w600,
+                                          letterSpacing: -0.3,
+                                          color: Color(0xFFF3F6F4),
+                                        ),
+                                      ),
+                                      Gap(4),
+                                      Text(
+                                        'Pitch booking across Solapur',
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          color: Color(0xFFA2B2AA),
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                  Text(
-                                    'Pitch booking across Solapur',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: inkMuted,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
+                                ),
+                              ],
+                            ),
                           ),
 
-                          const Gap(32),
+                          const Gap(28),
 
                           // ── Headline ─────────────────────────────────
                           Text(
                             'Sign in',
                             style: TextStyle(
-                              fontSize: 32,
-                              fontWeight: FontWeight.w500,
+                              fontSize: 28,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: -0.4,
                               height: 1.15,
                               color: inkPrimary,
                             ),
                           ),
-                          const Gap(8),
+                          const Gap(6),
                           Text(
                             'Book turf slots, manage teams, and join local tournaments',
                             style: TextStyle(
-                              fontSize: 15,
+                              fontSize: 14,
                               color: inkSecondary,
                               height: 1.45,
                             ),
                           ),
-                          const Gap(24),
+                          const Gap(22),
 
                           // ── Form Card ────────────────────────────────
                           AuthGlassCard(
@@ -226,7 +246,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                                         size: 18,
                                       ),
                                       onPressed: () => setState(
-                                        () => _obscurePassword = !_obscurePassword,
+                                        () => _obscurePassword =
+                                            !_obscurePassword,
                                       ),
                                     ),
                                   ),
@@ -238,7 +259,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                                           ? null
                                           : () {
                                               HapticFeedback.selectionClick();
-                                              context.push('/auth/forgot-password');
+                                              context.push(
+                                                  '/auth/forgot-password');
                                             },
                                       child: const Text('Forgot password?'),
                                     ),
@@ -257,7 +279,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                             onPressed: isLoading ? null : _submit,
                           ),
 
-                          const Gap(24),
+                          const Gap(22),
 
                           Row(
                             children: [
@@ -279,14 +301,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                           const Gap(16),
 
                           // ── Register Link ────────────────────────────
-                          OutlinedButton(
-                            onPressed: isLoading
-                                ? null
-                                : () {
-                                    HapticFeedback.selectionClick();
-                                    context.go('/auth/register');
-                                  },
-                            child: const Text('Create an account'),
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton(
+                              onPressed: isLoading
+                                  ? null
+                                  : () {
+                                      HapticFeedback.selectionClick();
+                                      context.go('/auth/register');
+                                    },
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(0, 48),
+                              ),
+                              child: const Text('Create an account'),
+                            ),
                           ),
                           const Gap(24),
                         ],

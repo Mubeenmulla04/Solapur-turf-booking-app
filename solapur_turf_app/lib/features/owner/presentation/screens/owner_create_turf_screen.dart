@@ -710,18 +710,21 @@ class _OwnerCreateTurfScreenState extends ConsumerState<OwnerCreateTurfScreen> {
                   ]),
                   const Gap(32),
 
-                  ElevatedButton(
-                    onPressed: _isLoading ? null : _submit,
-                    child: _isLoading
-                        ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(
-                                color: Colors.white, strokeWidth: 2),
-                          )
-                        : Text(widget.editTurf != null
-                            ? 'Save Turf Changes'
-                            : 'Publish Turf'),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: _isLoading ? null : _submit,
+                      child: _isLoading
+                          ? const SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(
+                                  color: Colors.white, strokeWidth: 2),
+                            )
+                          : Text(widget.editTurf != null
+                              ? 'Save Turf Changes'
+                              : 'Publish Turf'),
+                    ),
                   ),
                   if (widget.editTurf != null) ...[
                     const Gap(12),

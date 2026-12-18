@@ -7,6 +7,7 @@ class AppButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final bool isLoading;
   final bool isOutlined;
+  final bool fullWidth;
   final IconData? leadingIcon;
   final Color? backgroundColor;
 
@@ -16,6 +17,7 @@ class AppButton extends StatelessWidget {
     this.onPressed,
     this.isLoading = false,
     this.isOutlined = false,
+    this.fullWidth = true,
     this.leadingIcon,
     this.backgroundColor,
   });
@@ -42,27 +44,42 @@ class AppButton extends StatelessWidget {
                 Icon(leadingIcon, size: 18),
                 const SizedBox(width: 8),
               ],
-              Text(label),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
             ],
           );
 
-    if (isOutlined) {
-      return OutlinedButton(
-        onPressed: isLoading ? null : onPressed,
-        child: child,
-      );
-    }
+    final button = isOutlined
+        ? OutlinedButton(
+            onPressed: isLoading ? null : onPressed,
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(0, 48),
+            ),
+            child: child,
+          )
+        : ElevatedButton(
+            onPressed: isLoading ? null : onPressed,
+            style: backgroundColor != null
+                ? ElevatedButton.styleFrom(
+                    backgroundColor: backgroundColor,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(0, 48),
+                  )
+                : ElevatedButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                  ),
+            child: child,
+          );
 
-    return ElevatedButton(
-      onPressed: isLoading ? null : onPressed,
-      style: backgroundColor != null
-          ? ElevatedButton.styleFrom(
-              backgroundColor: backgroundColor,
-              foregroundColor: Colors.white,
-            )
-          : null,
-      child: child,
-    );
+    if (fullWidth) {
+      return SizedBox(width: double.infinity, child: button);
+    }
+    return button;
   }
 }
 

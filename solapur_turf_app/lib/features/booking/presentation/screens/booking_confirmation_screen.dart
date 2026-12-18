@@ -97,9 +97,12 @@ class BookingConfirmationScreen extends StatelessWidget {
                 ),
               ),
               const Gap(32),
-              ElevatedButton(
-                onPressed: () => context.go('/user/bookings'),
-                child: const Text('View My Bookings'),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () => context.go('/user/bookings'),
+                  child: const Text('View My Bookings'),
+                ),
               ),
               const Gap(12),
               TextButton(

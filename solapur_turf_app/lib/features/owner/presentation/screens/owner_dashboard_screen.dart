@@ -239,9 +239,12 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
                       ),
                     ),
                     const Gap(24),
-                    ElevatedButton(
-                      onPressed: _openSubscriptionPayment,
-                      child: const Text('Renew Subscription (₹699)'),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: _openSubscriptionPayment,
+                        child: const Text('Renew Subscription (₹699)'),
+                      ),
                     ),
                     const Gap(12),
                     TextButton(
@@ -306,15 +309,48 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
 
                 // KPI Cards
                 SliverToBoxAdapter(
-                  child: SizedBox(
-                    height: 124,
-                    child: statsAsync.when(
-                      loading: () => Center(
+                  child: statsAsync.when(
+                    loading: () => SizedBox(
+                      height: 136,
+                      child: Center(
                         child: CircularProgressIndicator(
                             strokeWidth: 2.5, color: accent),
                       ),
-                      error: (_, __) => const SizedBox.shrink(),
-                      data: (stats) => ListView(
+                    ),
+                    error: (_, __) => Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: cardSurface,
+                          borderRadius: BorderRadius.circular(AppRadii.card),
+                          border: Border.all(color: hairline),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(Icons.error_outline_rounded,
+                                color: neg, size: 18),
+                            const Gap(10),
+                            Expanded(
+                              child: Text(
+                                'Could not load owner stats',
+                                style: TextStyle(
+                                    fontSize: 13, color: inkSecondary),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () =>
+                                  ref.invalidate(ownerStatsProvider),
+                              child: const Text('Retry'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    data: (stats) => SizedBox(
+                      height: 136,
+                      child: ListView(
                         padding: const EdgeInsets.symmetric(horizontal: 20),
                         scrollDirection: Axis.horizontal,
                         children: [

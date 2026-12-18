@@ -8,19 +8,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:solapur_turf_app/core/network/api_client.dart';
+import 'package:solapur_turf_app/core/theme/app_theme.dart';
 import 'package:solapur_turf_app/core/utils/formatters.dart';
 import 'package:solapur_turf_app/core/widgets/solapur_location_sheet.dart';
 import 'package:solapur_turf_app/features/admin/presentation/screens/admin_bookings_screen.dart';
 import 'package:solapur_turf_app/features/admin/presentation/screens/admin_dashboard_screen.dart';
 import 'package:solapur_turf_app/features/admin/presentation/screens/admin_profile_screen.dart';
 import 'package:solapur_turf_app/features/admin/presentation/screens/admin_turf_management_screen.dart';
+import 'package:solapur_turf_app/features/admin/presentation/screens/admin_user_management_screen.dart';
 import 'package:solapur_turf_app/features/auth/domain/entities/user.dart';
 import 'package:solapur_turf_app/features/auth/presentation/providers/auth_provider.dart';
+import 'package:solapur_turf_app/features/auth/presentation/screens/login_screen.dart';
+import 'package:solapur_turf_app/features/auth/presentation/screens/splash_screen.dart';
 import 'package:solapur_turf_app/features/booking/domain/entities/booking.dart';
 import 'package:solapur_turf_app/features/booking/presentation/providers/booking_provider.dart';
 import 'package:solapur_turf_app/features/booking/presentation/screens/booking_history_screen.dart';
 import 'package:solapur_turf_app/features/booking/presentation/screens/booking_screen.dart';
+import 'package:solapur_turf_app/features/owner/presentation/screens/owner_dashboard_screen.dart';
 import 'package:solapur_turf_app/features/owner/presentation/screens/owner_dynamic_pricing_screen.dart';
 import 'package:solapur_turf_app/features/owner/presentation/screens/owner_manage_turfs_screen.dart';
 import 'package:solapur_turf_app/features/profile/presentation/providers/profile_provider.dart';
@@ -31,6 +37,7 @@ import 'package:solapur_turf_app/features/teams/presentation/screens/team_detail
 import 'package:solapur_turf_app/features/tournaments/presentation/screens/tournament_detail_screen.dart';
 import 'package:solapur_turf_app/features/turf/domain/entities/turf_listing.dart';
 import 'package:solapur_turf_app/features/turf/presentation/providers/turf_provider.dart';
+import 'package:solapur_turf_app/features/user/presentation/screens/user_home_screen.dart';
 import 'package:solapur_turf_app/router/shell_screens.dart';
 
 class _DynamicStubAdapter implements HttpClientAdapter {
@@ -842,6 +849,271 @@ void main() {
         expect(platformCalls, contains('SystemNavigator.pop'));
       },
     );
+
+    testWidgets(
+      'SplashScreen and LoginScreen render framed circular emblem, progress indicator, and actions cleanly under AppTheme',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 720);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final dio = Dio(BaseOptions(baseUrl: 'http://localhost:8080/api'))
+          ..httpClientAdapter = _DynamicStubAdapter(
+            (_) async => _jsonResponse({'success': true, 'data': {}}),
+          );
+
+        final router = GoRouter(
+          initialLocation: '/splash',
+          routes: [
+            GoRoute(
+              path: '/splash',
+              builder: (_, __) => const SplashScreen(),
+            ),
+            GoRoute(
+              path: '/auth/login',
+              builder: (_, __) => const LoginScreen(),
+            ),
+          ],
+        );
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              apiClientProvider.overrideWithValue(dio),
+              authNotifierProvider.overrideWith(_StubUnauthNotifier.new),
+            ],
+            child: MaterialApp.router(
+              theme: AppTheme.lightTheme,
+              routerConfig: router,
+            ),
+          ),
+        );
+
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 450));
+        expect(find.byType(SplashScreen), findsOneWidget);
+        expect(find.byType(ClipOval), findsOneWidget);
+        expect(find.byType(LinearProgressIndicator), findsOneWidget);
+        expect(find.text('Solapur Turf'), findsOneWidget);
+        expect(find.text('Verified pitches across Solapur'), findsOneWidget);
+
+        await tester.pump(const Duration(milliseconds: 1000));
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(LoginScreen), findsOneWidget);
+        expect(find.byType(ClipOval), findsOneWidget);
+        expect(find.text('Sign in'), findsOneWidget);
+        expect(find.text('Sign In'), findsOneWidget);
+        expect(find.text('Create an account'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'AdminTurfManagementScreen, AdminUserManagementScreen, and BookingHistoryScreen render row/wrap action buttons without constraint crashes under AppTheme',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 720);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final dio = Dio(BaseOptions(baseUrl: 'http://localhost:8080/api'))
+          ..httpClientAdapter = _DynamicStubAdapter((opts) async {
+            if (opts.path == '/admin/turfs') {
+              return _jsonResponse({
+                'success': true,
+                'data': [
+                  {
+                    'turfId': 'turf-1',
+                    'turfName': 'Solapur Premier Demo Turf',
+                    'city': 'Solapur',
+                    'hourlyRate': 1000,
+                    'isActive': true,
+                    'isVerified': false,
+                    'isFeatured': false,
+                  },
+                ],
+              });
+            }
+            if (opts.path == '/users') {
+              return _jsonResponse({
+                'success': true,
+                'data': {
+                  'content': [
+                    {
+                      'userId': 'u-cust-1',
+                      'fullName': 'Aarav Kulkarni',
+                      'email': 'aarav@solapur.com',
+                      'role': 'CUSTOMER',
+                      'isActive': true,
+                    },
+                  ],
+                },
+              });
+            }
+            if (opts.path == '/bookings/my-bookings') {
+              return _jsonResponse({
+                'success': true,
+                'data': {
+                  'content': [
+                    {
+                      'bookingId': 'bk-visible-1',
+                      'turfId': 'turf-1',
+                      'turfName': 'Solapur Premier Demo Turf',
+                      'bookingDate': '2026-12-22',
+                      'startTime': '18:00:00',
+                      'endTime': '19:00:00',
+                      'totalAmount': 1000,
+                      'finalAmount': 1000,
+                      'paymentMethod': 'FULL_ONLINE',
+                      'paymentStatus': 'PAID',
+                      'bookingStatus': 'CONFIRMED',
+                    },
+                  ],
+                },
+              });
+            }
+            return _jsonResponse({'success': true, 'data': {}});
+          });
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [apiClientProvider.overrideWithValue(dio)],
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: const AdminTurfManagementScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Solapur Premier Demo Turf'), findsOneWidget);
+        expect(find.text('Pending verification'), findsOneWidget);
+        expect(find.text('Verify turf'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [apiClientProvider.overrideWithValue(dio)],
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: const AdminUserManagementScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Aarav Kulkarni'), findsOneWidget);
+        expect(find.text('Suspend'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [apiClientProvider.overrideWithValue(dio)],
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: const BookingHistoryScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Total amount'), findsOneWidget);
+        expect(find.text('Pass'), findsOneWidget);
+        expect(find.text('Reschedule'), findsOneWidget);
+        expect(find.text('Cancel'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'Dashboard and home sections display inline retry or empty state cards instead of vanishing silently on errors',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 720);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        SharedPreferences.setMockInitialValues({
+          'user_location_solapur': 'Hotgi Road, Solapur',
+        });
+
+        final errDio = Dio(BaseOptions(baseUrl: 'http://localhost:8080/api'))
+          ..httpClientAdapter = _DynamicStubAdapter((opts) async {
+            if (opts.path == '/tournaments') {
+              return _jsonResponse(
+                {'success': false, 'message': 'Tournament feed error'},
+                statusCode: 500,
+              );
+            }
+            if (opts.path == '/bookings/my-bookings' ||
+                opts.path == '/turfs') {
+              return _jsonResponse({
+                'success': true,
+                'data': {'content': []},
+              });
+            }
+            return _jsonResponse({'success': true, 'data': {}});
+          });
+
+        await tester.pumpWidget(
+          ProviderScope(
+            key: UniqueKey(),
+            overrides: [apiClientProvider.overrideWithValue(errDio)],
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: const UserHomeScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('No turfs found'), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.text('Could not load tournaments'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.text('Could not load tournaments'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        await tester.pumpWidget(
+          ProviderScope(
+            key: UniqueKey(),
+            overrides: [
+              apiClientProvider.overrideWithValue(errDio),
+              adminStatsProvider.overrideWith((ref) async {
+                throw Exception('stats failed');
+              }),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: const AdminDashboardScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Could not load platform metrics'), findsOneWidget);
+        expect(find.text('Retry'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        await tester.pumpWidget(
+          ProviderScope(
+            key: UniqueKey(),
+            overrides: [
+              apiClientProvider.overrideWithValue(errDio),
+              ownerStatsProvider.overrideWith((ref) async {
+                throw Exception('owner stats failed');
+              }),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: const OwnerDashboardScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Could not load owner stats'), findsOneWidget);
+        expect(find.text('Retry'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }
 
@@ -855,4 +1127,9 @@ class _StubAdminAuthNotifier extends AuthNotifier {
           role: UserRole.admin,
         ),
       );
+}
+
+class _StubUnauthNotifier extends AuthNotifier {
+  @override
+  Future<AuthState> build() async => const AuthState.unauthenticated();
 }

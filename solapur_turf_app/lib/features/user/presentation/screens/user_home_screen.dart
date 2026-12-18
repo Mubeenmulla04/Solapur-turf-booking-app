@@ -29,7 +29,10 @@ final _homeTournamentsProvider =
   final dio = ref.watch(apiClientProvider);
   try {
     final res = await dio.get('/tournaments');
-    final list = (res.data is Map ? res.data['data'] : res.data) as List;
+    final raw = res.data is Map ? res.data['data'] : res.data;
+    final list = raw is Map && raw['content'] is List
+        ? raw['content'] as List
+        : (raw is List ? raw : const []);
     return list
         .take(5)
         .map((j) => TournamentModel.fromJson(j as Map<String, dynamic>))
@@ -357,12 +360,16 @@ class _UserHomeScreenState extends ConsumerState<UserHomeScreen> {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(
-                                'Featured turfs',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w500,
-                                  color: inkPrimary,
+                              Expanded(
+                                child: Text(
+                                  'Featured turfs',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w500,
+                                    color: inkPrimary,
+                                  ),
                                 ),
                               ),
                               TextButton(
@@ -373,53 +380,89 @@ class _UserHomeScreenState extends ConsumerState<UserHomeScreen> {
                           ),
                         ),
                         const Gap(12),
-                        SizedBox(
-                          height: 224,
-                          child: turfsAsync.when(
-                            loading: () => Center(
+                        turfsAsync.when(
+                          loading: () => SizedBox(
+                            height: 220,
+                            child: Center(
                               child: CircularProgressIndicator(
                                 strokeWidth: 2.5,
                                 color: accent,
                               ),
                             ),
-                            error: (e, _) => Center(
-                              child: Text(
-                                e is Failure ? e.userMessage : 'Failed to load',
-                                style: TextStyle(color: inkSecondary),
+                          ),
+                          error: (e, _) => Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            child: Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: cardSurface,
+                                borderRadius:
+                                    BorderRadius.circular(AppRadii.card),
+                                border: Border.all(color: hairline),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(Icons.error_outline_rounded,
+                                      color: AppColors.negative(context),
+                                      size: 18),
+                                  const Gap(10),
+                                  Expanded(
+                                    child: Text(
+                                      e is Failure
+                                          ? e.userMessage
+                                          : 'Could not load featured turfs',
+                                      style: TextStyle(
+                                          fontSize: 13, color: inkSecondary),
+                                    ),
+                                  ),
+                                  TextButton(
+                                    onPressed: () =>
+                                        ref.invalidate(turfsProvider),
+                                    child: const Text('Retry'),
+                                  ),
+                                ],
                               ),
                             ),
-                            data: (turfs) {
-                              var localTurfs = turfs
-                                  .where((t) =>
-                                      t.city
-                                          .toLowerCase()
-                                          .contains(cityOnly.toLowerCase()) ||
-                                      cityOnly
-                                          .toLowerCase()
-                                          .contains(t.city.toLowerCase()))
-                                  .toList();
-                              if (localTurfs.isEmpty) {
-                                localTurfs = turfs.toList();
-                              }
-                              if (localTurfs.isEmpty) {
-                                return const Center(
-                                  child: EmptyStateWidget(
-                                    icon: Icons.sports_soccer_outlined,
-                                    title: 'No turfs found',
-                                    subtitle: 'Check back soon for listed pitches',
-                                  ),
-                                );
-                              }
-                              return ListView.separated(
+                          ),
+                          data: (turfs) {
+                            var localTurfs = turfs
+                                .where((t) =>
+                                    t.city
+                                        .toLowerCase()
+                                        .contains(cityOnly.toLowerCase()) ||
+                                    cityOnly
+                                        .toLowerCase()
+                                        .contains(t.city.toLowerCase()))
+                                .toList();
+                            if (localTurfs.isEmpty) {
+                              localTurfs = turfs.toList();
+                            }
+                            if (localTurfs.isEmpty) {
+                              return Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 20),
+                                child: EmptyStateWidget(
+                                  icon: Icons.sports_soccer_outlined,
+                                  title: 'No turfs found',
+                                  subtitle: 'Check back soon for listed pitches',
+                                  actionLabel: 'Browse All Turfs',
+                                  onAction: () => context.push('/user/browse'),
+                                ),
+                              );
+                            }
+                            return SizedBox(
+                              height: 244,
+                              child: ListView.separated(
                                 padding: const EdgeInsets.only(right: 20),
                                 scrollDirection: Axis.horizontal,
                                 itemCount: localTurfs.take(6).length,
                                 separatorBuilder: (_, __) => const Gap(12),
                                 itemBuilder: (context, i) =>
                                     _FeaturedTurfCard(turf: localTurfs[i]),
-                              );
-                            },
-                          ),
+                              ),
+                            );
+                          },
                         ),
                       ],
                     ),
@@ -436,12 +479,16 @@ class _UserHomeScreenState extends ConsumerState<UserHomeScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              'Upcoming tournaments',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w500,
-                                color: inkPrimary,
+                            Expanded(
+                              child: Text(
+                                'Upcoming tournaments',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w500,
+                                  color: inkPrimary,
+                                ),
                               ),
                             ),
                             TextButton(
@@ -462,7 +509,36 @@ class _UserHomeScreenState extends ConsumerState<UserHomeScreen> {
                               ),
                             ),
                           ),
-                          error: (_, __) => const SizedBox.shrink(),
+                          error: (_, __) => Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: cardSurface,
+                              borderRadius:
+                                  BorderRadius.circular(AppRadii.card),
+                              border: Border.all(color: hairline),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(Icons.error_outline_rounded,
+                                    color: AppColors.negative(context),
+                                    size: 18),
+                                const Gap(10),
+                                Expanded(
+                                  child: Text(
+                                    'Could not load tournaments',
+                                    style: TextStyle(
+                                        fontSize: 13, color: inkSecondary),
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: () =>
+                                      ref.invalidate(_homeTournamentsProvider),
+                                  child: const Text('Retry'),
+                                ),
+                              ],
+                            ),
+                          ),
                           data: (list) {
                             final upcoming = list
                                 .where((t) =>
@@ -574,37 +650,41 @@ class _UserHomeScreenState extends ConsumerState<UserHomeScreen> {
                   ),
                 ),
                 const Gap(24),
-                ElevatedButton(
-                  onPressed: isScanning
-                      ? null
-                      : () async {
-                          HapticFeedback.lightImpact();
-                          setState(() => isScanning = true);
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: isScanning
+                        ? null
+                        : () async {
+                            HapticFeedback.lightImpact();
+                            setState(() => isScanning = true);
 
-                          final detected = await detectCurrentSolapurLocation(
-                            context,
-                            ref,
-                            requestPermission: true,
-                            showFeedback: true,
-                          );
+                            final detected = await detectCurrentSolapurLocation(
+                              context,
+                              ref,
+                              requestPermission: true,
+                              showFeedback: true,
+                            );
 
-                          if (!ctx.mounted) return;
-                          if (detected != null) {
-                            HapticFeedback.heavyImpact();
-                            Navigator.pop(ctx);
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text('Location set to $detected'),
-                                  behavior: SnackBarBehavior.floating,
-                                ),
-                              );
+                            if (!ctx.mounted) return;
+                            if (detected != null) {
+                              HapticFeedback.heavyImpact();
+                              Navigator.pop(ctx);
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('Location set to $detected'),
+                                    behavior: SnackBarBehavior.floating,
+                                  ),
+                                );
+                              }
+                            } else {
+                              setState(() => isScanning = false);
                             }
-                          } else {
-                            setState(() => isScanning = false);
-                          }
-                        },
-                  child: Text(isScanning ? 'Detecting location' : 'Use GPS location'),
+                          },
+                    child: Text(
+                        isScanning ? 'Detecting location' : 'Use GPS location'),
+                  ),
                 ),
                 const Gap(8),
                 TextButton(

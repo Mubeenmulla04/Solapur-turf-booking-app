@@ -452,9 +452,12 @@ class ProfileScreen extends ConsumerWidget {
               'Apply earned points for discounts on eligible bookings.',
             ),
             const Gap(24),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Done'),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Done'),
+              ),
             ),
             const Gap(8),
           ],

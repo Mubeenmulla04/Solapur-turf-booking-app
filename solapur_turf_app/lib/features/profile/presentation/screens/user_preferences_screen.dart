@@ -208,16 +208,19 @@ class _UserPreferencesScreenState extends ConsumerState<UserPreferencesScreen> {
                 }).toList(),
               ),
               const Gap(40),
-              ElevatedButton(
-                onPressed: _isSaving ? null : _savePreferences,
-                child: _isSaving
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                            color: Colors.white, strokeWidth: 2),
-                      )
-                    : const Text('Save Preferences'),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: _isSaving ? null : _savePreferences,
+                  child: _isSaving
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                              color: Colors.white, strokeWidth: 2),
+                        )
+                      : const Text('Save Preferences'),
+                ),
               ),
               const Gap(32),
             ],

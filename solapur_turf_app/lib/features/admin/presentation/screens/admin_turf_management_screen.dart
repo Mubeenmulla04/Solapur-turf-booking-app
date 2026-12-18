@@ -233,14 +233,17 @@ class AdminTurfManagementScreen extends ConsumerWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          StatusChip(
-                            label: isVerified
-                                ? 'Verified'
-                                : 'Pending verification',
-                            color: isVerified
-                                ? AppColors.positive(context)
-                                : AppColors.warning,
+                          Flexible(
+                            child: StatusChip(
+                              label: isVerified
+                                  ? 'Verified'
+                                  : 'Pending verification',
+                              color: isVerified
+                                  ? AppColors.positive(context)
+                                  : AppColors.warning,
+                            ),
                           ),
+                          const Gap(12),
                           OutlinedButton.icon(
                             onPressed: () =>
                                 _setVerified(context, ref, turfId, !isVerified),
@@ -252,6 +255,11 @@ class AdminTurfManagementScreen extends ConsumerWidget {
                             ),
                             label: Text(isVerified ? 'Revoke' : 'Verify turf'),
                             style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 38),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
                               foregroundColor: isVerified
                                   ? AppColors.negative(context)
                                   : AppColors.accent(context),
