@@ -1,19 +1,19 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:gap/gap.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_widgets.dart';
-import '../../../turf/domain/entities/turf_listing.dart';
 import '../../../turf/data/models/turf_model.dart';
+import '../../../turf/domain/entities/turf_listing.dart';
 import 'owner_create_turf_screen.dart';
 import 'owner_dashboard_screen.dart';
 import 'owner_dynamic_pricing_screen.dart';
 
-final myTurfsProvider = FutureProvider.autoDispose<List<TurfListing>>((ref) async {
+final myTurfsProvider =
+    FutureProvider.autoDispose<List<TurfListing>>((ref) async {
   final dio = ref.watch(apiClientProvider);
   final res = await dio.get('/turfs/owner/my-turfs');
   final list = res.data['data'] as List;
@@ -26,45 +26,42 @@ class OwnerManageTurfsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final turfsAsync = ref.watch(myTurfsProvider);
+    final accent = AppColors.accent(context);
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
+      backgroundColor: AppColors.canvas(context),
       appBar: AppBar(
-        backgroundColor: AppColors.backgroundLight,
-        elevation: 0,
-        title: const Text('Manage My Turfs', style: TextStyle(color: AppColors.textPrimaryLight, fontWeight: FontWeight.bold)),
-        iconTheme: const IconThemeData(color: AppColors.textPrimaryLight),
+        title: const Text('Manage my turfs'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.add_rounded, color: AppColors.primary),
+            icon: Icon(Icons.add_rounded, color: accent),
             onPressed: () => context.push('/owner/turfs/create'),
           ),
         ],
       ),
       body: RefreshIndicator(
         onRefresh: () async => ref.invalidate(myTurfsProvider),
-        color: AppColors.primary,
+        color: accent,
         child: turfsAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => Center(
+            child: CircularProgressIndicator(strokeWidth: 2.5, color: accent),
+          ),
           error: (err, _) => Center(child: Text('Failed to load: $err')),
           data: (turfs) {
             if (turfs.isEmpty) {
               return EmptyStateWidget(
-                icon: Icons.stadium_rounded,
-                title: 'No Turfs Listed',
-                subtitle: 'Register your first turf to start accepting bookings.',
+                icon: Icons.stadium_outlined,
+                title: 'No turfs listed',
+                subtitle: 'Register a turf to start accepting bookings.',
                 actionLabel: 'List New Turf',
                 onAction: () => context.push('/owner/turfs/create'),
               );
             }
             return ListView.separated(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(20),
               itemCount: turfs.length,
-              separatorBuilder: (_, __) => const Gap(16),
-              itemBuilder: (context, i) {
-                final turf = turfs[i];
-                return _ManageTurfCard(turf: turf);
-              },
+              separatorBuilder: (_, __) => const Gap(12),
+              itemBuilder: (context, i) => _ManageTurfCard(turf: turfs[i]),
             );
           },
         ),
@@ -79,18 +76,18 @@ class _ManageTurfCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final hairline = AppColors.hairline(context);
+    final accent = AppColors.accent(context);
+    final inkPrimary = AppColors.inkPrimary(context);
+    final inkSecondary = AppColors.inkSecondary(context);
+    final pos = AppColors.positive(context);
+    final neg = AppColors.negative(context);
+
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.dividerLight),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.shadowLight.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        color: AppColors.cardSurface(context),
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        border: Border.all(color: hairline),
       ),
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -99,11 +96,11 @@ class _ManageTurfCard extends ConsumerWidget {
           Row(
             children: [
               Container(
-                width: 60,
-                height: 60,
+                width: 56,
+                height: 56,
                 decoration: BoxDecoration(
-                  color: AppColors.primaryContainer,
-                  borderRadius: BorderRadius.circular(12),
+                  color: AppColors.accentSoft(context),
+                  borderRadius: BorderRadius.circular(AppRadii.control),
                   image: turf.imageUrls != null && turf.imageUrls!.isNotEmpty
                       ? DecorationImage(
                           image: NetworkImage(turf.imageUrls!.first),
@@ -112,7 +109,7 @@ class _ManageTurfCard extends ConsumerWidget {
                       : null,
                 ),
                 child: turf.imageUrls == null || turf.imageUrls!.isEmpty
-                    ? const Icon(Icons.stadium_rounded, color: AppColors.primary)
+                    ? Icon(Icons.stadium_outlined, color: accent)
                     : null,
               ),
               const Gap(16),
@@ -122,20 +119,24 @@ class _ManageTurfCard extends ConsumerWidget {
                   children: [
                     Text(
                       turf.turfName,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w500,
+                        fontSize: 16,
+                        color: inkPrimary,
+                      ),
                     ),
                     const Gap(4),
                     Text(
                       '${turf.city}, ${turf.state}',
-                      style: const TextStyle(color: AppColors.textSecondaryLight, fontSize: 13),
+                      style: TextStyle(color: inkSecondary, fontSize: 13),
                     ),
                     const Gap(4),
                     Text(
                       turf.isActive ? 'Active' : 'Inactive',
                       style: TextStyle(
-                        color: turf.isActive ? AppColors.success : AppColors.error,
+                        color: turf.isActive ? pos : neg,
                         fontSize: 12,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ],
@@ -144,39 +145,56 @@ class _ManageTurfCard extends ConsumerWidget {
             ],
           ),
           const Gap(16),
-          const Divider(height: 1),
-          const Gap(12),
+          Divider(height: 1, color: hairline),
+          const Gap(8),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
               TextButton.icon(
                 onPressed: () {
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => OwnerCreateTurfScreen(editTurf: turf)));
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => OwnerCreateTurfScreen(editTurf: turf),
+                    ),
+                  );
                 },
-                icon: const Icon(Icons.edit_rounded, size: 18),
+                icon: const Icon(Icons.edit_outlined, size: 16),
                 label: const Text('Edit'),
               ),
-              Container(width: 1, height: 24, color: AppColors.dividerLight),
+              Container(width: 1, height: 20, color: hairline),
               TextButton.icon(
                 onPressed: () {
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => OwnerDynamicPricingScreen(turfId: turf.turfId)));
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          OwnerDynamicPricingScreen(turfId: turf.turfId),
+                    ),
+                  );
                 },
-                icon: const Icon(Icons.trending_up_rounded, size: 18, color: AppColors.warning),
-                label: const Text('Pricing', style: TextStyle(color: AppColors.warning)),
+                icon: const Icon(Icons.trending_up_rounded,
+                    size: 16, color: AppColors.warning),
+                label: const Text('Pricing',
+                    style: TextStyle(color: AppColors.warning)),
               ),
-              Container(width: 1, height: 24, color: AppColors.dividerLight),
+              Container(width: 1, height: 20, color: hairline),
               TextButton.icon(
                 onPressed: () async {
                   final confirm = await showDialog<bool>(
                     context: context,
                     builder: (c) => AlertDialog(
-                      title: const Text('Delete Turf?'),
-                      content: const Text('This action cannot be undone. Are you sure?'),
+                      title: const Text('Delete turf?'),
+                      content:
+                          const Text('This listing will be permanently removed.'),
                       actions: [
-                        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+                        TextButton(
+                          onPressed: () => Navigator.pop(c, false),
+                          child: const Text('Cancel'),
+                        ),
                         TextButton(
                           onPressed: () => Navigator.pop(c, true),
-                          child: const Text('Delete', style: TextStyle(color: AppColors.error)),
+                          child: Text('Delete', style: TextStyle(color: neg)),
                         ),
                       ],
                     ),
@@ -184,21 +202,27 @@ class _ManageTurfCard extends ConsumerWidget {
 
                   if (confirm == true) {
                     try {
-                      await ref.read(apiClientProvider).delete('/turfs/${turf.turfId}');
+                      await ref
+                          .read(apiClientProvider)
+                          .delete('/turfs/${turf.turfId}');
                       ref.invalidate(myTurfsProvider);
                       ref.invalidate(ownerStatsProvider);
                       if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Turf deleted successfully')));
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Turf deleted')),
+                        );
                       }
                     } catch (e) {
                       if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Error: $e')),
+                        );
                       }
                     }
                   }
                 },
-                icon: const Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.error),
-                label: const Text('Delete', style: TextStyle(color: AppColors.error)),
+                icon: Icon(Icons.delete_outline_rounded, size: 16, color: neg),
+                label: Text('Delete', style: TextStyle(color: neg)),
               ),
             ],
           ),

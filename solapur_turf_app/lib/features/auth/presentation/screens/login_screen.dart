@@ -17,8 +17,8 @@ class LoginScreen extends ConsumerStatefulWidget {
 
 class _LoginScreenState extends ConsumerState<LoginScreen>
     with SingleTickerProviderStateMixin {
-  final _formKey      = GlobalKey<FormState>();
-  final _emailCtrl    = TextEditingController();
+  final _formKey = GlobalKey<FormState>();
+  final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
   bool _obscurePassword = true;
 
@@ -29,10 +29,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   @override
   void initState() {
     super.initState();
-    _animCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
-    _fadeAnim  = CurvedAnimation(parent: _animCtrl, curve: Curves.easeOut);
-    _slideAnim = Tween<Offset>(begin: const Offset(0, 0.08), end: Offset.zero)
-        .animate(CurvedAnimation(parent: _animCtrl, curve: Curves.easeOutCubic));
+    _animCtrl = AnimationController(vsync: this, duration: AppMotion.enter);
+    _fadeAnim = CurvedAnimation(parent: _animCtrl, curve: AppMotion.curve);
+    _slideAnim = Tween<Offset>(
+      begin: const Offset(0, 0.03),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(parent: _animCtrl, curve: AppMotion.curve));
     _animCtrl.forward();
   }
 
@@ -48,9 +50,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     if (!_formKey.currentState!.validate()) return;
     HapticFeedback.lightImpact();
     await ref.read(authNotifierProvider.notifier).login(
-      email: _emailCtrl.text.trim(),
-      password: _passwordCtrl.text,
-    );
+          email: _emailCtrl.text.trim(),
+          password: _passwordCtrl.text,
+        );
   }
 
   @override
@@ -85,215 +87,241 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     final authState = ref.watch(authNotifierProvider);
     final isLoading = authState.isLoading;
     final size = MediaQuery.of(context).size;
+    final accent = AppColors.accent(context);
+    final inkPrimary = AppColors.inkPrimary(context);
+    final inkSecondary = AppColors.inkSecondary(context);
+    final inkMuted = AppColors.inkMuted(context);
+    final hairline = AppColors.hairline(context);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
+      value: AppColors.overlayStyle(context),
       child: Scaffold(
-      backgroundColor: AppColors.backgroundLight,
-      body: Stack(
-        children: [
-          // ── Background ──────────────────────────────────────────────
-          AuthBackground(size: size),
+        backgroundColor: AppColors.canvas(context),
+        body: Stack(
+          children: [
+            AuthBackground(size: size),
+            SafeArea(
+              child: SingleChildScrollView(
+                child: FadeTransition(
+                  opacity: _fadeAnim,
+                  child: SlideTransition(
+                    position: _slideAnim,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const Gap(24),
 
-          // ── Content ─────────────────────────────────────────────────
-          SafeArea(
-            child: SingleChildScrollView(
-              child: FadeTransition(
-                opacity: _fadeAnim,
-                child: SlideTransition(
-                  position: _slideAnim,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const Gap(16),
-
-                        // ── Branding Logo ────────────────────────────
-                        Center(
-                          child: Column(children: [
-                            ClipOval(
-                              child: Image.asset(
-                                'assets/images/splash-logo1.jpeg',
-                                width: 80,
-                                height: 80,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => const Icon(
-                                  Icons.sports_soccer_rounded,
-                                  size: 48,
-                                  color: AppColors.success,
+                          // ── Brand mark ───────────────────────────────
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(4),
+                                decoration: BoxDecoration(
+                                  color: AppColors.cardSurface(context),
+                                  borderRadius:
+                                      BorderRadius.circular(AppRadii.card),
+                                  border: Border.all(color: hairline),
                                 ),
-                              ),
-                            ),
-                            const Gap(16),
-                            const Text(
-                              'SOLAPUR TURF', 
-                              style: TextStyle(
-                                fontSize: 18,
-                                letterSpacing: 2,
-                                fontWeight: FontWeight.w900,
-                                color: AppColors.textPrimaryLight,
-                              )
-                            ),
-                            const Gap(4),
-                            const Text(
-                              'PREMIUM BOOKING', 
-                              style: TextStyle(
-                                fontSize: 10,
-                                letterSpacing: 3,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.success,
-                              )
-                            ),
-                          ]),
-                        ),
-
-                        const Gap(24),
-
-                        // ── Headline ─────────────────────────────────
-                        const Text(
-                          'Welcome Back! 👋',
-                          style: TextStyle(
-                            fontSize: 34,
-                            fontWeight: FontWeight.w900,
-                            height: 1.2,
-                            letterSpacing: -1,
-                            color: AppColors.textPrimaryLight,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                        const Gap(8),
-                        const Text(
-                          'Sign in to book pitches & manage your squad.',
-                          style: TextStyle(fontSize: 15, color: AppColors.textSecondaryLight, height: 1.5),
-                          textAlign: TextAlign.center,
-                        ),
-                        const Gap(24),
-
-                        // ── Glass Form ────────────────────────────────
-                        AuthGlassCard(
-                          child: Form(
-                            key: _formKey,
-                            child: Column(children: [
-                              AuthTextField(
-                                label: 'EMAIL / PHONE',
-                                hint: 'player@team.com',
-                                controller: _emailCtrl,
-                                validator: (v) => v == null || v.isEmpty
-                                    ? 'Email or phone is required' : null,
-                                keyboardType: TextInputType.emailAddress,
-                                prefixIcon: Icons.alternate_email_rounded,
-                                enabled: !isLoading,
-                              ),
-                              const Gap(16),
-                              AuthTextField(
-                                label: 'PASSWORD',
-                                hint: '••••••••',
-                                controller: _passwordCtrl,
-                                validator: AppValidators.password,
-                                obscureText: _obscurePassword,
-                                prefixIcon: Icons.lock_outline_rounded,
-                                enabled: !isLoading,
-                                suffixIcon: IconButton(
-                                  icon: Icon(
-                                    _obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-                                    color: const Color(0xFF94A3B8), size: 20,
+                                child: ClipRRect(
+                                  borderRadius:
+                                      BorderRadius.circular(AppRadii.control),
+                                  child: Image.asset(
+                                    'assets/images/splash-logo1.jpeg',
+                                    width: 40,
+                                    height: 40,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) => SizedBox(
+                                      width: 40,
+                                      height: 40,
+                                      child: Icon(
+                                        Icons.sports_soccer_rounded,
+                                        size: 20,
+                                        color: accent,
+                                      ),
+                                    ),
                                   ),
-                                  onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
                                 ),
                               ),
-                              Align(
-                                alignment: Alignment.centerRight,
-                                child: TextButton(
-                                  onPressed: isLoading ? null : () {
+                              const Gap(12),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Solapur Turf',
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w500,
+                                      color: inkPrimary,
+                                    ),
+                                  ),
+                                  Text(
+                                    'Pitch booking across Solapur',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: inkMuted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+
+                          const Gap(32),
+
+                          // ── Headline ─────────────────────────────────
+                          Text(
+                            'Sign in',
+                            style: TextStyle(
+                              fontSize: 32,
+                              fontWeight: FontWeight.w500,
+                              height: 1.15,
+                              color: inkPrimary,
+                            ),
+                          ),
+                          const Gap(8),
+                          Text(
+                            'Book turf slots, manage teams, and join local tournaments',
+                            style: TextStyle(
+                              fontSize: 15,
+                              color: inkSecondary,
+                              height: 1.45,
+                            ),
+                          ),
+                          const Gap(24),
+
+                          // ── Form Card ────────────────────────────────
+                          AuthGlassCard(
+                            child: Form(
+                              key: _formKey,
+                              child: Column(
+                                children: [
+                                  AuthTextField(
+                                    label: 'Email or phone',
+                                    hint: 'player@team.com',
+                                    controller: _emailCtrl,
+                                    validator: (v) => v == null || v.isEmpty
+                                        ? 'Email or phone is required'
+                                        : null,
+                                    keyboardType: TextInputType.emailAddress,
+                                    prefixIcon: Icons.alternate_email_rounded,
+                                    enabled: !isLoading,
+                                  ),
+                                  const Gap(16),
+                                  AuthTextField(
+                                    label: 'Password',
+                                    hint: 'Enter your password',
+                                    controller: _passwordCtrl,
+                                    validator: AppValidators.password,
+                                    obscureText: _obscurePassword,
+                                    prefixIcon: Icons.lock_outline_rounded,
+                                    enabled: !isLoading,
+                                    suffixIcon: IconButton(
+                                      icon: Icon(
+                                        _obscurePassword
+                                            ? Icons.visibility_outlined
+                                            : Icons.visibility_off_outlined,
+                                        color: inkMuted,
+                                        size: 18,
+                                      ),
+                                      onPressed: () => setState(
+                                        () => _obscurePassword = !_obscurePassword,
+                                      ),
+                                    ),
+                                  ),
+                                  const Gap(4),
+                                  Align(
+                                    alignment: Alignment.centerRight,
+                                    child: TextButton(
+                                      onPressed: isLoading
+                                          ? null
+                                          : () {
+                                              HapticFeedback.selectionClick();
+                                              context.push('/auth/forgot-password');
+                                            },
+                                      child: const Text('Forgot password?'),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+
+                          const Gap(20),
+
+                          // ── Primary CTA ──────────────────────────────
+                          AuthGreenButton(
+                            label: 'Sign In',
+                            isLoading: isLoading,
+                            onPressed: isLoading ? null : _submit,
+                          ),
+
+                          const Gap(24),
+
+                          Row(
+                            children: [
+                              Expanded(child: Divider(color: hairline)),
+                              Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 16),
+                                child: Text(
+                                  'or',
+                                  style: TextStyle(
+                                    color: inkMuted,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                              Expanded(child: Divider(color: hairline)),
+                            ],
+                          ),
+                          const Gap(16),
+
+                          // ── Register Link ────────────────────────────
+                          OutlinedButton(
+                            onPressed: isLoading
+                                ? null
+                                : () {
                                     HapticFeedback.selectionClick();
-                                    context.push('/auth/forgot-password');
+                                    context.go('/auth/register');
                                   },
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: const Color(0xFF10B981),
-                                    padding: const EdgeInsets.symmetric(vertical: 12),
-                                  ),
-                                  child: const Text('Forgot Password?',
-                                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-                                ),
-                              ),
-                            ]),
+                            child: const Text('Create an account'),
                           ),
-                        ),
-
-                        const Gap(16),
-
-                        // ── CTA ───────────────────────────────────────
-                        AuthGreenButton(
-                          label: 'Sign In',
-                          isLoading: isLoading,
-                          onPressed: isLoading ? null : _submit,
-                        ),
-
-                        const Gap(20),
-
-                        // ── Divider ───────────────────────────────────
-                        const Row(children: [
-                          Expanded(child: Divider(color: Color(0xFFE2E8F0), thickness: 1)),
-                          Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 16),
-                            child: Text('OR', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12, fontWeight: FontWeight.w700)),
-                          ),
-                          Expanded(child: Divider(color: Color(0xFFE2E8F0), thickness: 1)),
-                        ]),
-                        const Gap(16),
-
-                        // ── Register Link ─────────────────────────────
-                        GestureDetector(
-                          onTap: isLoading ? null : () {
-                            HapticFeedback.selectionClick();
-                            context.go('/auth/register');
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: const Color(0xFFE2E8F0), width: 1.5),
-                            ),
-                            child: const Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text("Don't have an account? ",
-                                    style: TextStyle(color: Color(0xFF64748B), fontSize: 15, fontWeight: FontWeight.w500)),
-                                Text('Create one',
-                                    style: TextStyle(color: Color(0xFF10B981), fontWeight: FontWeight.w700, fontSize: 15)),
-                                Gap(4),
-                                Icon(Icons.arrow_forward_rounded, color: Color(0xFF10B981), size: 16),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const Gap(16),
-                      ],
+                          const Gap(24),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
     );
   }
 
   void _showErrorSnack(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Row(children: [
-        const Icon(Icons.error_outline_rounded, color: Colors.white, size: 18),
-        const Gap(8),
-        Expanded(child: Text(message, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600))),
-      ]),
-      backgroundColor: const Color(0xFFEF4444),
-      behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      margin: const EdgeInsets.all(16),
-    ));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            const Icon(Icons.error_outline_rounded,
+                color: Colors.white, size: 18),
+            const Gap(8),
+            Expanded(
+              child: Text(
+                message,
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+              ),
+            ),
+          ],
+        ),
+        backgroundColor: AppColors.negative(context),
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.all(16),
+      ),
+    );
   }
 }

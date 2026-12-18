@@ -26,22 +26,28 @@ class _NotificationsSheetBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final notifsAsync = ref.watch(myNotificationsProvider);
+    final accent = AppColors.accent(context);
 
     return Container(
-      height: MediaQuery.of(context).size.height * 0.7,
-      decoration: const BoxDecoration(
-        color: AppColors.backgroundLight,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      height: MediaQuery.of(context).size.height * 0.72,
+      decoration: BoxDecoration(
+        color: AppColors.canvas(context),
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(AppRadii.panel),
+        ),
+        border: Border(
+          top: BorderSide(color: AppColors.hairline(context)),
+        ),
       ),
       child: Column(
         children: [
           const Gap(12),
           Container(
-            width: 40,
+            width: 36,
             height: 4,
             decoration: BoxDecoration(
-              color: AppColors.dividerLight,
-              borderRadius: BorderRadius.circular(2),
+              color: AppColors.hairline(context),
+              borderRadius: BorderRadius.circular(4),
             ),
           ),
           const Gap(16),
@@ -50,14 +56,20 @@ class _NotificationsSheetBody extends ConsumerWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
+                Text(
                   'Notifications',
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.inkPrimary(context),
+                  ),
                 ),
                 TextButton(
                   onPressed: () async {
                     try {
-                      await ref.read(apiClientProvider).patch('/notifications/read-all');
+                      await ref
+                          .read(apiClientProvider)
+                          .patch('/notifications/read-all');
                       ref.invalidate(myNotificationsProvider);
                     } catch (_) {}
                   },
@@ -69,8 +81,11 @@ class _NotificationsSheetBody extends ConsumerWidget {
           const Gap(8),
           Expanded(
             child: notifsAsync.when(
-              loading: () => const Center(
-                child: CircularProgressIndicator(color: AppColors.primary),
+              loading: () => Center(
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: accent,
+                ),
               ),
               error: (e, _) => AppErrorWidget(
                 message: e is Failure ? e.userMessage : e.toString(),
@@ -79,13 +94,14 @@ class _NotificationsSheetBody extends ConsumerWidget {
               data: (items) {
                 if (items.isEmpty) {
                   return RefreshIndicator(
+                    color: accent,
                     onRefresh: () async => ref.invalidate(myNotificationsProvider),
                     child: ListView(
                       children: const [
                         SizedBox(height: 80),
                         EmptyStateWidget(
                           icon: Icons.notifications_none_rounded,
-                          title: 'No Notifications Yet',
+                          title: 'No notifications',
                           subtitle: 'Booking updates and platform alerts will appear here.',
                         ),
                       ],
@@ -93,9 +109,13 @@ class _NotificationsSheetBody extends ConsumerWidget {
                   );
                 }
                 return RefreshIndicator(
+                  color: accent,
                   onRefresh: () async => ref.invalidate(myNotificationsProvider),
                   child: ListView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
                     itemCount: items.length,
                     itemBuilder: (_, i) {
                       final n = items[i];
@@ -105,65 +125,91 @@ class _NotificationsSheetBody extends ConsumerWidget {
                       final isRead = n['isRead'] == true || n['read'] == true;
                       final created = _shortTime(n['createdAt']?.toString());
 
-                      return InkWell(
-                        borderRadius: BorderRadius.circular(16),
-                        onTap: () async {
-                          if (!isRead && id.isNotEmpty) {
-                            try {
-                              await ref.read(apiClientProvider).patch('/notifications/$id/read');
-                              ref.invalidate(myNotificationsProvider);
-                            } catch (_) {}
-                          }
-                        },
-                        child: Container(
-                          margin: const EdgeInsets.only(bottom: 12),
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: !isRead
-                                ? AppColors.primaryContainer.withValues(alpha: 0.3)
-                                : AppColors.surfaceLight,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(AppRadii.card),
+                          onTap: () async {
+                            if (!isRead && id.isNotEmpty) {
+                              try {
+                                await ref
+                                    .read(apiClientProvider)
+                                    .patch('/notifications/$id/read');
+                                ref.invalidate(myNotificationsProvider);
+                              } catch (_) {}
+                            }
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
                               color: !isRead
-                                  ? AppColors.primary.withValues(alpha: 0.25)
-                                  : AppColors.dividerLight,
+                                  ? AppColors.accentSoft(context)
+                                  : AppColors.cardSurface(context),
+                              borderRadius: BorderRadius.circular(AppRadii.card),
+                              border: Border.all(
+                                color: !isRead
+                                    ? accent.withValues(alpha: 0.3)
+                                    : AppColors.hairline(context),
+                              ),
                             ),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      title,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 14,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Expanded(
+                                      child: Row(
+                                        children: [
+                                          if (!isRead) ...[
+                                            Container(
+                                              width: 8,
+                                              height: 8,
+                                              decoration: BoxDecoration(
+                                                color: accent,
+                                                shape: BoxShape.circle,
+                                              ),
+                                            ),
+                                            const Gap(8),
+                                          ],
+                                          Expanded(
+                                            child: Text(
+                                              title,
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.w500,
+                                                fontSize: 14,
+                                                color: AppColors.inkPrimary(
+                                                  context,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
-                                  ),
-                                  const Gap(8),
-                                  Text(
-                                    created,
-                                    style: const TextStyle(
-                                      fontSize: 10,
-                                      color: AppColors.textHint,
+                                    const Gap(8),
+                                    Text(
+                                      created,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontFeatures: kTabularNums,
+                                        color: AppColors.inkMuted(context),
+                                      ),
                                     ),
-                                  ),
-                                ],
-                              ),
-                              const Gap(4),
-                              Text(
-                                body,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: AppColors.textSecondaryLight,
-                                  height: 1.4,
+                                  ],
                                 ),
-                              ),
-                            ],
+                                const Gap(4),
+                                Text(
+                                  body,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: AppColors.inkSecondary(context),
+                                    height: 1.4,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       );

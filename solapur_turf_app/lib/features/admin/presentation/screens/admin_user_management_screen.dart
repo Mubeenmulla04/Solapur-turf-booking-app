@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_widgets.dart';
 import '../providers/admin_providers.dart';
 import 'admin_dashboard_screen.dart';
 
@@ -24,68 +25,60 @@ class _AdminUserManagementScreenState
     final usersAsync = ref.watch(adminAllUsersProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
+      backgroundColor: AppColors.canvas(context),
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'User Management',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+          style: TextStyle(
+            fontWeight: FontWeight.w500,
+            fontSize: 18,
+            color: AppColors.inkPrimary(context),
+          ),
         ),
-        backgroundColor: AppColors.primaryDark,
-        foregroundColor: Colors.white,
+        backgroundColor: AppColors.canvas(context),
+        foregroundColor: AppColors.inkPrimary(context),
         elevation: 0,
+        scrolledUnderElevation: 0,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(height: 1, color: AppColors.hairline(context)),
+        ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh_rounded),
+            tooltip: 'Refresh users',
+            icon: const Icon(Icons.refresh_rounded, size: 20),
             onPressed: () => ref.invalidate(adminAllUsersProvider),
           ),
         ],
       ),
       body: Column(
         children: [
-          // ── Search Bar ──
-          Container(
-            color: AppColors.primaryDark,
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
             child: TextField(
               onChanged: (v) => setState(() => _search = v.toLowerCase()),
               decoration: InputDecoration(
-                hintText: 'Search by name or email…',
-                hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.5)),
-                prefixIcon:
-                    Icon(Icons.search_rounded, color: Colors.white.withValues(alpha: 0.7)),
+                hintText: 'Search by name or email',
+                prefixIcon: const Icon(Icons.search_rounded, size: 20),
                 filled: true,
-                fillColor: Colors.white.withValues(alpha: 0.15),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide.none,
-                ),
-                contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                fillColor: AppColors.cardSurface(context),
               ),
-              style: const TextStyle(color: Colors.white),
+              style: TextStyle(
+                fontSize: 14,
+                color: AppColors.inkPrimary(context),
+              ),
             ),
           ),
-
-          // ── User List ──
           Expanded(
             child: usersAsync.when(
-              loading: () => const Center(
-                  child: CircularProgressIndicator(color: AppColors.primary)),
-              error: (e, __) => Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.error_outline_rounded,
-                        size: 48, color: AppColors.error),
-                    const Gap(12),
-                    Text('Failed to load users',
-                        style: TextStyle(color: AppColors.textSecondaryLight)),
-                    const Gap(8),
-                    TextButton(
-                      onPressed: () => ref.invalidate(adminAllUsersProvider),
-                      child: const Text('Retry'),
-                    ),
-                  ],
+              loading: () => Center(
+                child: CircularProgressIndicator(
+                  color: AppColors.accent(context),
                 ),
+              ),
+              error: (e, __) => AppErrorWidget(
+                message: 'Failed to load users.',
+                onRetry: () => ref.invalidate(adminAllUsersProvider),
               ),
               data: (users) {
                 final filtered = _search.isEmpty
@@ -95,30 +88,22 @@ class _AdminUserManagementScreenState
                             (u['fullName'] ?? '').toString().toLowerCase();
                         final email =
                             (u['email'] ?? '').toString().toLowerCase();
-                        return name.contains(_search) || email.contains(_search);
+                        return name.contains(_search) ||
+                            email.contains(_search);
                       }).toList();
 
                 if (filtered.isEmpty) {
-                  return Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.people_outline_rounded,
-                            size: 64,
-                            color: AppColors.textSecondaryLight.withValues(alpha: 0.4)),
-                        const Gap(12),
-                        const Text('No users found',
-                            style:
-                                TextStyle(color: AppColors.textSecondaryLight)),
-                      ],
-                    ),
+                  return const EmptyStateWidget(
+                    icon: Icons.people_outline_rounded,
+                    title: 'No users found',
+                    subtitle: 'No matching user accounts were returned.',
                   );
                 }
 
                 return ListView.separated(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
                   itemCount: filtered.length,
-                  separatorBuilder: (_, __) => const Gap(10),
+                  separatorBuilder: (_, __) => const Gap(12),
                   itemBuilder: (_, i) => _UserCard(
                     user: filtered[i],
                     onStatusChanged: (userId, isActive) =>
@@ -141,23 +126,27 @@ class _AdminUserManagementScreenState
       ref.invalidate(adminAllUsersProvider);
       ref.invalidate(adminStatsProvider);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(isActive ? '✅ User activated' : '🚫 User suspended'),
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: isActive ? AppColors.success : AppColors.error,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          margin: const EdgeInsets.all(16),
-        ));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(isActive ? 'User activated' : 'User suspended'),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: isActive
+                ? AppColors.positive(context)
+                : AppColors.negative(context),
+            margin: const EdgeInsets.all(16),
+          ),
+        );
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: const Text('Failed to update status'),
-          backgroundColor: AppColors.error,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          margin: const EdgeInsets.all(16),
-        ));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Failed to update status'),
+            backgroundColor: AppColors.negative(context),
+            behavior: SnackBarBehavior.floating,
+            margin: const EdgeInsets.all(16),
+          ),
+        );
       }
     }
   }
@@ -169,23 +158,25 @@ class _AdminUserManagementScreenState
       ref.invalidate(adminAllUsersProvider);
       ref.invalidate(adminStatsProvider);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: const Text('🗑️ User deleted successfully'),
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: AppColors.success,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          margin: const EdgeInsets.all(16),
-        ));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('User deleted'),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: AppColors.positive(context),
+            margin: const EdgeInsets.all(16),
+          ),
+        );
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: const Text('Failed to delete user'),
-          backgroundColor: AppColors.error,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          margin: const EdgeInsets.all(16),
-        ));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Failed to delete user'),
+            backgroundColor: AppColors.negative(context),
+            behavior: SnackBarBehavior.floating,
+            margin: const EdgeInsets.all(16),
+          ),
+        );
       }
     }
   }
@@ -212,40 +203,43 @@ class _UserCard extends StatelessWidget {
     final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
 
     final Color roleColor = switch (role) {
-      'ADMIN' => const Color(0xFF8B5CF6),
+      'ADMIN' => AppColors.inkPrimary(context),
       'OWNER' => AppColors.warning,
-      _ => AppColors.primary,
+      _ => AppColors.accent(context),
     };
 
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surfaceLight,
-        borderRadius: BorderRadius.circular(16),
+        color: AppColors.cardSurface(context),
+        borderRadius: BorderRadius.circular(AppRadii.card),
         border: Border.all(
           color: isActive
-              ? AppColors.dividerLight
-              : AppColors.error.withValues(alpha: 0.3),
+              ? AppColors.hairline(context)
+              : AppColors.negative(context).withValues(alpha: 0.4),
         ),
-        boxShadow: const [
-          BoxShadow(
-              color: AppColors.shadowLight, blurRadius: 6, offset: Offset(0, 2)),
-        ],
       ),
       child: Row(
         children: [
-          // Avatar
-          CircleAvatar(
-            radius: 24,
-            backgroundColor: roleColor.withValues(alpha: 0.12),
-            child: Text(initial,
-                style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: roleColor,
-                    fontSize: 18)),
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: AppColors.raised(context),
+              shape: BoxShape.circle,
+              border: Border.all(color: AppColors.hairline(context)),
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              initial,
+              style: TextStyle(
+                fontWeight: FontWeight.w500,
+                color: roleColor,
+                fontSize: 16,
+              ),
+            ),
           ),
-          const Gap(14),
-          // Info
+          const Gap(12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -253,96 +247,105 @@ class _UserCard extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: Text(name,
-                          style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                              color: AppColors.textPrimaryLight),
-                          overflow: TextOverflow.ellipsis),
+                      child: Text(
+                        name,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w500,
+                          fontSize: 14,
+                          color: AppColors.inkPrimary(context),
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                     const Gap(8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: roleColor.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(role,
-                          style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              color: roleColor)),
+                    StatusChip(
+                      label: role,
+                      color: roleColor,
                     ),
                   ],
                 ),
-                const Gap(2),
-                Text(email,
-                    style: const TextStyle(
-                        fontSize: 12, color: AppColors.textSecondaryLight),
-                    overflow: TextOverflow.ellipsis),
+                const Gap(4),
+                Text(
+                  email,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.inkSecondary(context),
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
                 const Gap(4),
                 Row(
                   children: [
                     Container(
-                      width: 7,
-                      height: 7,
+                      width: 6,
+                      height: 6,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: isActive ? AppColors.success : AppColors.error,
+                        color: isActive
+                            ? AppColors.positive(context)
+                            : AppColors.negative(context),
                       ),
                     ),
-                    const Gap(5),
-                    Text(isActive ? 'Active' : 'Suspended',
-                        style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color:
-                                isActive ? AppColors.success : AppColors.error)),
+                    const Gap(6),
+                    Text(
+                      isActive ? 'Active' : 'Suspended',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: isActive
+                            ? AppColors.positive(context)
+                            : AppColors.negative(context),
+                      ),
+                    ),
                   ],
                 ),
               ],
             ),
           ),
           const Gap(8),
-          // Toggle button
           if (role != 'ADMIN')
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                GestureDetector(
-                  onTap: () {
+                OutlinedButton(
+                  onPressed: () {
                     HapticFeedback.selectionClick();
                     _confirmToggle(context, userId, isActive, name);
                   },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                    decoration: BoxDecoration(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: isActive
+                        ? AppColors.negative(context)
+                        : AppColors.positive(context),
+                    side: BorderSide(
                       color: isActive
-                          ? AppColors.error.withValues(alpha: 0.08)
-                          : AppColors.success.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: isActive
-                            ? AppColors.error.withValues(alpha: 0.3)
-                            : AppColors.success.withValues(alpha: 0.3),
-                      ),
+                          ? AppColors.negative(context)
+                          : AppColors.positive(context),
                     ),
-                    child: Text(
-                      isActive ? 'Suspend' : 'Activate',
-                      style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: isActive ? AppColors.error : AppColors.success),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppRadii.control),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  child: Text(
+                    isActive ? 'Suspend' : 'Activate',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),
-                const Gap(8),
+                const Gap(4),
                 IconButton(
-                  icon: const Icon(Icons.delete_outline_rounded, color: AppColors.error, size: 22),
-                  constraints: const BoxConstraints(),
-                  padding: EdgeInsets.zero,
-                  tooltip: 'Delete User',
+                  icon: Icon(
+                    Icons.delete_outline_rounded,
+                    color: AppColors.negative(context),
+                    size: 20,
+                  ),
+                  tooltip: 'Delete user',
                   onPressed: () {
                     HapticFeedback.mediumImpact();
                     _confirmDelete(context, userId, name);
@@ -356,31 +359,52 @@ class _UserCard extends StatelessWidget {
   }
 
   void _confirmToggle(
-      BuildContext context, String userId, bool isActive, String name) {
-    showDialog(
+    BuildContext context,
+    String userId,
+    bool isActive,
+    String name,
+  ) {
+    showDialog<void>(
       context: context,
-      builder: (_) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(isActive ? 'Suspend User?' : 'Activate User?',
-            style: const TextStyle(fontWeight: FontWeight.bold)),
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.cardSurface(dialogContext),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadii.panel),
+        ),
+        title: Text(
+          isActive ? 'Suspend user?' : 'Activate user?',
+          style: TextStyle(
+            fontWeight: FontWeight.w500,
+            color: AppColors.inkPrimary(dialogContext),
+          ),
+        ),
         content: Text(
           isActive
-              ? 'Are you sure you want to suspend "$name"? They will not be able to log in.'
-              : 'Re-activate "$name"? They will regain full access.',
+              ? 'Suspend "$name"? They will not be able to sign in.'
+              : 'Reactivate "$name"? They will regain account access.',
+          style: TextStyle(
+            fontSize: 13,
+            color: AppColors.inkSecondary(dialogContext),
+          ),
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel')),
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: isActive ? AppColors.error : AppColors.success,
+              backgroundColor: isActive
+                  ? AppColors.negative(dialogContext)
+                  : AppColors.positive(dialogContext),
               foregroundColor: Colors.white,
+              elevation: 0,
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10)),
+                borderRadius: BorderRadius.circular(AppRadii.control),
+              ),
             ),
             onPressed: () {
-              Navigator.pop(context);
+              Navigator.pop(dialogContext);
               onStatusChanged(userId, !isActive);
             },
             child: Text(isActive ? 'Suspend' : 'Activate'),
@@ -391,28 +415,43 @@ class _UserCard extends StatelessWidget {
   }
 
   void _confirmDelete(BuildContext context, String userId, String name) {
-    showDialog(
+    showDialog<void>(
       context: context,
-      builder: (_) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Delete User?',
-            style: TextStyle(fontWeight: FontWeight.bold)),
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.cardSurface(dialogContext),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadii.panel),
+        ),
+        title: Text(
+          'Delete user?',
+          style: TextStyle(
+            fontWeight: FontWeight.w500,
+            color: AppColors.inkPrimary(dialogContext),
+          ),
+        ),
         content: Text(
-          'Are you sure you want to permanently delete "$name"? This action cannot be undone.',
+          'Permanently delete "$name"? This action cannot be undone.',
+          style: TextStyle(
+            fontSize: 13,
+            color: AppColors.inkSecondary(dialogContext),
+          ),
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel')),
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.error,
+              backgroundColor: AppColors.negative(dialogContext),
               foregroundColor: Colors.white,
+              elevation: 0,
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10)),
+                borderRadius: BorderRadius.circular(AppRadii.control),
+              ),
             ),
             onPressed: () {
-              Navigator.pop(context);
+              Navigator.pop(dialogContext);
               onDelete(userId);
             },
             child: const Text('Delete'),

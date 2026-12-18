@@ -10,14 +10,20 @@ class UserPreferencesScreen extends ConsumerStatefulWidget {
   const UserPreferencesScreen({super.key});
 
   @override
-  ConsumerState<UserPreferencesScreen> createState() => _UserPreferencesScreenState();
+  ConsumerState<UserPreferencesScreen> createState() =>
+      _UserPreferencesScreenState();
 }
 
 class _UserPreferencesScreenState extends ConsumerState<UserPreferencesScreen> {
   final List<String> _sportsOptions = [
-    'Football', 'Box Cricket', 'Tennis', 'Basketball', 'Badminton', 'Volleyball',
+    'Football',
+    'Box Cricket',
+    'Tennis',
+    'Basketball',
+    'Badminton',
+    'Volleyball',
   ];
-  
+
   final List<String> _timeSlotOptions = [
     'Early Morning (5 AM - 8 AM)',
     'Morning (8 AM - 12 PM)',
@@ -53,8 +59,6 @@ class _UserPreferencesScreenState extends ConsumerState<UserPreferencesScreen> {
     super.initState();
     _selectedSports = {};
     _selectedTimeSlots = {};
-
-    // Attempt to load existing data directly from the async provider state if loaded
     _applyProfile(ref.read(userProfileProvider).valueOrNull);
   }
 
@@ -65,10 +69,11 @@ class _UserPreferencesScreenState extends ConsumerState<UserPreferencesScreen> {
         'favoriteSports': _selectedSports.join(', '),
         'preferredTimeSlots': _selectedTimeSlots.join(', '),
       };
-      // Calling the future provider directly updates and invalidates implicitly
       await ref.read(updateProfileProvider(updates).future);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Preferences saved successfully!')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Preferences saved')),
+        );
         context.pop();
       }
     } catch (e) {
@@ -77,9 +82,7 @@ class _UserPreferencesScreenState extends ConsumerState<UserPreferencesScreen> {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
       }
     } finally {
-      if (mounted) {
-        setState(() => _isSaving = false);
-      }
+      if (mounted) setState(() => _isSaving = false);
     }
   }
 
@@ -93,121 +96,133 @@ class _UserPreferencesScreenState extends ConsumerState<UserPreferencesScreen> {
       });
     });
 
+    final accent = AppColors.accent(context);
+    final hairline = AppColors.hairline(context);
+    final inkPrimary = AppColors.inkPrimary(context);
+    final inkSecondary = AppColors.inkSecondary(context);
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
+      value: AppColors.overlayStyle(context),
       child: Scaffold(
-      backgroundColor: AppColors.backgroundLight,
-      appBar: AppBar(
-        title: const Text('Preferences', style: TextStyle(color: AppColors.textPrimaryLight, fontWeight: FontWeight.bold)),
-        backgroundColor: AppColors.backgroundLight,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: AppColors.textPrimaryLight),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Customize your experience',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, letterSpacing: -0.5, color: AppColors.textPrimaryLight),
-            ),
-            const Gap(8),
-            const Text(
-              'We use this to show you relevant turfs and notify you about related tournaments and deals.',
-              style: TextStyle(fontSize: 14, color: AppColors.textSecondaryLight, height: 1.4),
-            ),
-            const Gap(32),
-
-            // Favorite Sports
-            const Text('Favorite Sports', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimaryLight)),
-            const Gap(16),
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: _sportsOptions.map((sport) {
-                final isSelected = _selectedSports.contains(sport);
-                return FilterChip(
-                  label: Text(sport),
-                  selected: isSelected,
-                  onSelected: (selected) {
-                    HapticFeedback.lightImpact();
-                    setState(() {
-                      selected ? _selectedSports.add(sport) : _selectedSports.remove(sport);
-                    });
-                  },
-                  backgroundColor: AppColors.surfaceLight,
-                  selectedColor: AppColors.primaryContainer,
-                  checkmarkColor: AppColors.primary,
-                  labelStyle: TextStyle(
-                    color: isSelected ? AppColors.primaryDark : AppColors.textSecondaryLight,
-                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    side: BorderSide(color: isSelected ? AppColors.primary : AppColors.dividerLight),
-                  ),
-                );
-              }).toList(),
-            ),
-            const Gap(32),
-
-            // Preferred Time Slots
-            const Text('Preferred Time Slots', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimaryLight)),
-            const Gap(16),
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: _timeSlotOptions.map((slot) {
-                final isSelected = _selectedTimeSlots.contains(slot);
-                return FilterChip(
-                  label: Text(slot.split(' (')[0]), // Show short name
-                  tooltip: slot, // Show full time on long press if available
-                  selected: isSelected,
-                  onSelected: (selected) {
-                    HapticFeedback.lightImpact();
-                    setState(() {
-                      selected ? _selectedTimeSlots.add(slot) : _selectedTimeSlots.remove(slot);
-                    });
-                  },
-                  backgroundColor: AppColors.surfaceLight,
-                  selectedColor: AppColors.primaryContainer,
-                  checkmarkColor: AppColors.primary,
-                  labelStyle: TextStyle(
-                    color: isSelected ? AppColors.primaryDark : AppColors.textSecondaryLight,
-                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    side: BorderSide(color: isSelected ? AppColors.primary : AppColors.dividerLight),
-                  ),
-                );
-              }).toList(),
-            ),
-            
-            const Gap(48),
-            
-            // Save Button
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: _isSaving ? null : _savePreferences,
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  backgroundColor: AppColors.primary,
-                  disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.5),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  elevation: 0,
+        backgroundColor: AppColors.canvas(context),
+        appBar: AppBar(title: const Text('Preferences')),
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Playing preferences',
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w500,
+                  color: inkPrimary,
                 ),
-                child: _isSaving
-                    ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                    : const Text('Save Preferences', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
               ),
-            ),
-            const Gap(40),
-          ],
+              const Gap(8),
+              Text(
+                'Used to prioritize relevant sports and time slots.',
+                style: TextStyle(fontSize: 14, color: inkSecondary, height: 1.4),
+              ),
+              const Gap(28),
+              Text(
+                'Favorite sports',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                  color: inkPrimary,
+                ),
+              ),
+              const Gap(12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: _sportsOptions.map((sport) {
+                  final isSelected = _selectedSports.contains(sport);
+                  return FilterChip(
+                    label: Text(sport),
+                    selected: isSelected,
+                    onSelected: (selected) {
+                      HapticFeedback.lightImpact();
+                      setState(() {
+                        selected
+                            ? _selectedSports.add(sport)
+                            : _selectedSports.remove(sport);
+                      });
+                    },
+                    backgroundColor: AppColors.cardSurface(context),
+                    selectedColor: AppColors.accentSoft(context),
+                    checkmarkColor: accent,
+                    labelStyle: TextStyle(
+                      color: isSelected ? accent : inkSecondary,
+                      fontWeight:
+                          isSelected ? FontWeight.w500 : FontWeight.w400,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppRadii.control),
+                      side: BorderSide(color: isSelected ? accent : hairline),
+                    ),
+                  );
+                }).toList(),
+              ),
+              const Gap(28),
+              Text(
+                'Preferred time slots',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                  color: inkPrimary,
+                ),
+              ),
+              const Gap(12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: _timeSlotOptions.map((slot) {
+                  final isSelected = _selectedTimeSlots.contains(slot);
+                  return FilterChip(
+                    label: Text(slot.split(' (')[0]),
+                    tooltip: slot,
+                    selected: isSelected,
+                    onSelected: (selected) {
+                      HapticFeedback.lightImpact();
+                      setState(() {
+                        selected
+                            ? _selectedTimeSlots.add(slot)
+                            : _selectedTimeSlots.remove(slot);
+                      });
+                    },
+                    backgroundColor: AppColors.cardSurface(context),
+                    selectedColor: AppColors.accentSoft(context),
+                    checkmarkColor: accent,
+                    labelStyle: TextStyle(
+                      color: isSelected ? accent : inkSecondary,
+                      fontWeight:
+                          isSelected ? FontWeight.w500 : FontWeight.w400,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppRadii.control),
+                      side: BorderSide(color: isSelected ? accent : hairline),
+                    ),
+                  );
+                }).toList(),
+              ),
+              const Gap(40),
+              ElevatedButton(
+                onPressed: _isSaving ? null : _savePreferences,
+                child: _isSaving
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                            color: Colors.white, strokeWidth: 2),
+                      )
+                    : const Text('Save Preferences'),
+              ),
+              const Gap(32),
+            ],
+          ),
         ),
-      ),
       ),
     );
   }

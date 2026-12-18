@@ -1,18 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:gap/gap.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../providers/review_provider.dart';
 
 class ReviewListWidget extends ConsumerWidget {
   final String turfId;
   final String turfName;
-  const ReviewListWidget({super.key, required this.turfId, this.turfName = 'Turf'});
+  const ReviewListWidget({
+    super.key,
+    required this.turfId,
+    this.turfName = 'Turf',
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final reviewsAsync = ref.watch(turfReviewsProvider(turfId));
+    final accent = AppColors.accent(context);
+    final inkPrimary = AppColors.inkPrimary(context);
+    final inkSecondary = AppColors.inkSecondary(context);
+    final inkMuted = AppColors.inkMuted(context);
+    final hairline = AppColors.hairline(context);
+    final cardSurface = AppColors.cardSurface(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -20,12 +30,12 @@ class ReviewListWidget extends ConsumerWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
-              'Ratings & Reviews',
+            Text(
+              'Ratings and reviews',
               style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimaryLight,
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+                color: inkPrimary,
               ),
             ),
             TextButton.icon(
@@ -33,30 +43,44 @@ class ReviewListWidget extends ConsumerWidget {
                 '/user/reviews/submit/$turfId',
                 extra: {'turfName': turfName},
               ),
-              icon: const Icon(Icons.edit_rounded, size: 16),
-              label: const Text('Write Review'),
+              icon: const Icon(Icons.edit_outlined, size: 16),
+              label: const Text('Write review'),
             ),
           ],
         ),
-        const Gap(16),
+        const Gap(12),
         reviewsAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => Center(
+            child: CircularProgressIndicator(strokeWidth: 2.5, color: accent),
+          ),
           error: (e, _) => Center(child: Text('Error: $e')),
           data: (reviews) {
             if (reviews.isEmpty) {
               return Container(
+                width: double.infinity,
                 padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceLight,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.dividerLight),
+                  color: cardSurface,
+                  borderRadius: BorderRadius.circular(AppRadii.card),
+                  border: Border.all(color: hairline),
                 ),
-                child: const Column(
+                child: Column(
                   children: [
-                    Icon(Icons.rate_review_outlined, size: 48, color: AppColors.textHint),
-                    Gap(12),
-                    Text('No reviews yet', style: TextStyle(fontWeight: FontWeight.bold)),
-                    Text('Be the first to share your experience!', style: TextStyle(color: AppColors.textSecondaryLight, fontSize: 13)),
+                    Icon(Icons.rate_review_outlined, size: 32, color: inkMuted),
+                    const Gap(12),
+                    Text(
+                      'No reviews yet',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w500,
+                        color: inkPrimary,
+                      ),
+                    ),
+                    const Gap(4),
+                    Text(
+                      'Completed bookings can leave a review for this turf.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: inkSecondary, fontSize: 13),
+                    ),
                   ],
                 ),
               );
@@ -65,15 +89,15 @@ class ReviewListWidget extends ConsumerWidget {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: reviews.length,
-              separatorBuilder: (_, __) => const Gap(16),
+              separatorBuilder: (_, __) => const Gap(12),
               itemBuilder: (context, i) {
                 final r = reviews[i];
                 return Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceLight,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.dividerLight),
+                    color: cardSurface,
+                    borderRadius: BorderRadius.circular(AppRadii.card),
+                    border: Border.all(color: hairline),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -81,12 +105,22 @@ class ReviewListWidget extends ConsumerWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(r.userName, style: const TextStyle(fontWeight: FontWeight.bold)),
+                          Text(
+                            r.userName,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w500,
+                              color: inkPrimary,
+                            ),
+                          ),
                           Row(
                             children: List.generate(5, (index) {
                               return Icon(
-                                index < r.rating ? Icons.star_rounded : Icons.star_border_rounded,
-                                color: index < r.rating ? AppColors.warning : AppColors.textHint,
+                                index < r.rating
+                                    ? Icons.star_rounded
+                                    : Icons.star_outline_rounded,
+                                color: index < r.rating
+                                    ? AppColors.warning
+                                    : inkMuted,
                                 size: 16,
                               );
                             }),
@@ -97,14 +131,15 @@ class ReviewListWidget extends ConsumerWidget {
                         const Gap(4),
                         Row(
                           children: [
-                            const Icon(Icons.verified_rounded, color: AppColors.primary, size: 12),
+                            Icon(Icons.verified_outlined,
+                                color: accent, size: 12),
                             const Gap(4),
                             Text(
-                              'Verified Booking',
+                              'Verified booking',
                               style: TextStyle(
-                                fontSize: 10,
-                                color: AppColors.primary,
-                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                                color: accent,
+                                fontWeight: FontWeight.w500,
                               ),
                             ),
                           ],
@@ -113,7 +148,11 @@ class ReviewListWidget extends ConsumerWidget {
                       const Gap(12),
                       Text(
                         r.comment,
-                        style: const TextStyle(color: AppColors.textSecondaryLight, height: 1.4, fontSize: 14),
+                        style: TextStyle(
+                          color: inkSecondary,
+                          height: 1.45,
+                          fontSize: 14,
+                        ),
                       ),
                     ],
                   ),
@@ -155,20 +194,28 @@ class _SubmitReviewSheetState extends ConsumerState<SubmitReviewSheet> {
         data: (_) {
           Navigator.pop(context);
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Review submitted!'), backgroundColor: AppColors.success),
+            SnackBar(
+              content: const Text('Review submitted'),
+              backgroundColor: AppColors.positive(context),
+            ),
           );
         },
         error: (e, _) => ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed: $e'), backgroundColor: AppColors.error),
+          SnackBar(
+            content: Text('Failed: $e'),
+            backgroundColor: AppColors.negative(context),
+          ),
         ),
       );
     });
 
     return Container(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-      decoration: const BoxDecoration(
-        color: AppColors.backgroundLight,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      decoration: BoxDecoration(
+        color: AppColors.canvas(context),
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(AppRadii.panel),
+        ),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 12, 24, 32),
@@ -180,58 +227,74 @@ class _SubmitReviewSheetState extends ConsumerState<SubmitReviewSheet> {
               child: Container(
                 width: 40,
                 height: 4,
-                decoration: BoxDecoration(color: AppColors.dividerLight, borderRadius: BorderRadius.circular(2)),
+                decoration: BoxDecoration(
+                  color: AppColors.hairline(context),
+                  borderRadius: BorderRadius.circular(4),
+                ),
               ),
             ),
-            const Gap(24),
-            const Text('Share Your Experience', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+            const Gap(20),
+            Text(
+              'Rate your match',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w500,
+                color: AppColors.inkPrimary(context),
+              ),
+            ),
             const Gap(8),
-            const Text('How was your game at this turf?', style: TextStyle(color: AppColors.textSecondaryLight)),
-            const Gap(32),
+            Text(
+              'How was the turf condition and facility?',
+              style: TextStyle(color: AppColors.inkSecondary(context)),
+            ),
+            const Gap(24),
             Center(
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: List.generate(5, (i) {
                   final starVal = i + 1;
                   return IconButton(
-                    iconSize: 40,
+                    iconSize: 36,
                     onPressed: () => setState(() => _rating = starVal),
                     icon: Icon(
-                      starVal <= _rating ? Icons.star_rounded : Icons.star_border_rounded,
-                      color: starVal <= _rating ? AppColors.warning : AppColors.textHint,
+                      starVal <= _rating
+                          ? Icons.star_rounded
+                          : Icons.star_outline_rounded,
+                      color: starVal <= _rating
+                          ? AppColors.warning
+                          : AppColors.inkMuted(context),
                     ),
                   );
                 }),
               ),
             ),
-            const Gap(32),
+            const Gap(24),
             TextField(
               controller: _commentController,
               maxLines: 4,
-              decoration: InputDecoration(
-                hintText: 'Describe your experience...',
-                filled: true,
-                fillColor: AppColors.surfaceVariantLight.withValues(alpha: 0.5),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+              decoration: const InputDecoration(
+                hintText: 'Share details on pitch quality and amenities',
               ),
             ),
-            const Gap(32),
+            const Gap(24),
             ElevatedButton(
-              onPressed: isLoading ? null : () {
-                ref.read(reviewNotifierProvider.notifier).submitReview(
-                  turfId: widget.turfId,
-                  rating: _rating,
-                  comment: _commentController.text,
-                );
-              },
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                backgroundColor: AppColors.primary,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-              ),
+              onPressed: isLoading
+                  ? null
+                  : () {
+                      ref.read(reviewNotifierProvider.notifier).submitReview(
+                            turfId: widget.turfId,
+                            rating: _rating,
+                            comment: _commentController.text,
+                          );
+                    },
               child: isLoading
-                  ? const CircularProgressIndicator(color: Colors.white)
-                  : const Text('Post Review', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                          color: Colors.white, strokeWidth: 2),
+                    )
+                  : const Text('Post Review'),
             ),
           ],
         ),

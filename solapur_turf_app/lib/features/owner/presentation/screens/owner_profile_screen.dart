@@ -1,16 +1,14 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
-import 'package:dio/dio.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
-
-// ── Owner Profile Data Provider ───────────────────────────────────────────────
 
 final _ownerProfileProvider =
     FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
@@ -21,12 +19,10 @@ final _ownerProfileProvider =
       return res.data['data'] as Map<String, dynamic>;
     }
     return {};
-  } catch (e) {
+  } catch (_) {
     return {};
   }
 });
-
-// ── Screen ────────────────────────────────────────────────────────────────────
 
 class OwnerProfileScreen extends ConsumerWidget {
   const OwnerProfileScreen({super.key});
@@ -39,91 +35,76 @@ class OwnerProfileScreen extends ConsumerWidget {
 
     final fullName = user?.fullName ?? 'Owner';
     final email = user?.email ?? '';
-    final initials = fullName.split(' ').map((w) => w.isNotEmpty ? w[0] : '').take(2).join().toUpperCase();
+    final initials = fullName
+        .split(' ')
+        .map((w) => w.isNotEmpty ? w[0] : '')
+        .take(2)
+        .join()
+        .toUpperCase();
+
+    final canvas = AppColors.canvas(context);
+    final cardSurface = AppColors.cardSurface(context);
+    final hairline = AppColors.hairline(context);
+    final accent = AppColors.accent(context);
+    final inkPrimary = AppColors.inkPrimary(context);
+    final inkSecondary = AppColors.inkSecondary(context);
+    final neg = AppColors.negative(context);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
+      value: AppColors.overlayStyle(context),
       child: Scaffold(
-      backgroundColor: AppColors.backgroundLight,
-      body: CustomScrollView(
-        physics: const BouncingScrollPhysics(),
-        slivers: [
-          // ── Gradient AppBar ──
-          SliverAppBar(
-            expandedHeight: 260,
-            pinned: true,
-            backgroundColor: AppColors.backgroundLight,
-            iconTheme: const IconThemeData(color: AppColors.textPrimaryLight),
-            elevation: 0,
-            flexibleSpace: FlexibleSpaceBar(
-              background: Container(
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [AppColors.primaryDark, AppColors.primary],
-                    begin: Alignment.topRight,
-                    end: Alignment.bottomLeft,
+        backgroundColor: canvas,
+        appBar: AppBar(title: const Text('Partner profile')),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 80),
+          children: [
+            // Partner Identity Card
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: cardSurface,
+                borderRadius: BorderRadius.circular(AppRadii.card),
+                border: Border.all(color: hairline),
+              ),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 28,
+                    backgroundColor: AppColors.accentSoft(context),
+                    child: Text(
+                      initials,
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w500,
+                        color: accent,
+                      ),
+                    ),
                   ),
-                ),
-                child: SafeArea(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+                  const Gap(16),
+                  Expanded(
                     child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Gap(16),
-                        Container(
-                          padding: const EdgeInsets.all(4),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: Colors.white.withValues(alpha: 0.2),
-                          ),
-                          child: CircleAvatar(
-                            radius: 44,
-                            backgroundColor: Colors.white,
-                            child: Text(
-                              initials,
-                              style: const TextStyle(
-                                fontSize: 30,
-                                fontWeight: FontWeight.w900,
-                                color: AppColors.primaryDark,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const Gap(12),
                         Text(
                           fullName,
-                          style: const TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                            letterSpacing: -0.5,
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w500,
+                            color: inkPrimary,
                           ),
                         ),
                         const Gap(4),
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.2),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.verified_rounded, size: 14, color: Colors.white),
-                                  Gap(4),
-                                  Text(
-                                    'Turf Partner',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
+                            Icon(Icons.verified_outlined,
+                                size: 14, color: accent),
+                            const Gap(4),
+                            Text(
+                              'Turf Partner',
+                              style: TextStyle(
+                                color: accent,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
                               ),
                             ),
                           ],
@@ -131,338 +112,325 @@ class OwnerProfileScreen extends ConsumerWidget {
                       ],
                     ),
                   ),
-                ),
+                ],
               ),
             ),
-          ),
 
-          // ── Body ──
-          SliverToBoxAdapter(
-            child: Transform.translate(
-              offset: const Offset(0, -20),
-              child: Container(
-                decoration: const BoxDecoration(
-                  color: AppColors.backgroundLight,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-                ),
-                padding: const EdgeInsets.fromLTRB(24, 32, 24, 100),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Business Info Card
-                    ownerProfile.when(
-                      loading: () => const SizedBox(
-                        height: 120,
-                        child: Center(child: CircularProgressIndicator(color: AppColors.primary)),
-                      ),
-                      error: (_, __) => const _BusinessInfoCard(profile: {}), // Show placeholder on error
-                      data: (profile) => InkWell(
-                        onTap: () => _showEditDialog(
-                          context,
-                          ref,
-                          'businessName',
-                          'Business Name',
-                          profile['businessName']?.toString() ?? '',
-                          TextInputType.text,
-                        ),
-                        borderRadius: BorderRadius.circular(20),
-                        child: _BusinessInfoCard(profile: profile),
-                      ),
-                    ),
+            const Gap(16),
 
-                    const Gap(24),
-
-                    // Location & Address (Moved Up)
-                    _SectionLabel('Location & Address'),
-                    _SettingsTile(
-                      icon: Icons.location_on_outlined,
-                      title: 'Office Address',
-                      subtitle: ownerProfile.valueOrNull?['addressLine1']?.toString() ?? 'Not set',
-                      onTap: () => _showEditDialog(
-                        context,
-                        ref,
-                        'addressLine1',
-                        'Address Line 1',
-                        ownerProfile.valueOrNull?['addressLine1']?.toString() ?? '',
-                        TextInputType.streetAddress,
-                      ),
-                    ),
-                    _SettingsTile(
-                      icon: Icons.add_location_outlined,
-                      title: 'Secondary Address',
-                      subtitle: ownerProfile.valueOrNull?['addressLine2']?.toString() ?? 'Optional',
-                      onTap: () => _showEditDialog(
-                        context,
-                        ref,
-                        'addressLine2',
-                        'Address Line 2 (Optional)',
-                        ownerProfile.valueOrNull?['addressLine2']?.toString() ?? '',
-                        TextInputType.streetAddress,
-                      ),
-                    ),
-                    _SettingsTile(
-                      icon: Icons.location_city_outlined,
-                      title: 'City',
-                      subtitle: ownerProfile.valueOrNull?['city']?.toString() ?? 'Not set',
-                      onTap: () => _showEditDialog(
-                        context,
-                        ref,
-                        'city',
-                        'City',
-                        ownerProfile.valueOrNull?['city']?.toString() ?? '',
-                        TextInputType.text,
-                      ),
-                    ),
-                    _SettingsTile(
-                      icon: Icons.map_outlined,
-                      title: 'State',
-                      subtitle: ownerProfile.valueOrNull?['state']?.toString() ?? 'Not set',
-                      onTap: () => _showEditDialog(
-                        context,
-                        ref,
-                        'state',
-                        'State',
-                        ownerProfile.valueOrNull?['state']?.toString() ?? '',
-                        TextInputType.text,
-                      ),
-                    ),
-                    _SettingsTile(
-                      icon: Icons.pin_drop_outlined,
-                      title: 'Pin Code',
-                      subtitle: ownerProfile.valueOrNull?['pinCode']?.toString() ?? 'Not set',
-                      onTap: () => _showEditDialog(
-                        context,
-                        ref,
-                        'pinCode',
-                        'Pin Code',
-                        ownerProfile.valueOrNull?['pinCode']?.toString() ?? '',
-                        TextInputType.number,
-                      ),
-                    ),
-
-                    const Gap(24),
-                    
-                    // Contact & Account
-                    _SectionLabel('Account Settings'),
-                    _SettingsTile(
-                      icon: Icons.email_outlined,
-                      title: 'Email Address',
-                      subtitle: email,
-                      onTap: null, // Readonly
-                      trailing: const SizedBox.shrink(),
-                    ),
-                    _SettingsTile(
-                      icon: Icons.phone_outlined,
-                      title: 'Contact Number',
-                      subtitle: ownerProfile.valueOrNull?['contactNumber']?.toString() ?? 'Not set',
-                      onTap: () => _showEditDialog(
-                        context,
-                        ref,
-                        'contactNumber',
-                        'Contact Number',
-                        ownerProfile.valueOrNull?['contactNumber']?.toString() ?? '',
-                        TextInputType.phone,
-                      ),
-                    ),
-
-                    const Gap(24),
-
-                    // Banking & Settlements
-                    _SectionLabel('Banking & Settlements'),
-                    _SettingsTile(
-                      icon: Icons.account_balance_wallet_outlined,
-                      title: 'UPI ID',
-                      subtitle: _mask(ownerProfile.valueOrNull?['upiId']?.toString()),
-                      onTap: () => _showEditDialog(
-                        context,
-                        ref,
-                        'upiId',
-                        'UPI ID',
-                        ownerProfile.valueOrNull?['upiId']?.toString() ?? '',
-                        TextInputType.emailAddress,
-                      ),
-                    ),
-                    _SettingsTile(
-                      icon: Icons.account_balance_outlined,
-                      title: 'Bank Account',
-                      subtitle: _maskAccount(ownerProfile.valueOrNull?['bankAccountNumber']?.toString()),
-                      onTap: () => _showEditDialog(
-                        context,
-                        ref,
-                        'bankAccountNumber',
-                        'Bank Account Number',
-                        ownerProfile.valueOrNull?['bankAccountNumber']?.toString() ?? '',
-                        TextInputType.number,
-                      ),
-                    ),
-                    _SettingsTile(
-                      icon: Icons.vpn_key_outlined,
-                      title: 'IFSC Code',
-                      subtitle: ownerProfile.valueOrNull?['ifscCode']?.toString() ?? 'Not set',
-                      onTap: () => _showEditDialog(
-                        context,
-                        ref,
-                        'ifscCode',
-                        'IFSC Code',
-                        ownerProfile.valueOrNull?['ifscCode']?.toString() ?? '',
-                        TextInputType.text,
-                      ),
-                    ),
-                    _SettingsTile(
-                      icon: Icons.percent_rounded,
-                      title: 'GST Number',
-                      subtitle: ownerProfile.valueOrNull?['gstNumber']?.toString() ?? 'Not set',
-                      onTap: () => _showEditDialog(
-                        context,
-                        ref,
-                        'gstNumber',
-                        'GST Number',
-                        ownerProfile.valueOrNull?['gstNumber']?.toString() ?? '',
-                        TextInputType.text,
-                      ),
-                    ),
-                    _SettingsTile(
-                      icon: Icons.badge_outlined,
-                      title: 'PAN Number',
-                      subtitle: ownerProfile.valueOrNull?['panNumber']?.toString() ?? 'Not set',
-                      onTap: () => _showEditDialog(
-                        context,
-                        ref,
-                        'panNumber',
-                        'PAN Number',
-                        ownerProfile.valueOrNull?['panNumber']?.toString() ?? '',
-                        TextInputType.text,
-                      ),
-                    ),
-                    _SettingsTile(
-                      icon: Icons.currency_rupee_rounded,
-                      title: 'Total Earnings',
-                      subtitle: '₹${ownerProfile.valueOrNull?['totalEarnings'] ?? '0'}',
-                      onTap: null,
-                      trailing: const SizedBox.shrink(),
-                    ),
-                    _SettingsTile(
-                      icon: Icons.pending_outlined,
-                      title: 'Pending Settlement',
-                      subtitle: '₹${ownerProfile.valueOrNull?['pendingSettlement'] ?? '0'}',
-                      onTap: null,
-                      trailing: const SizedBox.shrink(),
-                    ),
-
-                    const Gap(24),
-
-                    // Verification Status
-                    _SectionLabel('Verification Status'),
-                    _VerificationBanner(
-                      status: ownerProfile.valueOrNull?['verificationStatus']?.toString() ?? 'PENDING',
-                    ),
-                    const Gap(12),
-                    _KycDocumentsCard(
-                      profile: ownerProfile.valueOrNull ?? {},
-                      onUpload: (type) => _uploadDocument(context, ref, type),
-                      onView: (path) => _viewDocument(context, path),
-                    ),
-
-                    const Gap(24),
-
-                    // Support & More
-                    _SectionLabel('Support & More'),
-                    _SettingsTile(
-                      icon: Icons.contact_support_outlined,
-                      title: 'Platform Support',
-                      subtitle: 'Get partner help & escalation contact',
-                      onTap: () => _showInfoDialog(
-                        context,
-                        title: 'Partner Support',
-                        body:
-                            'Support Email: support@solapurturf.local\nHours: Mon–Sun, 7:00 AM – 10:00 PM IST\n\nFor settlement inquiries or KYC document verification updates, tap Copy Support Email below.',
-                        copyText: 'support@solapurturf.local',
-                        copyLabel: 'Copy Support Email',
-                      ),
-                    ),
-                    _SettingsTile(
-                      icon: Icons.description_outlined,
-                      title: 'Service Agreement',
-                      subtitle: 'View your partner terms & payout schedule',
-                      onTap: () => _showInfoDialog(
-                        context,
-                        title: 'Partner Service Agreement',
-                        body:
-                            '1. Bookings use 100% online payment at checkout.\n2. Platform commission is deducted per confirmed booking based on current platform settings.\n3. Settlements are calculated on completed bookings minus refunds.',
-                      ),
-                    ),
-                    _SettingsTile(
-                      icon: Icons.privacy_tip_outlined,
-                      title: 'Privacy Policy',
-                      subtitle: 'How we protect owner & player data',
-                      onTap: () => _showInfoDialog(
-                        context,
-                        title: 'Privacy & Data Protection',
-                        body:
-                            'KYC documents and bank payout details are encrypted in transit and accessible only to authorized platform administrators for owner verification and settlement payouts.',
-                      ),
-                    ),
-
-                    const Gap(24),
-
-                    // Danger Zone
-                    _SectionLabel('Account Actions'),
-                    _SettingsTile(
-                      icon: Icons.storefront_outlined,
-                      title: 'Manage Turf Visibility',
-                      subtitle: 'Activate or pause individual turfs',
-                      iconBg: AppColors.warning.withValues(alpha: 0.12),
-                      iconColor: AppColors.warning,
-                      onTap: () => context.push('/owner/turfs'),
-                    ),
-                    _SettingsTile(
-                      icon: Icons.delete_forever_outlined,
-                      title: 'Request Account Deletion',
-                      subtitle: 'Submit closure request after settlements clear',
-                      iconBg: AppColors.error.withValues(alpha: 0.1),
-                      iconColor: AppColors.error,
-                      onTap: () => _showInfoDialog(
-                        context,
-                        title: 'Account Closure Request',
-                        body:
-                            'Owner accounts with booking or settlement history cannot be hard-deleted automatically for financial audit compliance. Ensure all payouts are settled, pause your turfs, and contact support@solapurturf.local to archive your partner profile.',
-                        copyText: 'support@solapurturf.local',
-                        copyLabel: 'Copy Support Email',
-                      ),
-                    ),
-
-                    const Gap(32),
-
-                    // Logout
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton.icon(
-                        onPressed: () async {
-                          HapticFeedback.heavyImpact();
-                          await ref.read(authNotifierProvider.notifier).logout();
-                          if (context.mounted) context.go('/auth/login');
-                        },
-                        icon: const Icon(Icons.power_settings_new_rounded, color: Colors.white),
-                        label: const Text(
-                          'Log Out',
-                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.error,
-                          padding: const EdgeInsets.symmetric(vertical: 18),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                          elevation: 0,
-                        ),
-                      ),
-                    ),
-                  ],
+            // Business Info Card
+            ownerProfile.when(
+              loading: () => SizedBox(
+                height: 100,
+                child: Center(
+                  child: CircularProgressIndicator(
+                      strokeWidth: 2.5, color: accent),
                 ),
               ),
+              error: (_, __) => const _BusinessInfoCard(profile: {}),
+              data: (profile) => InkWell(
+                onTap: () => _showEditDialog(
+                  context,
+                  ref,
+                  'businessName',
+                  'Business Name',
+                  profile['businessName']?.toString() ?? '',
+                  TextInputType.text,
+                ),
+                borderRadius: BorderRadius.circular(AppRadii.card),
+                child: _BusinessInfoCard(profile: profile),
+              ),
             ),
-          ),
-        ],
+
+            const Gap(24),
+
+            const _SectionLabel('Location and address'),
+            _SettingsTile(
+              icon: Icons.location_on_outlined,
+              title: 'Office address',
+              subtitle:
+                  ownerProfile.valueOrNull?['addressLine1']?.toString() ??
+                      'Not set',
+              onTap: () => _showEditDialog(
+                context,
+                ref,
+                'addressLine1',
+                'Address Line 1',
+                ownerProfile.valueOrNull?['addressLine1']?.toString() ?? '',
+                TextInputType.streetAddress,
+              ),
+            ),
+            _SettingsTile(
+              icon: Icons.add_location_outlined,
+              title: 'Secondary address',
+              subtitle:
+                  ownerProfile.valueOrNull?['addressLine2']?.toString() ??
+                      'Optional',
+              onTap: () => _showEditDialog(
+                context,
+                ref,
+                'addressLine2',
+                'Address Line 2 (Optional)',
+                ownerProfile.valueOrNull?['addressLine2']?.toString() ?? '',
+                TextInputType.streetAddress,
+              ),
+            ),
+            _SettingsTile(
+              icon: Icons.location_city_outlined,
+              title: 'City',
+              subtitle:
+                  ownerProfile.valueOrNull?['city']?.toString() ?? 'Not set',
+              onTap: () => _showEditDialog(
+                context,
+                ref,
+                'city',
+                'City',
+                ownerProfile.valueOrNull?['city']?.toString() ?? '',
+                TextInputType.text,
+              ),
+            ),
+            _SettingsTile(
+              icon: Icons.map_outlined,
+              title: 'State',
+              subtitle:
+                  ownerProfile.valueOrNull?['state']?.toString() ?? 'Not set',
+              onTap: () => _showEditDialog(
+                context,
+                ref,
+                'state',
+                'State',
+                ownerProfile.valueOrNull?['state']?.toString() ?? '',
+                TextInputType.text,
+              ),
+            ),
+            _SettingsTile(
+              icon: Icons.pin_drop_outlined,
+              title: 'Pin code',
+              subtitle:
+                  ownerProfile.valueOrNull?['pinCode']?.toString() ?? 'Not set',
+              onTap: () => _showEditDialog(
+                context,
+                ref,
+                'pinCode',
+                'Pin Code',
+                ownerProfile.valueOrNull?['pinCode']?.toString() ?? '',
+                TextInputType.number,
+              ),
+            ),
+
+            const Gap(24),
+
+            const _SectionLabel('Account settings'),
+            _SettingsTile(
+              icon: Icons.email_outlined,
+              title: 'Email address',
+              subtitle: email,
+              onTap: null,
+              trailing: const SizedBox.shrink(),
+            ),
+            _SettingsTile(
+              icon: Icons.phone_outlined,
+              title: 'Contact number',
+              subtitle:
+                  ownerProfile.valueOrNull?['contactNumber']?.toString() ??
+                      'Not set',
+              onTap: () => _showEditDialog(
+                context,
+                ref,
+                'contactNumber',
+                'Contact Number',
+                ownerProfile.valueOrNull?['contactNumber']?.toString() ?? '',
+                TextInputType.phone,
+              ),
+            ),
+
+            const Gap(24),
+
+            const _SectionLabel('Banking and settlements'),
+            _SettingsTile(
+              icon: Icons.account_balance_wallet_outlined,
+              title: 'UPI ID',
+              subtitle: _mask(ownerProfile.valueOrNull?['upiId']?.toString()),
+              onTap: () => _showEditDialog(
+                context,
+                ref,
+                'upiId',
+                'UPI ID',
+                ownerProfile.valueOrNull?['upiId']?.toString() ?? '',
+                TextInputType.emailAddress,
+              ),
+            ),
+            _SettingsTile(
+              icon: Icons.account_balance_outlined,
+              title: 'Bank account',
+              subtitle: _maskAccount(
+                  ownerProfile.valueOrNull?['bankAccountNumber']?.toString()),
+              onTap: () => _showEditDialog(
+                context,
+                ref,
+                'bankAccountNumber',
+                'Bank Account Number',
+                ownerProfile.valueOrNull?['bankAccountNumber']?.toString() ??
+                    '',
+                TextInputType.number,
+              ),
+            ),
+            _SettingsTile(
+              icon: Icons.vpn_key_outlined,
+              title: 'IFSC code',
+              subtitle:
+                  ownerProfile.valueOrNull?['ifscCode']?.toString() ?? 'Not set',
+              onTap: () => _showEditDialog(
+                context,
+                ref,
+                'ifscCode',
+                'IFSC Code',
+                ownerProfile.valueOrNull?['ifscCode']?.toString() ?? '',
+                TextInputType.text,
+              ),
+            ),
+            _SettingsTile(
+              icon: Icons.percent_rounded,
+              title: 'GST number',
+              subtitle: ownerProfile.valueOrNull?['gstNumber']?.toString() ??
+                  'Not set',
+              onTap: () => _showEditDialog(
+                context,
+                ref,
+                'gstNumber',
+                'GST Number',
+                ownerProfile.valueOrNull?['gstNumber']?.toString() ?? '',
+                TextInputType.text,
+              ),
+            ),
+            _SettingsTile(
+              icon: Icons.badge_outlined,
+              title: 'PAN number',
+              subtitle: ownerProfile.valueOrNull?['panNumber']?.toString() ??
+                  'Not set',
+              onTap: () => _showEditDialog(
+                context,
+                ref,
+                'panNumber',
+                'PAN Number',
+                ownerProfile.valueOrNull?['panNumber']?.toString() ?? '',
+                TextInputType.text,
+              ),
+            ),
+            _SettingsTile(
+              icon: Icons.currency_rupee_rounded,
+              title: 'Total earnings',
+              subtitle:
+                  '₹${ownerProfile.valueOrNull?['totalEarnings'] ?? '0'}',
+              onTap: null,
+              trailing: const SizedBox.shrink(),
+            ),
+            _SettingsTile(
+              icon: Icons.pending_outlined,
+              title: 'Pending settlement',
+              subtitle:
+                  '₹${ownerProfile.valueOrNull?['pendingSettlement'] ?? '0'}',
+              onTap: null,
+              trailing: const SizedBox.shrink(),
+            ),
+
+            const Gap(24),
+
+            const _SectionLabel('Verification status'),
+            _VerificationBanner(
+              status:
+                  ownerProfile.valueOrNull?['verificationStatus']?.toString() ??
+                      'PENDING',
+            ),
+            const Gap(12),
+            _KycDocumentsCard(
+              profile: ownerProfile.valueOrNull ?? {},
+              onUpload: (type) => _uploadDocument(context, ref, type),
+              onView: (path) => _viewDocument(context, path),
+            ),
+
+            const Gap(24),
+
+            const _SectionLabel('Support and terms'),
+            _SettingsTile(
+              icon: Icons.contact_support_outlined,
+              title: 'Platform support',
+              subtitle: 'Partner help and escalation contact',
+              onTap: () => _showInfoDialog(
+                context,
+                title: 'Partner Support',
+                body:
+                    'Support Email: support@solapurturf.local\nHours: Mon–Sun, 7:00 AM – 10:00 PM IST\n\nFor settlement inquiries or KYC document updates, copy the support email below.',
+                copyText: 'support@solapurturf.local',
+                copyLabel: 'Copy Support Email',
+              ),
+            ),
+            _SettingsTile(
+              icon: Icons.description_outlined,
+              title: 'Service agreement',
+              subtitle: 'Partner terms and payout schedule',
+              onTap: () => _showInfoDialog(
+                context,
+                title: 'Partner Service Agreement',
+                body:
+                    '1. Bookings use 100% online payment at checkout.\n2. Platform commission is deducted per confirmed booking based on current settings.\n3. Settlements are calculated on completed bookings minus refunds.',
+              ),
+            ),
+            _SettingsTile(
+              icon: Icons.privacy_tip_outlined,
+              title: 'Privacy policy',
+              subtitle: 'How owner and player data is protected',
+              onTap: () => _showInfoDialog(
+                context,
+                title: 'Privacy and Data Protection',
+                body:
+                    'KYC documents and payout details are transmitted over TLS and restricted to authorized administrators for owner verification and settlements.',
+              ),
+            ),
+
+            const Gap(24),
+
+            const _SectionLabel('Account actions'),
+            _SettingsTile(
+              icon: Icons.storefront_outlined,
+              title: 'Manage turf visibility',
+              subtitle: 'Activate or pause individual turfs',
+              iconColor: AppColors.warning,
+              onTap: () => context.push('/owner/turfs'),
+            ),
+            _SettingsTile(
+              icon: Icons.delete_forever_outlined,
+              title: 'Request account deletion',
+              subtitle: 'Submit closure request after settlements clear',
+              iconColor: neg,
+              onTap: () => _showInfoDialog(
+                context,
+                title: 'Account Closure Request',
+                body:
+                    'Owner accounts with booking or settlement history cannot be deleted automatically for audit compliance. Pause your turfs once payouts settle and contact support@solapurturf.local.',
+                copyText: 'support@solapurturf.local',
+                copyLabel: 'Copy Support Email',
+              ),
+            ),
+
+            const Gap(24),
+
+            OutlinedButton.icon(
+              onPressed: () async {
+                HapticFeedback.heavyImpact();
+                await ref.read(authNotifierProvider.notifier).logout();
+                if (context.mounted) context.go('/auth/login');
+              },
+              icon: Icon(Icons.power_settings_new_rounded, size: 18, color: neg),
+              label: Text('Log Out', style: TextStyle(color: neg)),
+              style: OutlinedButton.styleFrom(
+                side: BorderSide(color: neg.withValues(alpha: 0.45)),
+              ),
+            ),
+            if (inkSecondary != inkPrimary) const SizedBox.shrink(),
+          ],
+        ),
       ),
-    ),
     );
   }
 
@@ -476,8 +444,7 @@ class OwnerProfileScreen extends ConsumerWidget {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+        title: Text(title),
         content: Text(body, style: const TextStyle(height: 1.45)),
         actions: [
           if (copyText != null)
@@ -500,36 +467,59 @@ class OwnerProfileScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _uploadDocument(BuildContext context, WidgetRef ref, String docType) async {
+  Future<void> _uploadDocument(
+      BuildContext context, WidgetRef ref, String docType) async {
     try {
       final picker = ImagePicker();
-      final pickedFile = await picker.pickImage(source: ImageSource.gallery, imageQuality: 85);
+      final pickedFile = await picker.pickImage(
+          source: ImageSource.gallery, imageQuality: 85);
       if (pickedFile == null) return;
-      
+
       final dio = ref.read(apiClientProvider);
       final formData = FormData.fromMap({
-        'file': await MultipartFile.fromFile(pickedFile.path, filename: pickedFile.path.split('/').last),
+        'file': await MultipartFile.fromFile(pickedFile.path,
+            filename: pickedFile.path.split('/').last),
         'documentType': docType,
       });
-      
+
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Row(children: [SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)), Gap(12), Text('Uploading document... ')]), duration: Duration(seconds: 1)),
+          const SnackBar(
+            content: Row(
+              children: [
+                SizedBox(
+                  height: 18,
+                  width: 18,
+                  child: CircularProgressIndicator(
+                      color: Colors.white, strokeWidth: 2),
+                ),
+                Gap(12),
+                Text('Uploading document'),
+              ],
+            ),
+            duration: Duration(seconds: 1),
+          ),
         );
       }
-      
+
       await dio.post('/owners/me/documents', data: formData);
       ref.invalidate(_ownerProfileProvider);
-      
+
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('✅ Document uploaded successfully!'), backgroundColor: AppColors.success),
+          SnackBar(
+            content: const Text('Document uploaded'),
+            backgroundColor: AppColors.positive(context),
+          ),
         );
       }
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Upload failed: $e'), backgroundColor: AppColors.error),
+          SnackBar(
+            content: Text('Upload failed: $e'),
+            backgroundColor: AppColors.negative(context),
+          ),
         );
       }
     }
@@ -538,8 +528,9 @@ class OwnerProfileScreen extends ConsumerWidget {
   void _viewDocument(BuildContext context, String relativeUrl) {
     if (relativeUrl.isEmpty) return;
     final baseDomain = AppConstants.apiBaseUrl.replaceAll('/api', '');
-    final fullUrl = relativeUrl.startsWith('http') ? relativeUrl : '$baseDomain$relativeUrl';
-    
+    final fullUrl =
+        relativeUrl.startsWith('http') ? relativeUrl : '$baseDomain$relativeUrl';
+
     showDialog(
       context: context,
       builder: (ctx) => Dialog(
@@ -551,12 +542,13 @@ class OwnerProfileScreen extends ConsumerWidget {
             Align(
               alignment: Alignment.topRight,
               child: IconButton(
-                icon: const Icon(Icons.close_rounded, color: Colors.white, size: 30),
+                icon: const Icon(Icons.close_rounded,
+                    color: Colors.white, size: 28),
                 onPressed: () => Navigator.pop(ctx),
               ),
             ),
             ClipRRect(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(AppRadii.card),
               child: InteractiveViewer(
                 child: Image.network(
                   fullUrl,
@@ -565,14 +557,18 @@ class OwnerProfileScreen extends ConsumerWidget {
                     if (loadingProgress == null) return child;
                     return const SizedBox(
                       height: 300,
-                      child: Center(child: CircularProgressIndicator(color: Colors.white)),
+                      child: Center(
+                          child: CircularProgressIndicator(color: Colors.white)),
                     );
                   },
                   errorBuilder: (c, e, s) => Container(
                     height: 200,
                     color: Colors.white,
                     alignment: Alignment.center,
-                    child: const Text('Failed to load document preview', style: TextStyle(color: AppColors.error)),
+                    child: Text(
+                      'Failed to load document preview',
+                      style: TextStyle(color: AppColors.negative(context)),
+                    ),
                   ),
                 ),
               ),
@@ -596,14 +592,15 @@ class OwnerProfileScreen extends ConsumerWidget {
   }
 
   void _showEditDialog(
-      BuildContext context,
-      WidgetRef ref,
-      String fieldKey,
-      String label,
-      String initialValue,
-      TextInputType keyboardType) {
+    BuildContext context,
+    WidgetRef ref,
+    String fieldKey,
+    String label,
+    String initialValue,
+    TextInputType keyboardType,
+  ) {
     final ctrl = TextEditingController(text: initialValue);
-    bool isLoading = false;
+    var isLoading = false;
 
     showModalBottomSheet(
       context: context,
@@ -617,92 +614,77 @@ class OwnerProfileScreen extends ConsumerWidget {
             top: 24,
             bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
           ),
-          decoration: const BoxDecoration(
-            color: AppColors.backgroundLight,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          decoration: BoxDecoration(
+            color: AppColors.canvas(ctx),
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(AppRadii.panel),
+            ),
+            border: Border(top: BorderSide(color: AppColors.hairline(ctx))),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Edit $label',
-                  style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimaryLight)),
-              const Gap(20),
+              Text(
+                'Edit $label',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.inkPrimary(ctx),
+                ),
+              ),
+              const Gap(16),
               TextField(
                 controller: ctrl,
                 keyboardType: keyboardType,
-                decoration: InputDecoration(
-                  labelText: label,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppColors.primary, width: 2),
-                  ),
-                ),
+                decoration: InputDecoration(labelText: label),
                 autofocus: true,
-                onSubmitted: (_) {},
               ),
-              const Gap(24),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: isLoading
-                      ? null
-                      : () async {
-                          if (ctrl.text.isEmpty) return;
-                          setState(() => isLoading = true);
-                          try {
-                            HapticFeedback.lightImpact();
-                            final dio = ref.read(apiClientProvider);
-                            await dio.put('/owners/me', data: {fieldKey: ctrl.text.trim()});
-                            ref.invalidate(_ownerProfileProvider);
-                            if (ctx.mounted) {
-                              Navigator.pop(ctx);
-                            }
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text('$label updated successfully'),
-                                  backgroundColor: AppColors.success,
-                                  behavior: SnackBarBehavior.floating,
-                                ),
-                              );
-                            }
-                          } catch (e) {
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Failed to update. Try again.'),
-                                  backgroundColor: AppColors.error,
-                                  behavior: SnackBarBehavior.floating,
-                                ),
-                              );
-                            }
-                          } finally {
-                            if (ctx.mounted) {
-                              setState(() => isLoading = false);
-                            }
+              const Gap(20),
+              ElevatedButton(
+                onPressed: isLoading
+                    ? null
+                    : () async {
+                        if (ctrl.text.isEmpty) return;
+                        setState(() => isLoading = true);
+                        try {
+                          HapticFeedback.lightImpact();
+                          final dio = ref.read(apiClientProvider);
+                          await dio.put('/owners/me',
+                              data: {fieldKey: ctrl.text.trim()});
+                          ref.invalidate(_ownerProfileProvider);
+                          if (ctx.mounted) Navigator.pop(ctx);
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('$label updated'),
+                                backgroundColor: AppColors.positive(context),
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
                           }
-                        },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                  child: isLoading
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                      : const Text('Save Changes',
-                          style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16)),
-                ),
+                        } catch (e) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: const Text('Failed to update'),
+                                backgroundColor: AppColors.negative(context),
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+                          }
+                        } finally {
+                          if (ctx.mounted) setState(() => isLoading = false);
+                        }
+                      },
+                child: isLoading
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(
+                            color: Colors.white, strokeWidth: 2),
+                      )
+                    : const Text('Save Changes'),
               ),
             ],
           ),
@@ -712,8 +694,6 @@ class OwnerProfileScreen extends ConsumerWidget {
   }
 }
 
-// ── Sub-widgets ───────────────────────────────────────────────────────────────
-
 class _SectionLabel extends StatelessWidget {
   final String text;
   const _SectionLabel(this.text);
@@ -721,14 +701,13 @@ class _SectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12, left: 4),
+      padding: const EdgeInsets.only(bottom: 8, left: 4),
       child: Text(
-        text.toUpperCase(),
-        style: const TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.bold,
-          letterSpacing: 1.5,
-          color: AppColors.textSecondaryLight,
+        text,
+        style: TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
+          color: AppColors.inkSecondary(context),
         ),
       ),
     );
@@ -742,47 +721,61 @@ class _SettingsTile extends StatelessWidget {
   final VoidCallback? onTap;
   final Widget? trailing;
   final Color? iconColor;
-  final Color? iconBg;
 
   const _SettingsTile({
     required this.icon,
     required this.title,
     required this.subtitle,
     required this.onTap,
-    this.trailing = const Icon(Icons.chevron_right, color: AppColors.textHint, size: 20),
+    this.trailing,
     this.iconColor,
-    this.iconBg,
   });
 
   @override
   Widget build(BuildContext context) {
+    final accent = AppColors.accent(context);
     return Container(
-      margin: const EdgeInsets.only(bottom: 2),
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: AppColors.cardSurface(context),
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        border: Border.all(color: AppColors.hairline(context)),
+      ),
       child: ListTile(
         onTap: onTap,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        tileColor: AppColors.surfaceLight,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadii.card),
+        ),
         leading: Container(
-          padding: const EdgeInsets.all(8),
+          width: 36,
+          height: 36,
           decoration: BoxDecoration(
-            color: iconBg ?? AppColors.primaryContainer,
-            borderRadius: BorderRadius.circular(8),
+            color: AppColors.raised(context),
+            borderRadius: BorderRadius.circular(AppRadii.control),
           ),
-          child: Icon(icon, size: 18, color: iconColor ?? AppColors.primary),
+          child: Icon(icon, size: 18, color: iconColor ?? accent),
         ),
         title: Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: AppColors.textPrimaryLight,
+            fontWeight: FontWeight.w500,
+            color: AppColors.inkPrimary(context),
           ),
         ),
         subtitle: Text(
           subtitle,
-          style: const TextStyle(fontSize: 12, color: AppColors.textSecondaryLight),
+          style: TextStyle(
+            fontSize: 12,
+            fontFeatures: kTabularNums,
+            color: AppColors.inkSecondary(context),
+          ),
         ),
-        trailing: onTap != null ? trailing : null,
+        trailing: onTap != null
+            ? (trailing ??
+                Icon(Icons.chevron_right_rounded,
+                    color: AppColors.inkMuted(context), size: 20))
+            : null,
       ),
     );
   }
@@ -794,42 +787,43 @@ class _BusinessInfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final accent = AppColors.accent(context);
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [AppColors.primaryContainer, AppColors.primaryContainer.withValues(alpha: 0.4)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+        color: AppColors.accentSoft(context),
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        border: Border.all(color: accent.withValues(alpha: 0.25)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.business_rounded, color: AppColors.primary, size: 20),
+              Icon(Icons.business_outlined, color: accent, size: 18),
               const Gap(8),
               Expanded(
                 child: Text(
                   profile['businessName']?.toString() ?? 'Your Business',
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.primaryDark,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.inkPrimary(context),
                   ),
                 ),
               ),
-              const Icon(Icons.edit_outlined, color: AppColors.primary, size: 16),
+              Icon(Icons.edit_outlined, color: accent, size: 16),
             ],
           ),
           const Gap(8),
           Text(
             '${profile['addressLine1'] ?? 'Set Address'}, ${profile['city'] ?? 'Set City'}, ${profile['state'] ?? 'Set State'} - ${profile['pinCode'] ?? 'Set Pin'}',
-            style: const TextStyle(fontSize: 13, color: AppColors.primaryDark),
+            style: TextStyle(
+              fontSize: 13,
+              fontFeatures: kTabularNums,
+              color: AppColors.inkSecondary(context),
+            ),
           ),
         ],
       ),
@@ -846,51 +840,53 @@ class _VerificationBanner extends StatelessWidget {
     final statusStr = status.toUpperCase();
     final isVerified = statusStr == 'VERIFIED' || statusStr == 'APPROVED';
     final isPending = statusStr == 'PENDING';
-    
+
     final color = isVerified
-        ? AppColors.success
+        ? AppColors.positive(context)
         : isPending
             ? AppColors.warning
-            : AppColors.error;
+            : AppColors.negative(context);
     final icon = isVerified
-        ? Icons.verified_rounded
+        ? Icons.verified_outlined
         : isPending
             ? Icons.hourglass_empty_rounded
-            : Icons.cancel_rounded;
+            : Icons.cancel_outlined;
     final message = isVerified
-        ? 'Your account is fully verified and approved'
+        ? 'Account verified and approved'
         : isPending
-            ? 'Verification under review. Usually takes 48 hours.'
-            : 'Verification rejected. Please contact support.';
+            ? 'Verification under review (24–48 hours)'
+            : 'Verification rejected. Contact support.';
 
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadii.card),
         border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Row(
         children: [
-          Icon(icon, color: color, size: 28),
+          Icon(icon, color: color, size: 22),
           const Gap(12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  status.toUpperCase(),
+                  statusStr,
                   style: TextStyle(
                     fontSize: 13,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w500,
                     color: color,
-                    letterSpacing: 1,
                   ),
                 ),
-                const Gap(2),
+                const Gap(4),
                 Text(
                   message,
-                  style: TextStyle(fontSize: 12, color: color.withValues(alpha: 0.8)),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.inkSecondary(context),
+                  ),
                 ),
               ],
             ),
@@ -914,82 +910,101 @@ class _KycDocumentsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final docs = profile['verificationDocuments'] as Map<String, dynamic>? ?? {};
-    
+    final docs =
+        profile['verificationDocuments'] as Map<String, dynamic>? ?? {};
+
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surfaceLight,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.dividerLight),
+        color: AppColors.cardSurface(context),
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        border: Border.all(color: AppColors.hairline(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'KYC Documents',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textPrimaryLight),
+          Text(
+            'KYC documents',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w500,
+              color: AppColors.inkPrimary(context),
+            ),
           ),
           const Gap(16),
-          _buildDocRow('panDoc', 'PAN Card (Front)', docs['panDoc']?.toString()),
+          _buildDocRow(
+              context, 'panDoc', 'PAN Card (Front)', docs['panDoc']?.toString()),
           const Gap(12),
-          _buildDocRow('gstDoc', 'GST Certificate', docs['gstDoc']?.toString()),
+          _buildDocRow(context, 'gstDoc', 'GST Certificate',
+              docs['gstDoc']?.toString()),
           const Gap(12),
-          _buildDocRow('leaseDoc', 'Lease/Ownership Agreement', docs['leaseDoc']?.toString()),
+          _buildDocRow(context, 'leaseDoc', 'Lease/Ownership Agreement',
+              docs['leaseDoc']?.toString()),
         ],
       ),
     );
   }
 
-  Widget _buildDocRow(String key, String label, String? url) {
+  Widget _buildDocRow(
+      BuildContext context, String key, String label, String? url) {
     final isUploaded = url != null && url.isNotEmpty;
+    final pos = AppColors.positive(context);
+    final accent = AppColors.accent(context);
 
     return Row(
       children: [
         Icon(
-          isUploaded ? Icons.check_circle_rounded : Icons.pending_actions_rounded,
-          color: isUploaded ? AppColors.success : AppColors.textHint,
-          size: 20,
+          isUploaded
+              ? Icons.check_circle_outline_rounded
+              : Icons.pending_actions_outlined,
+          color: isUploaded ? pos : AppColors.inkMuted(context),
+          size: 18,
         ),
         const Gap(12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimaryLight)),
               Text(
-                isUploaded ? 'Uploaded successfully' : 'Not uploaded yet',
-                style: TextStyle(fontSize: 11, color: isUploaded ? AppColors.success : AppColors.textSecondaryLight),
+                label,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.inkPrimary(context),
+                ),
+              ),
+              Text(
+                isUploaded ? 'Uploaded' : 'Not uploaded',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: isUploaded ? pos : AppColors.inkSecondary(context),
+                ),
               ),
             ],
           ),
         ),
         if (isUploaded) ...[
           IconButton(
-            icon: const Icon(Icons.visibility_outlined, color: AppColors.primary, size: 20),
-            tooltip: 'View Document',
+            icon: Icon(Icons.visibility_outlined, color: accent, size: 18),
+            tooltip: 'View document',
             onPressed: () => onView(url),
           ),
           IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: AppColors.textSecondaryLight, size: 20),
+            icon: Icon(Icons.refresh_rounded,
+                color: AppColors.inkSecondary(context), size: 18),
             tooltip: 'Re-upload',
             onPressed: () => onUpload(key),
           ),
-        ] else ...[
-          ElevatedButton(
+        ] else
+          FilledButton(
             onPressed: () => onUpload(key),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
-              elevation: 0,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            style: FilledButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               minimumSize: Size.zero,
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             ),
-            child: const Text('Upload', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+            child: const Text('Upload', style: TextStyle(fontSize: 12)),
           ),
-        ],
       ],
     );
   }

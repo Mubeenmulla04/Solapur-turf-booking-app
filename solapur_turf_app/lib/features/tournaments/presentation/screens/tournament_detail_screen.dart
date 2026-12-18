@@ -1,9 +1,8 @@
-import 'dart:ui';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
-import 'package:dio/dio.dart';
 import 'package:intl/intl.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
 import '../../../../core/constants/app_constants.dart';
@@ -13,14 +12,12 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_widgets.dart';
+import '../../../teams/domain/entities/team.dart';
+import '../../../teams/presentation/providers/team_provider.dart';
 import '../../data/models/tournament_model.dart';
 import '../../domain/entities/tournament.dart';
-import '../../../teams/presentation/providers/team_provider.dart';
-import '../../../teams/domain/entities/team.dart';
-import '../widgets/tournament_bracket_view.dart';
 import '../providers/tournament_matches_provider.dart';
-
-// ── Providers ──
+import '../widgets/tournament_bracket_view.dart';
 
 final _tournamentDetailProvider =
     FutureProvider.autoDispose.family<Tournament, String>(
@@ -62,7 +59,8 @@ class TournamentDetailScreen extends ConsumerStatefulWidget {
       _TournamentDetailScreenState();
 }
 
-class _TournamentDetailScreenState extends ConsumerState<TournamentDetailScreen> {
+class _TournamentDetailScreenState
+    extends ConsumerState<TournamentDetailScreen> {
   Razorpay? _razorpay;
   String? _pendingOrderId;
   Team? _pendingTeam;
@@ -105,9 +103,9 @@ class _TournamentDetailScreenState extends ConsumerState<TournamentDetailScreen>
       ref.invalidate(tournamentsProvider);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Entry fee paid & team registered!'),
-          backgroundColor: AppColors.success,
+        SnackBar(
+          content: const Text('Entry fee paid and team registered'),
+          backgroundColor: AppColors.positive(context),
         ),
       );
     } on DioException catch (e) {
@@ -115,7 +113,7 @@ class _TournamentDetailScreenState extends ConsumerState<TournamentDetailScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(AppException.fromDioException(e).message),
-          backgroundColor: AppColors.error,
+          backgroundColor: AppColors.negative(context),
         ),
       );
     } finally {
@@ -135,7 +133,7 @@ class _TournamentDetailScreenState extends ConsumerState<TournamentDetailScreen>
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(response.message ?? 'Payment cancelled or failed'),
-        backgroundColor: AppColors.error,
+        backgroundColor: AppColors.negative(context),
       ),
     );
   }
@@ -146,248 +144,247 @@ class _TournamentDetailScreenState extends ConsumerState<TournamentDetailScreen>
   Widget build(BuildContext context) {
     final tournamentId = widget.tournamentId;
     final tAsync = ref.watch(_tournamentDetailProvider(tournamentId));
+    final accent = AppColors.accent(context);
+    final canvas = AppColors.canvas(context);
+    final cardSurface = AppColors.cardSurface(context);
+    final hairline = AppColors.hairline(context);
+    final isDark = AppColors.isDark(context);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: DefaultTabController(
         length: 3,
         child: Scaffold(
-        backgroundColor: AppColors.backgroundLight,
-        body: tAsync.when(
-          loading: () => const Center(
-            child: CircularProgressIndicator(color: AppColors.primary),
-          ),
-          error: (e, _) => Scaffold(
-            appBar: AppBar(
-              backgroundColor: Colors.transparent,
-              elevation: 0,
-              iconTheme: const IconThemeData(color: AppColors.textPrimaryLight),
+          backgroundColor: canvas,
+          body: tAsync.when(
+            loading: () => Center(
+              child: CircularProgressIndicator(strokeWidth: 2.5, color: accent),
             ),
-            body: AppErrorWidget(
-              message: e is Failure ? e.userMessage : e.toString(),
-              onRetry: () => ref.invalidate(_tournamentDetailProvider(tournamentId)),
+            error: (e, _) => Scaffold(
+              appBar: AppBar(backgroundColor: Colors.transparent),
+              body: AppErrorWidget(
+                message: e is Failure ? e.userMessage : e.toString(),
+                onRetry: () =>
+                    ref.invalidate(_tournamentDetailProvider(tournamentId)),
+              ),
             ),
-          ),
-          data: (t) {
-            final isUpcoming = t.status == TournamentStatus.upcoming;
-            final spotsLeft = t.maxTeams - t.registeredTeams;
+            data: (t) {
+              final isUpcoming = t.status == TournamentStatus.upcoming;
+              final spotsLeft = t.maxTeams - t.registeredTeams;
+              final heroBg = isDark
+                  ? AppColors.surfaceVariantDark
+                  : AppColors.textPrimaryLight;
 
-            return Stack(
-              children: [
-                NestedScrollView(
-                  headerSliverBuilder: (context, innerBoxIsScrolled) => [
-                    // ── Hero Banner (Collapsible) ──
-                    SliverAppBar(
-                      expandedHeight: 320,
-                      pinned: true,
-                      elevation: 0,
-                      backgroundColor: AppColors.primaryDark,
-                      iconTheme: const IconThemeData(color: Colors.white),
-                      flexibleSpace: FlexibleSpaceBar(
-                        background: Container(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [
-                                AppColors.primaryDark,
-                                AppColors.primary.withValues(alpha: 0.8),
+              return Stack(
+                children: [
+                  NestedScrollView(
+                    headerSliverBuilder: (context, innerBoxIsScrolled) => [
+                      SliverAppBar(
+                        expandedHeight: 240,
+                        pinned: true,
+                        elevation: 0,
+                        backgroundColor: heroBg,
+                        foregroundColor: Colors.white,
+                        iconTheme: const IconThemeData(color: Colors.white),
+                        flexibleSpace: FlexibleSpaceBar(
+                          background: Container(
+                            color: heroBg,
+                            padding: const EdgeInsets.fromLTRB(24, 64, 24, 64),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 8, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.14),
+                                    borderRadius:
+                                        BorderRadius.circular(AppRadii.tag),
+                                  ),
+                                  child: Text(
+                                    t.status.label,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w500,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                                const Gap(8),
+                                Text(
+                                  t.name,
+                                  style: const TextStyle(
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.w500,
+                                    color: Colors.white,
+                                  ),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
                             ),
                           ),
-                          child: Stack(
-                            children: [
-                              Positioned(
-                                right: -40,
-                                top: 40,
-                                child: Icon(Icons.emoji_events, size: 240, color: Colors.white.withValues(alpha: 0.05)),
-                              ),
-                              Positioned(
-                                left: 24,
-                                bottom: 100,
-                                right: 24,
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                      decoration: BoxDecoration(
-                                        color: Colors.white,
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: Text(
-                                        t.status.label.toUpperCase(),
-                                        style: const TextStyle(
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.bold,
-                                          color: AppColors.primaryDark,
-                                          letterSpacing: 1,
-                                        ),
-                                      ),
-                                    ),
-                                    const Gap(12),
-                                    Text(
-                                      t.name,
-                                      style: const TextStyle(
-                                        fontSize: 28,
-                                        fontWeight: FontWeight.bold,
-                                        letterSpacing: -0.5,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
+                        ),
+                        bottom: TabBar(
+                          indicatorColor: AppColors.primaryLight,
+                          indicatorWeight: 2,
+                          labelStyle: const TextStyle(
+                              fontWeight: FontWeight.w500, fontSize: 13),
+                          unselectedLabelStyle: const TextStyle(
+                              fontWeight: FontWeight.w400, fontSize: 13),
+                          labelColor: Colors.white,
+                          unselectedLabelColor:
+                              Colors.white.withValues(alpha: 0.65),
+                          tabs: const [
+                            Tab(text: 'Info'),
+                            Tab(text: 'Bracket'),
+                            Tab(text: 'Teams'),
+                          ],
                         ),
                       ),
-                      bottom: TabBar(
-                        indicatorColor: Colors.white,
-                        indicatorWeight: 3,
-                        labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                        unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500),
-                        labelColor: Colors.white,
-                        unselectedLabelColor: Colors.white.withValues(alpha: 0.6),
-                        tabs: const [
-                          Tab(text: 'INFO'),
-                          Tab(text: 'BRACKET'),
-                          Tab(text: 'TEAMS'),
-                        ],
-                      ),
-                    ),
-                  ],
-                  body: TabBarView(
-                    children: [
-                      // 1. INFO TAB
-                      _buildInfoTab(t, isUpcoming, spotsLeft),
-                      
-                      // 2. BRACKET TAB
-                      ref.watch(tournamentMatchesProvider(tournamentId)).when(
-                        loading: () => const Center(child: CircularProgressIndicator()),
-                        error: (e, __) => Center(child: Text('Error loading bracket: $e')),
-                        data: (matches) => TournamentBracketView(
-                          matches: matches,
-                          onRefresh: () async => ref.invalidate(tournamentMatchesProvider(tournamentId)),
-                        ),
-                      ),
-
-                      // 3. TEAMS TAB
-                      _buildRegisteredTeamsTab(tournamentId),
                     ],
+                    body: TabBarView(
+                      children: [
+                        _buildInfoTab(t, isUpcoming, spotsLeft),
+                        ref
+                            .watch(tournamentMatchesProvider(tournamentId))
+                            .when(
+                              loading: () => Center(
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2.5, color: accent),
+                              ),
+                              error: (e, __) => Center(
+                                  child: Text('Error loading bracket: $e')),
+                              data: (matches) => TournamentBracketView(
+                                matches: matches,
+                                onRefresh: () async => ref.invalidate(
+                                    tournamentMatchesProvider(tournamentId)),
+                              ),
+                            ),
+                        _buildRegisteredTeamsTab(tournamentId),
+                      ],
+                    ),
                   ),
-                ),
 
-                // ── Sticky Join Bottom Bar ──
-                if (isUpcoming)
-                  Positioned(
-                    bottom: 0,
-                    left: 0,
-                    right: 0,
-                    child: ClipRRect(
-                      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-                      child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
-                        child: Container(
-                          padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
-                          decoration: BoxDecoration(
-                            color: AppColors.surfaceLight.withValues(alpha: 0.85),
-                            border: const Border(top: BorderSide(color: AppColors.dividerLight, width: 0.5)),
-                          ),
+                  if (isUpcoming)
+                    Positioned(
+                      bottom: 0,
+                      left: 0,
+                      right: 0,
+                      child: Container(
+                        padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+                        decoration: BoxDecoration(
+                          color: cardSurface,
+                          border: Border(top: BorderSide(color: hairline)),
+                        ),
+                        child: SafeArea(
+                          top: false,
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Text(
-                                    'Team Entry Fee',
-                                    style: TextStyle(fontSize: 12, color: AppColors.textSecondaryLight, fontWeight: FontWeight.w500),
+                                  Text(
+                                    'Team entry fee',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: AppColors.inkSecondary(context),
+                                    ),
                                   ),
-                                  Row(
-                                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                                    textBaseline: TextBaseline.alphabetic,
-                                    children: [
-                                      Text(
-                                        t.entryFee == 0 ? 'FREE' : AppFormatters.formatCurrency(t.entryFee),
-                                        style: TextStyle(
-                                          fontSize: 24,
-                                          fontWeight: FontWeight.bold,
-                                          color: t.entryFee == 0 ? AppColors.success : AppColors.textPrimaryLight,
-                                        ),
-                                      ),
-                                    ],
+                                  Text(
+                                    t.entryFee == 0
+                                        ? 'Free'
+                                        : AppFormatters.formatCurrency(
+                                            t.entryFee),
+                                    style: TextStyle(
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.w600,
+                                      fontFeatures: kTabularNums,
+                                      color: t.entryFee == 0
+                                          ? AppColors.positive(context)
+                                          : AppColors.inkPrimary(context),
+                                    ),
                                   ),
                                 ],
                               ),
-                              ElevatedButton(
-                                onPressed: _isRegistering || spotsLeft <= 0
-                                    ? null
-                                    : () {
-                                        HapticFeedback.mediumImpact();
-                                        _showTeamPicker(context, ref, t);
-                                      },
-                                style: ElevatedButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
-                                  backgroundColor: AppColors.primary,
-                                  elevation: 0,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                              SizedBox(
+                                width: 156,
+                                height: 48,
+                                child: ElevatedButton(
+                                  onPressed: _isRegistering || spotsLeft <= 0
+                                      ? null
+                                      : () {
+                                          HapticFeedback.mediumImpact();
+                                          _showTeamPicker(context, ref, t);
+                                        },
+                                  style: ElevatedButton.styleFrom(
+                                    minimumSize: const Size(156, 48),
+                                  ),
+                                  child: _isRegistering
+                                      ? const SizedBox(
+                                          width: 20,
+                                          height: 20,
+                                          child: CircularProgressIndicator(
+                                              color: Colors.white,
+                                              strokeWidth: 2),
+                                        )
+                                      : Text(spotsLeft <= 0
+                                          ? 'Full'
+                                          : 'Enter Team'),
                                 ),
-                                child: _isRegistering
-                                    ? const SizedBox(
-                                        width: 20,
-                                        height: 20,
-                                        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                                      )
-                                    : Text(
-                                        spotsLeft <= 0 ? 'Full' : 'Enter Team',
-                                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
-                                      ),
                               ),
                             ],
                           ),
                         ),
                       ),
                     ),
-                  ),
-              ],
-            );
-          },
+                ],
+              );
+            },
+          ),
         ),
-      ),
       ),
     );
   }
 
   Widget _buildRegisteredTeamsTab(String tournamentId) {
     final regsAsync = ref.watch(_tournamentRegistrationsProvider(tournamentId));
+    final accent = AppColors.accent(context);
+    final pos = AppColors.positive(context);
+
     return regsAsync.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => Center(
+        child: CircularProgressIndicator(strokeWidth: 2.5, color: accent),
+      ),
       error: (e, _) => AppErrorWidget(
         message: e is Failure ? e.userMessage : e.toString(),
-        onRetry: () => ref.invalidate(_tournamentRegistrationsProvider(tournamentId)),
+        onRetry: () =>
+            ref.invalidate(_tournamentRegistrationsProvider(tournamentId)),
       ),
       data: (regs) {
         if (regs.isEmpty) {
           return RefreshIndicator(
-            onRefresh: () async => ref.invalidate(_tournamentRegistrationsProvider(tournamentId)),
+            onRefresh: () async =>
+                ref.invalidate(_tournamentRegistrationsProvider(tournamentId)),
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               children: const [
                 SizedBox(height: 80),
                 EmptyStateWidget(
                   icon: Icons.groups_outlined,
-                  title: 'No Teams Registered Yet',
-                  subtitle: 'Be the first squad to enter this tournament!',
+                  title: 'No teams registered',
+                  subtitle: 'Registered squads will appear here.',
                 ),
               ],
             ),
           );
         }
         return RefreshIndicator(
-          onRefresh: () async => ref.invalidate(_tournamentRegistrationsProvider(tournamentId)),
+          onRefresh: () async =>
+              ref.invalidate(_tournamentRegistrationsProvider(tournamentId)),
           child: ListView.separated(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
             itemCount: regs.length,
@@ -398,48 +395,55 @@ class _TournamentDetailScreenState extends ConsumerState<TournamentDetailScreen>
               final city = r['city']?.toString() ?? '';
               final sport = r['sportType']?.toString() ?? '';
               final paymentStatus = r['paymentStatus']?.toString() ?? 'PAID';
+
               return Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceLight,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.dividerLight),
+                  color: AppColors.cardSurface(context),
+                  borderRadius: BorderRadius.circular(AppRadii.card),
+                  border: Border.all(color: AppColors.hairline(context)),
                 ),
                 child: Row(
                   children: [
                     CircleAvatar(
-                      backgroundColor: AppColors.primaryContainer,
+                      backgroundColor: AppColors.accentSoft(context),
                       child: Text(
                         teamName.isNotEmpty ? teamName[0].toUpperCase() : 'T',
-                        style: const TextStyle(color: AppColors.primaryDark, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          color: accent,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
-                    const Gap(14),
+                    const Gap(12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(teamName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-                          const Gap(2),
                           Text(
-                            [if (city.isNotEmpty) city, if (sport.isNotEmpty) AppFormatters.toTitleCase(sport)]
-                                .join(' • '),
-                            style: const TextStyle(fontSize: 12, color: AppColors.textSecondaryLight),
+                            teamName,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w500,
+                              fontSize: 15,
+                              color: AppColors.inkPrimary(context),
+                            ),
+                          ),
+                          const Gap(4),
+                          Text(
+                            [
+                              if (city.isNotEmpty) city,
+                              if (sport.isNotEmpty)
+                                AppFormatters.toTitleCase(sport),
+                            ].join(' · '),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.inkSecondary(context),
+                            ),
                           ),
                         ],
                       ),
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: AppColors.success.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        paymentStatus,
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.success),
-                      ),
-                    ),
+                    StatusChip(label: paymentStatus, color: pos),
                   ],
                 ),
               );
@@ -451,94 +455,113 @@ class _TournamentDetailScreenState extends ConsumerState<TournamentDetailScreen>
   }
 
   Widget _buildInfoTab(Tournament t, bool isUpcoming, int spotsLeft) {
+    final hairline = AppColors.hairline(context);
+    final cardSurface = AppColors.cardSurface(context);
+    final accent = AppColors.accent(context);
+    final inkPrimary = AppColors.inkPrimary(context);
+    final inkSecondary = AppColors.inkSecondary(context);
+
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Prize Pool Block (Highlight)
-          if (t.prizePool != null && t.prizePool! > 0)
+          if (t.prizePool != null && t.prizePool! > 0) ...[
             Container(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    AppColors.warning.withValues(alpha: 0.15),
-                    AppColors.warning.withValues(alpha: 0.05),
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppColors.warning.withValues(alpha: 0.5)),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.warning.withValues(alpha: 0.1),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
+                color: cardSurface,
+                borderRadius: BorderRadius.circular(AppRadii.card),
+                border: Border.all(
+                    color: AppColors.warning.withValues(alpha: 0.45)),
               ),
               child: Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(12),
+                    width: 44,
+                    height: 44,
                     decoration: BoxDecoration(
-                      color: AppColors.warning.withValues(alpha: 0.2),
-                      shape: BoxShape.circle,
+                      color: AppColors.warning.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(AppRadii.control),
                     ),
-                    child: const Icon(Icons.military_tech, color: AppColors.warning, size: 32),
+                    child: const Icon(Icons.military_tech_outlined,
+                        color: AppColors.warning, size: 22),
                   ),
-                  const Gap(20),
+                  const Gap(16),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Grand Prize Pool',
-                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimaryLight),
+                      Text(
+                        'Prize pool',
+                        style: TextStyle(fontSize: 12, color: inkSecondary),
                       ),
+                      const Gap(4),
                       Text(
                         AppFormatters.formatCurrency(t.prizePool!),
                         style: const TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w600,
+                          fontFeatures: kTabularNums,
                           color: AppColors.warning,
-                          letterSpacing: -0.5,
                         ),
                       ),
                     ],
-                  )
+                  ),
                 ],
               ),
             ),
-          
-          if (t.prizePool != null && t.prizePool! > 0) const Gap(24),
+            const Gap(20),
+          ],
 
-          // Rules / Stats Box
           Container(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: AppColors.surfaceLight,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppColors.dividerLight),
+              color: cardSurface,
+              borderRadius: BorderRadius.circular(AppRadii.card),
+              border: Border.all(color: hairline),
             ),
             child: Column(
               children: [
                 Row(
                   children: [
-                    Expanded(child: _StatWidget(icon: Icons.sports, label: 'Sport', value: AppFormatters.toTitleCase(t.sportType))),
-                    Container(width: 1, height: 40, color: AppColors.dividerLight),
-                    Expanded(child: _StatWidget(icon: Icons.hub, label: 'Format', value: AppFormatters.toTitleCase(t.format))),
+                    Expanded(
+                      child: _StatWidget(
+                        icon: Icons.sports_soccer_outlined,
+                        label: 'Sport',
+                        value: AppFormatters.toTitleCase(t.sportType),
+                      ),
+                    ),
+                    Container(width: 1, height: 36, color: hairline),
+                    Expanded(
+                      child: _StatWidget(
+                        icon: Icons.account_tree_outlined,
+                        label: 'Format',
+                        value: AppFormatters.toTitleCase(t.format),
+                      ),
+                    ),
                   ],
                 ),
-                const Gap(16),
-                const Divider(color: AppColors.dividerLight, height: 1),
-                const Gap(16),
+                const Gap(12),
+                Divider(color: hairline, height: 1),
+                const Gap(12),
                 Row(
                   children: [
-                    Expanded(child: _StatWidget(icon: Icons.calendar_today, label: 'Timeline', value: '${_formatDateStr(t.startDate)} - ${_formatDateStr(t.endDate)}')),
-                    Container(width: 1, height: 40, color: AppColors.dividerLight),
-                    Expanded(child: _StatWidget(icon: Icons.groups_2, label: 'Slots', value: isUpcoming ? '$spotsLeft left' : 'Full')),
+                    Expanded(
+                      child: _StatWidget(
+                        icon: Icons.calendar_today_outlined,
+                        label: 'Timeline',
+                        value:
+                            '${_formatDateStr(t.startDate)} - ${_formatDateStr(t.endDate)}',
+                      ),
+                    ),
+                    Container(width: 1, height: 36, color: hairline),
+                    Expanded(
+                      child: _StatWidget(
+                        icon: Icons.groups_outlined,
+                        label: 'Slots',
+                        value: isUpcoming ? '$spotsLeft left' : 'Full',
+                      ),
+                    ),
                   ],
                 ),
               ],
@@ -546,50 +569,80 @@ class _TournamentDetailScreenState extends ConsumerState<TournamentDetailScreen>
           ),
 
           const Gap(24),
-          const Text('Venue', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimaryLight)),
+          Text(
+            'Venue',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+              color: inkPrimary,
+            ),
+          ),
           const Gap(12),
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: AppColors.surfaceLight,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.dividerLight),
+              color: cardSurface,
+              borderRadius: BorderRadius.circular(AppRadii.card),
+              border: Border.all(color: hairline),
             ),
             child: Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(color: AppColors.primaryContainer, borderRadius: BorderRadius.circular(12)),
-                  child: const Icon(Icons.location_on, color: AppColors.primary),
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: AppColors.accentSoft(context),
+                    borderRadius: BorderRadius.circular(AppRadii.control),
+                  ),
+                  child:
+                      Icon(Icons.location_on_outlined, size: 18, color: accent),
                 ),
-                const Gap(16),
+                const Gap(12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        t.turfName ?? 'Multiple Associated Venues',
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimaryLight),
+                        t.turfName ?? 'Multiple associated venues',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w500,
+                          color: inkPrimary,
+                        ),
                       ),
                       const Gap(4),
-                      const Text('Tap to view map', style: TextStyle(fontSize: 12, color: AppColors.primary, decoration: TextDecoration.underline)),
+                      Text(
+                        'Solapur district',
+                        style: TextStyle(fontSize: 12, color: inkSecondary),
+                      ),
                     ],
                   ),
-                )
+                ),
               ],
             ),
           ),
 
-          const Gap(32),
           if (t.description?.isNotEmpty == true) ...[
-            const Text('Rules & Details', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimaryLight)),
-            const Gap(12),
+            const Gap(24),
+            Text(
+              'Rules and details',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+                color: inkPrimary,
+              ),
+            ),
+            const Gap(8),
             Text(
               t.description!,
-              style: const TextStyle(fontSize: 15, color: AppColors.textSecondaryLight, height: 1.6),
+              style: TextStyle(
+                fontSize: 14,
+                color: inkSecondary,
+                height: 1.5,
+              ),
             ),
           ],
-          const Gap(120),
+          const Gap(112),
         ],
       ),
     );
@@ -599,44 +652,70 @@ class _TournamentDetailScreenState extends ConsumerState<TournamentDetailScreen>
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (_) => Container(
-        decoration: const BoxDecoration(
-          color: AppColors.surfaceLight,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      builder: (ctx) => Container(
+        decoration: BoxDecoration(
+          color: AppColors.canvas(ctx),
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(AppRadii.panel),
+          ),
+          border: Border(top: BorderSide(color: AppColors.hairline(ctx))),
         ),
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Choose Your Team', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            Text(
+              'Choose your team',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w500,
+                color: AppColors.inkPrimary(ctx),
+              ),
+            ),
             const Gap(16),
             ref.watch(myTeamsProvider).when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, __) => Text('Error loading teams: $e'),
-              data: (teams) => teams.isEmpty 
-                ? const Text('You are not captain of any team')
-                : Column(
-                    children: teams.map((team) => ListTile(
-                      leading: CircleAvatar(backgroundColor: AppColors.primary, child: const Icon(Icons.group, color: Colors.white)),
-                      title: Text(team.teamName),
-                      subtitle: Text('${team.members?.length ?? 0} members'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () async {
-                        Navigator.pop(context);
-                        await _handleRegistration(context, ref, t, team);
-                      },
-                    )).toList(),
-                  ),
-            ),
-            const Gap(32),
+                  loading: () => const Center(child: CircularProgressIndicator()),
+                  error: (e, __) => Text('Error loading teams: $e'),
+                  data: (teams) => teams.isEmpty
+                      ? const Text('You are not captain of any team')
+                      : Column(
+                          children: teams
+                              .map((team) => ListTile(
+                                    leading: CircleAvatar(
+                                      backgroundColor:
+                                          AppColors.accentSoft(ctx),
+                                      child: Icon(Icons.group_outlined,
+                                          size: 18,
+                                          color: AppColors.accent(ctx)),
+                                    ),
+                                    title: Text(team.teamName),
+                                    subtitle: Text(
+                                        '${team.members?.length ?? 0} members'),
+                                    trailing:
+                                        const Icon(Icons.chevron_right_rounded),
+                                    onTap: () async {
+                                      Navigator.pop(ctx);
+                                      await _handleRegistration(
+                                          context, ref, t, team);
+                                    },
+                                  ))
+                              .toList(),
+                        ),
+                ),
+            const Gap(24),
           ],
         ),
       ),
     );
   }
 
-  Future<void> _handleRegistration(BuildContext context, WidgetRef ref, Tournament t, Team team) async {
+  Future<void> _handleRegistration(
+    BuildContext context,
+    WidgetRef ref,
+    Tournament t,
+    Team team,
+  ) async {
     final dio = ref.read(apiClientProvider);
     setState(() => _isRegistering = true);
     try {
@@ -673,20 +752,27 @@ class _TournamentDetailScreenState extends ConsumerState<TournamentDetailScreen>
       ref.invalidate(tournamentsProvider);
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Registration successful! 🎉'), backgroundColor: AppColors.success),
+        SnackBar(
+          content: const Text('Registration completed'),
+          backgroundColor: AppColors.positive(context),
+        ),
       );
     } on DioException catch (e) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Registration failed: ${AppException.fromDioException(e).message}'),
-          backgroundColor: AppColors.error,
+          content: Text(
+              'Registration failed: ${AppException.fromDioException(e).message}'),
+          backgroundColor: AppColors.negative(context),
         ),
       );
     } catch (e) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Registration failed: $e'), backgroundColor: AppColors.error),
+        SnackBar(
+          content: Text('Registration failed: $e'),
+          backgroundColor: AppColors.negative(context),
+        ),
       );
     } finally {
       if (_pendingOrderId == null && mounted) {
@@ -709,23 +795,35 @@ class _StatWidget extends StatelessWidget {
   final String label;
   final String value;
 
-  const _StatWidget({required this.icon, required this.label, required this.value});
+  const _StatWidget({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Icon(icon, color: AppColors.primary, size: 24),
+        Icon(icon, color: AppColors.accent(context), size: 20),
         const Gap(8),
         Text(
           label,
-          style: const TextStyle(fontSize: 11, color: AppColors.textSecondaryLight, fontWeight: FontWeight.w500),
+          style: TextStyle(
+            fontSize: 12,
+            color: AppColors.inkSecondary(context),
+          ),
         ),
-        const Gap(2),
+        const Gap(4),
         Text(
           value,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimaryLight),
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            fontFeatures: kTabularNums,
+            color: AppColors.inkPrimary(context),
+          ),
         ),
       ],
     );

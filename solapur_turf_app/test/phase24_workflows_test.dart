@@ -578,7 +578,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Solapur Monsoon Cup'), findsOneWidget);
-        await tester.tap(find.text('TEAMS'));
+        await tester.tap(find.text('Teams'));
         await tester.pumpAndSettle();
         expect(find.text('Solapur Strikers'), findsOneWidget);
       },

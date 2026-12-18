@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_widgets.dart';
 import '../providers/admin_providers.dart';
 
 class AdminRevenueAnalyticsScreen extends ConsumerWidget {
@@ -12,24 +13,38 @@ class AdminRevenueAnalyticsScreen extends ConsumerWidget {
     final revenueAsync = ref.watch(adminRevenueProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
+      backgroundColor: AppColors.canvas(context),
       appBar: AppBar(
-        title: const Text('Revenue Analytics',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-        backgroundColor: AppColors.success,
-        foregroundColor: Colors.white,
+        title: Text(
+          'Revenue Analytics',
+          style: TextStyle(
+            fontWeight: FontWeight.w500,
+            fontSize: 18,
+            color: AppColors.inkPrimary(context),
+          ),
+        ),
+        backgroundColor: AppColors.canvas(context),
+        foregroundColor: AppColors.inkPrimary(context),
         elevation: 0,
+        scrolledUnderElevation: 0,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(height: 1, color: AppColors.hairline(context)),
+        ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh_rounded),
+            tooltip: 'Refresh analytics',
+            icon: const Icon(Icons.refresh_rounded, size: 20),
             onPressed: () => ref.invalidate(adminRevenueProvider),
           ),
         ],
       ),
       body: revenueAsync.when(
-        loading: () =>
-            const Center(child: CircularProgressIndicator(color: AppColors.success)),
-        error: (_, __) => _ErrorState(
+        loading: () => Center(
+          child: CircularProgressIndicator(color: AppColors.accent(context)),
+        ),
+        error: (_, __) => AppErrorWidget(
+          message: 'Failed to load revenue analytics.',
           onRetry: () => ref.invalidate(adminRevenueProvider),
         ),
         data: (data) {
@@ -38,13 +53,14 @@ class AdminRevenueAnalyticsScreen extends ConsumerWidget {
           final totalRevenue = _parseNum(data['totalRevenue']);
           final avgMonthly = _parseNum(data['averageMonthly']);
 
-          // Find max revenue for bar scaling
           double maxVal = chartData.fold(
-              0.0, (m, e) => _parseNum(e['revenue']) > m ? _parseNum(e['revenue']) : m);
-          if (maxVal == 0) maxVal = 1;
+            0.0,
+            (m, e) => _parseNum(e['revenue']) > m ? _parseNum(e['revenue']) : m,
+          );
+          if (maxVal <= 0) maxVal = 1;
 
           return RefreshIndicator(
-            color: AppColors.success,
+            color: AppColors.accent(context),
             onRefresh: () async => ref.invalidate(adminRevenueProvider),
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -52,88 +68,88 @@ class AdminRevenueAnalyticsScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // ── KPI Summary Cards ──
                   Row(
                     children: [
                       Expanded(
                         child: _KpiBox(
-                          label: 'Total Revenue',
+                          label: 'Total revenue',
                           value: '₹${_formatNum(totalRevenue)}',
                           icon: Icons.currency_rupee_rounded,
-                          color: AppColors.success,
                         ),
                       ),
                       const Gap(12),
                       Expanded(
                         child: _KpiBox(
-                          label: 'Avg / Month',
+                          label: 'Monthly average',
                           value: '₹${_formatNum(avgMonthly)}',
                           icon: Icons.show_chart_rounded,
-                          color: AppColors.primary,
                         ),
                       ),
                     ],
                   ),
-                  const Gap(28),
-
-                  // ── Bar Chart ──
-                  const Text(
-                    'MONTHLY REVENUE',
+                  const Gap(24),
+                  Text(
+                    'Monthly revenue',
                     style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textSecondaryLight,
-                      letterSpacing: 1.5,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.inkPrimary(context),
                     ),
                   ),
-                  const Gap(16),
+                  const Gap(12),
                   if (chartData.isEmpty)
                     _EmptyChart()
                   else
                     _BarChart(chartData: chartData, maxVal: maxVal),
-                  const Gap(28),
-
-                  // ── Breakdown Table ──
-                  const Text(
-                    'MONTH-BY-MONTH BREAKDOWN',
+                  const Gap(24),
+                  Text(
+                    'Month-by-month breakdown',
                     style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textSecondaryLight,
-                      letterSpacing: 1.5,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.inkPrimary(context),
                     ),
                   ),
                   const Gap(12),
                   Container(
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceLight,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.dividerLight),
+                      color: AppColors.cardSurface(context),
+                      borderRadius: BorderRadius.circular(AppRadii.card),
+                      border: Border.all(color: AppColors.hairline(context)),
                     ),
                     child: Column(
                       children: [
-                        // Header
                         Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 12),
-                          decoration: BoxDecoration(
-                            color: AppColors.success.withValues(alpha: 0.08),
-                            borderRadius: const BorderRadius.vertical(
-                                top: Radius.circular(16)),
+                            horizontal: 16,
+                            vertical: 12,
                           ),
-                          child: const Row(
+                          decoration: BoxDecoration(
+                            color: AppColors.raised(context),
+                            borderRadius: const BorderRadius.vertical(
+                              top: Radius.circular(AppRadii.card),
+                            ),
+                          ),
+                          child: Row(
                             children: [
                               Expanded(
-                                  child: Text('Month',
-                                      style: TextStyle(
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: 12,
-                                          color: AppColors.textSecondaryLight))),
-                              Text('Revenue',
+                                child: Text(
+                                  'Month',
                                   style: TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 12,
-                                      color: AppColors.textSecondaryLight)),
+                                    fontWeight: FontWeight.w500,
+                                    fontSize: 12,
+                                    color: AppColors.inkSecondary(context),
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                'Revenue',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w500,
+                                  fontSize: 12,
+                                  color: AppColors.inkSecondary(context),
+                                ),
+                              ),
                             ],
                           ),
                         ),
@@ -144,29 +160,36 @@ class AdminRevenueAnalyticsScreen extends ConsumerWidget {
                           return Column(
                             children: [
                               if (i > 0)
-                                const Divider(
-                                    height: 1, color: AppColors.dividerLight),
+                                Divider(
+                                  height: 1,
+                                  color: AppColors.hairline(context),
+                                ),
                               Padding(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 16, vertical: 14),
+                                  horizontal: 16,
+                                  vertical: 14,
+                                ),
                                 child: Row(
                                   children: [
                                     Expanded(
                                       child: Text(
-                                          row['month']?.toString() ?? '',
-                                          style: const TextStyle(
-                                              fontWeight: FontWeight.w600,
-                                              fontSize: 13,
-                                              color: AppColors.textPrimaryLight)),
+                                        row['month']?.toString() ?? '',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w500,
+                                          fontSize: 13,
+                                          color: AppColors.inkPrimary(context),
+                                        ),
+                                      ),
                                     ),
                                     Text(
                                       '₹${_formatNum(rev)}',
                                       style: TextStyle(
-                                        fontWeight: FontWeight.w800,
+                                        fontWeight: FontWeight.w600,
                                         fontSize: 14,
                                         color: rev > 0
-                                            ? AppColors.success
-                                            : AppColors.textSecondaryLight,
+                                            ? AppColors.accent(context)
+                                            : AppColors.inkMuted(context),
+                                        fontFeatures: kTabularNums,
                                       ),
                                     ),
                                   ],
@@ -214,12 +237,12 @@ class _BarChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 200,
-      padding: const EdgeInsets.fromLTRB(8, 12, 8, 0),
+      height: 204,
+      padding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
       decoration: BoxDecoration(
-        color: AppColors.surfaceLight,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.dividerLight),
+        color: AppColors.cardSurface(context),
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        border: Border.all(color: AppColors.hairline(context)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
@@ -227,6 +250,7 @@ class _BarChart extends StatelessWidget {
           final rev = _parseNum(entry['revenue']);
           final heightRatio = maxVal > 0 ? (rev / maxVal) : 0.0;
           final month = (entry['month'] as String? ?? '').split(' ').first;
+          final isPeak = rev > 0 && (rev - maxVal).abs() < 0.01;
 
           return Expanded(
             child: Padding(
@@ -237,36 +261,40 @@ class _BarChart extends StatelessWidget {
                   if (rev > 0)
                     Text(
                       '₹${rev >= 1000 ? '${(rev / 1000).toStringAsFixed(0)}K' : rev.toStringAsFixed(0)}',
-                      style: const TextStyle(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.success),
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w500,
+                        color: isPeak
+                            ? AppColors.accent(context)
+                            : AppColors.inkMuted(context),
+                        fontFeatures: kTabularNums,
+                      ),
                     ),
                   const Gap(4),
                   AnimatedContainer(
-                    duration: const Duration(milliseconds: 600),
-                    curve: Curves.easeOutCubic,
-                    height: (160 * heightRatio).clamp(2.0, 160.0),
+                    duration: AppMotion.enter,
+                    curve: AppMotion.curve,
+                    height: (132 * heightRatio).clamp(4.0, 132.0),
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          AppColors.success,
-                          AppColors.success.withValues(alpha: 0.6),
-                        ],
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
+                      color: isPeak
+                          ? AppColors.accent(context)
+                          : AppColors.inkMuted(context).withValues(alpha: 0.25),
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(AppRadii.tag),
                       ),
-                      borderRadius:
-                          const BorderRadius.vertical(top: Radius.circular(6)),
                     ),
                   ),
-                  const Gap(6),
-                  Text(month,
-                      style: const TextStyle(
-                          fontSize: 9,
-                          color: AppColors.textSecondaryLight,
-                          fontWeight: FontWeight.w600)),
                   const Gap(8),
+                  Text(
+                    month,
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: isPeak
+                          ? AppColors.inkPrimary(context)
+                          : AppColors.inkMuted(context),
+                      fontWeight: isPeak ? FontWeight.w600 : FontWeight.w400,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -283,18 +311,29 @@ class _EmptyChart extends StatelessWidget {
     return Container(
       height: 160,
       decoration: BoxDecoration(
-        color: AppColors.surfaceLight,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.dividerLight),
+        color: AppColors.cardSurface(context),
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        border: Border.all(color: AppColors.hairline(context)),
       ),
       child: Center(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.bar_chart_rounded,
-              size: 48, color: AppColors.textSecondaryLight.withValues(alpha: 0.3)),
-          const Gap(8),
-          const Text('No revenue data yet',
-              style: TextStyle(color: AppColors.textSecondaryLight)),
-        ]),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.bar_chart_rounded,
+              size: 36,
+              color: AppColors.inkMuted(context),
+            ),
+            const Gap(8),
+            Text(
+              'No revenue data yet',
+              style: TextStyle(
+                fontSize: 13,
+                color: AppColors.inkSecondary(context),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -304,59 +343,43 @@ class _KpiBox extends StatelessWidget {
   final String label;
   final String value;
   final IconData icon;
-  final Color color;
-  const _KpiBox(
-      {required this.label,
-      required this.value,
-      required this.icon,
-      required this.color});
+  const _KpiBox({
+    required this.label,
+    required this.value,
+    required this.icon,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: color.withValues(alpha: 0.2)),
+        color: AppColors.cardSurface(context),
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        border: Border.all(color: AppColors.hairline(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: color, size: 22),
+          Icon(icon, color: AppColors.accent(context), size: 20),
           const Gap(12),
-          Text(value,
-              style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w900,
-                  color: color,
-                  letterSpacing: -0.5)),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w600,
+              color: AppColors.inkPrimary(context),
+              fontFeatures: kTabularNums,
+            ),
+          ),
           const Gap(4),
-          Text(label,
-              style: const TextStyle(
-                  fontSize: 12, color: AppColors.textSecondaryLight)),
-        ],
-      ),
-    );
-  }
-}
-
-class _ErrorState extends StatelessWidget {
-  final VoidCallback onRetry;
-  const _ErrorState({required this.onRetry});
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.error_outline_rounded,
-              size: 48, color: AppColors.error),
-          const Gap(12),
-          const Text('Failed to load analytics'),
-          const Gap(8),
-          TextButton(onPressed: onRetry, child: const Text('Retry')),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              color: AppColors.inkSecondary(context),
+            ),
+          ),
         ],
       ),
     );

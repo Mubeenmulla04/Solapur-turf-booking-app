@@ -36,22 +36,19 @@ class _OwnerDynamicPricingScreenState
 
     final rulesAsync = ref.watch(pricingRulesProvider(activeTurfId));
     final notifier = ref.read(pricingRulesProvider(activeTurfId).notifier);
+    final accent = AppColors.accent(context);
+    final hairline = AppColors.hairline(context);
+    final cardSurface = AppColors.cardSurface(context);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: AppColors.overlayStyle(context),
       child: Scaffold(
-        backgroundColor: AppColors.backgroundLight,
+        backgroundColor: AppColors.canvas(context),
         appBar: AppBar(
-          backgroundColor: AppColors.warning,
-          foregroundColor: Colors.white,
-          elevation: 0,
-          title: const Text(
-            'Dynamic Pricing',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-          ),
+          title: const Text('Dynamic pricing'),
           actions: [
             IconButton(
-              icon: const Icon(Icons.add_circle_outline_rounded),
+              icon: const Icon(Icons.add_circle_outline_rounded, size: 20),
               onPressed: () => _showAddRuleSheet(context, notifier),
             ),
           ],
@@ -59,15 +56,14 @@ class _OwnerDynamicPricingScreenState
         body: Column(
           children: [
             if (turfs.length > 1)
-              Container(
-                width: double.infinity,
-                color: AppColors.warning,
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
                   decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
+                    color: cardSurface,
+                    borderRadius: BorderRadius.circular(AppRadii.control),
+                    border: Border.all(color: hairline),
                   ),
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<String>(
@@ -79,9 +75,9 @@ class _OwnerDynamicPricingScreenState
                                 child: Text(
                                   t.turfName,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.textPrimaryLight,
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w500,
+                                    color: AppColors.inkPrimary(context),
                                   ),
                                 ),
                               ))
@@ -95,29 +91,27 @@ class _OwnerDynamicPricingScreenState
                   ),
                 ),
               ),
-            Container(
-              width: double.infinity,
-              color: AppColors.warning,
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
               child: Container(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(14),
+                  color: cardSurface,
+                  borderRadius: BorderRadius.circular(AppRadii.control),
+                  border: Border.all(color: hairline),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
-                    Icon(Icons.info_outline_rounded,
-                        color: Colors.white, size: 18),
-                    Gap(10),
+                    Icon(Icons.info_outline_rounded, color: accent, size: 18),
+                    const Gap(8),
                     Expanded(
                       child: Text(
-                        'Multipliers increase the base hourly rate (e.g., 1.2x = 20% extra). '
-                        'Rules apply when a booking overlaps includes the specified time window.',
+                        'Multipliers scale the base hourly rate (e.g., 1.2x adds 20%) when a booking overlaps the time window.',
                         style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500),
+                          color: AppColors.inkSecondary(context),
+                          fontSize: 12,
+                          height: 1.4,
+                        ),
                       ),
                     ),
                   ],
@@ -126,8 +120,10 @@ class _OwnerDynamicPricingScreenState
             ),
             Expanded(
               child: rulesAsync.when(
-                loading: () => const Center(
-                    child: CircularProgressIndicator(color: AppColors.warning)),
+                loading: () => Center(
+                  child: CircularProgressIndicator(
+                      strokeWidth: 2.5, color: accent),
+                ),
                 error: (e, __) => Center(child: Text('Error: $e')),
                 data: (rules) => rules.isEmpty
                     ? Center(
@@ -135,31 +131,32 @@ class _OwnerDynamicPricingScreenState
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(Icons.edit_calendar_outlined,
-                                size: 64,
-                                color: AppColors.textSecondaryLight
-                                    .withValues(alpha: 0.3)),
+                                size: 40, color: AppColors.inkMuted(context)),
                             const Gap(12),
-                            const Text('No pricing rules set',
-                                style: TextStyle(
-                                    color: AppColors.textSecondaryLight)),
-                            const Gap(8),
+                            Text(
+                              'No pricing rules set',
+                              style: TextStyle(
+                                  color: AppColors.inkSecondary(context)),
+                            ),
+                            const Gap(16),
                             ElevatedButton.icon(
                               onPressed: () =>
                                   _showAddRuleSheet(context, notifier),
                               icon: const Icon(Icons.add_rounded, size: 18),
                               label: const Text('Add Rule'),
                               style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppColors.warning,
-                                  foregroundColor: Colors.white),
+                                minimumSize: const Size(160, 44),
+                              ),
                             ),
                           ],
                         ),
                       )
                     : RefreshIndicator(
-                        onRefresh: () async =>
-                            ref.invalidate(pricingRulesProvider(activeTurfId)),
+                        color: accent,
+                        onRefresh: () async => ref
+                            .invalidate(pricingRulesProvider(activeTurfId)),
                         child: ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
+                          padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
                           itemCount: rules.length,
                           separatorBuilder: (_, __) => const Gap(12),
                           itemBuilder: (_, i) => _RuleCard(
@@ -173,11 +170,15 @@ class _OwnerDynamicPricingScreenState
           ],
         ),
         floatingActionButton: FloatingActionButton.extended(
-          backgroundColor: AppColors.warning,
-          foregroundColor: Colors.white,
-          icon: const Icon(Icons.refresh_rounded),
-          label: const Text('Refresh',
-              style: TextStyle(fontWeight: FontWeight.bold)),
+          backgroundColor: accent,
+          foregroundColor:
+              AppColors.isDark(context) ? AppColors.backgroundDark : Colors.white,
+          elevation: 0,
+          icon: const Icon(Icons.refresh_rounded, size: 18),
+          label: const Text('Refresh'),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadii.control),
+          ),
           onPressed: () {
             ref.invalidate(pricingRulesProvider(activeTurfId));
             HapticFeedback.mediumImpact();
@@ -202,85 +203,110 @@ class _OwnerDynamicPricingScreenState
         builder: (ctx, setSheet) => Container(
           padding: EdgeInsets.only(
             bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
-            top: 24, left: 24, right: 24,
+            top: 24,
+            left: 24,
+            right: 24,
           ),
-          decoration: const BoxDecoration(
-            color: AppColors.surfaceLight,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          decoration: BoxDecoration(
+            color: AppColors.canvas(ctx),
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(AppRadii.panel),
+            ),
+            border: Border(top: BorderSide(color: AppColors.hairline(ctx))),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Add Peak-Hour Rule',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              const Gap(20),
+              Text(
+                'Add pricing rule',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.inkPrimary(ctx),
+                ),
+              ),
+              const Gap(16),
               TextField(
                 controller: descCtrl,
-                decoration: InputDecoration(
+                decoration: const InputDecoration(
                   labelText: 'Description',
                   hintText: 'e.g. Evening Peak',
-                  prefixIcon: const Icon(Icons.description_outlined),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  prefixIcon: Icon(Icons.description_outlined, size: 18),
                 ),
               ),
               const Gap(12),
-              Row(children: [
-                Expanded(child: _sheetField(startCtrl, 'Start Time', '17:00', Icons.schedule_rounded)),
-                const Gap(12),
-                Expanded(child: _sheetField(endCtrl, 'End Time', '22:00', Icons.timer_off_outlined)),
-              ]),
+              Row(
+                children: [
+                  Expanded(
+                    child: _sheetField(
+                      startCtrl,
+                      'Start time',
+                      '17:00',
+                      Icons.schedule_rounded,
+                    ),
+                  ),
+                  const Gap(12),
+                  Expanded(
+                    child: _sheetField(
+                      endCtrl,
+                      'End time',
+                      '22:00',
+                      Icons.timer_off_outlined,
+                    ),
+                  ),
+                ],
+              ),
               const Gap(12),
-              _sheetField(multiplierCtrl, 'Rate Multiplier', '1.2', Icons.trending_up_rounded, inputType: TextInputType.number),
+              _sheetField(
+                multiplierCtrl,
+                'Rate multiplier',
+                '1.2',
+                Icons.trending_up_rounded,
+                inputType: TextInputType.number,
+              ),
               const Gap(12),
               DropdownButtonFormField<int>(
-                decoration: InputDecoration(
-                  labelText: 'Day of Week (Optional)',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                  prefixIcon: const Icon(Icons.calendar_today_rounded),
+                decoration: const InputDecoration(
+                  labelText: 'Day of week (optional)',
+                  prefixIcon: Icon(Icons.calendar_today_outlined, size: 18),
                 ),
                 initialValue: selectedDay,
-                items: [
-                  const DropdownMenuItem(value: null, child: Text('All Days')),
-                  const DropdownMenuItem(value: 1, child: Text('Monday')),
-                  const DropdownMenuItem(value: 2, child: Text('Tuesday')),
-                  const DropdownMenuItem(value: 3, child: Text('Wednesday')),
-                  const DropdownMenuItem(value: 4, child: Text('Thursday')),
-                  const DropdownMenuItem(value: 5, child: Text('Friday')),
-                  const DropdownMenuItem(value: 6, child: Text('Saturday')),
-                  const DropdownMenuItem(value: 7, child: Text('Sunday')),
+                items: const [
+                  DropdownMenuItem(value: null, child: Text('All Days')),
+                  DropdownMenuItem(value: 1, child: Text('Monday')),
+                  DropdownMenuItem(value: 2, child: Text('Tuesday')),
+                  DropdownMenuItem(value: 3, child: Text('Wednesday')),
+                  DropdownMenuItem(value: 4, child: Text('Thursday')),
+                  DropdownMenuItem(value: 5, child: Text('Friday')),
+                  DropdownMenuItem(value: 6, child: Text('Saturday')),
+                  DropdownMenuItem(value: 7, child: Text('Sunday')),
                 ],
                 onChanged: (v) => setSheet(() => selectedDay = v),
               ),
               const Gap(20),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.warning,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  ),
-                  onPressed: () async {
-                    try {
-                      final m = double.tryParse(multiplierCtrl.text.trim()) ?? 1.0;
-                      await notifier.addRule(DynamicPricingRule(
+              ElevatedButton(
+                onPressed: () async {
+                  try {
+                    final m = double.tryParse(multiplierCtrl.text.trim()) ?? 1.0;
+                    await notifier.addRule(
+                      DynamicPricingRule(
                         startTime: '${startCtrl.text.trim()}:00',
                         endTime: '${endCtrl.text.trim()}:00',
                         multiplier: m,
                         dayOfWeek: selectedDay,
                         description: descCtrl.text.trim(),
-                      ));
-                      if (!ctx.mounted) return;
-                      Navigator.pop(ctx);
-                    } catch (e) {
-                      if (!context.mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
-                    }
-                  },
-                  child: const Text('Save Rule', style: TextStyle(fontWeight: FontWeight.bold)),
-                ),
+                      ),
+                    );
+                    if (!ctx.mounted) return;
+                    Navigator.pop(ctx);
+                  } catch (e) {
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context)
+                        .showSnackBar(SnackBar(content: Text('Error: $e')));
+                  }
+                },
+                child: const Text('Save Rule'),
               ),
             ],
           ),
@@ -294,14 +320,20 @@ class _OwnerDynamicPricingScreenState
     });
   }
 
-  Widget _sheetField(TextEditingController ctrl, String label, String hint, IconData icon, {TextInputType inputType = TextInputType.text}) {
+  Widget _sheetField(
+    TextEditingController ctrl,
+    String label,
+    String hint,
+    IconData icon, {
+    TextInputType inputType = TextInputType.text,
+  }) {
     return TextField(
       controller: ctrl,
       keyboardType: inputType,
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
-        prefixIcon: Icon(icon, color: AppColors.primary, size: 20),
+        prefixIcon: Icon(icon, size: 18),
       ),
     );
   }
@@ -315,51 +347,76 @@ class _RuleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    String dayLabel = 'Daily';
+    var dayLabel = 'Daily';
     if (rule.dayOfWeek != null) {
       const days = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
       dayLabel = days[rule.dayOfWeek!];
     }
 
     return Container(
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surfaceLight,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.dividerLight),
-        boxShadow: const [BoxShadow(color: AppColors.shadowLight, blurRadius: 8, offset: Offset(0, 3))],
+        color: AppColors.cardSurface(context),
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        border: Border.all(color: AppColors.hairline(context)),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: AppColors.warning.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
-              child: const Icon(Icons.trending_up_rounded, color: AppColors.warning, size: 24),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: AppColors.warning.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(AppRadii.control),
             ),
-            const Gap(16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(rule.description ?? 'Pricing Rule', 
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textPrimaryLight)),
-                  const Gap(4),
-                  Text('${rule.startTime.substring(0, 5)} - ${rule.endTime.substring(0, 5)} · $dayLabel',
-                      style: const TextStyle(fontSize: 13, color: AppColors.textSecondaryLight)),
-                ],
-              ),
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
+            child: const Icon(Icons.trending_up_rounded,
+                color: AppColors.warning, size: 20),
+          ),
+          const Gap(12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('${rule.multiplier}x', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppColors.warning)),
+                Text(
+                  rule.description ?? 'Pricing Rule',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.inkPrimary(context),
+                  ),
+                ),
                 const Gap(4),
-                IconButton(icon: const Icon(Icons.delete_outline_rounded, color: AppColors.error, size: 22), onPressed: onDelete),
+                Text(
+                  '${rule.startTime.substring(0, 5)} - ${rule.endTime.substring(0, 5)} · $dayLabel',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontFeatures: kTabularNums,
+                    color: AppColors.inkSecondary(context),
+                  ),
+                ),
               ],
             ),
-          ],
-        ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                '${rule.multiplier}x',
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  fontFeatures: kTabularNums,
+                  color: AppColors.warning,
+                ),
+              ),
+              IconButton(
+                icon: Icon(Icons.delete_outline_rounded,
+                    color: AppColors.negative(context), size: 18),
+                onPressed: onDelete,
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

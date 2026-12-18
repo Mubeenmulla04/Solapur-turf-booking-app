@@ -13,7 +13,8 @@ final _adminRefundsProvider =
     FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   final dio = ref.watch(apiClientProvider);
   try {
-    final res = await dio.get('/refunds/admin/all', queryParameters: {'page': 1, 'limit': 50});
+    final res = await dio
+        .get('/refunds/admin/all', queryParameters: {'page': 1, 'limit': 50});
     final data = res.data is Map ? res.data['data'] : res.data;
     final list = (data is Map ? data['content'] : data) as List? ?? [];
     return list.cast<Map<String, dynamic>>();
@@ -43,23 +44,40 @@ class AdminRefundsScreen extends ConsumerWidget {
     return DefaultTabController(
       length: 2,
       child: Scaffold(
-        backgroundColor: AppColors.backgroundLight,
+        backgroundColor: AppColors.canvas(context),
         appBar: AppBar(
-          backgroundColor: AppColors.backgroundLight,
+          backgroundColor: AppColors.canvas(context),
           elevation: 0,
-          iconTheme: const IconThemeData(color: AppColors.textPrimaryLight),
-          title: const Text(
+          scrolledUnderElevation: 0,
+          iconTheme: IconThemeData(color: AppColors.inkPrimary(context)),
+          title: Text(
             'Refunds & Payment Exceptions',
-            style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textPrimaryLight),
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w500,
+              color: AppColors.inkPrimary(context),
+            ),
           ),
-          bottom: const TabBar(
-            labelColor: AppColors.primary,
-            unselectedLabelColor: AppColors.textSecondaryLight,
-            indicatorColor: AppColors.primary,
-            tabs: [
-              Tab(text: 'Refund Requests'),
-              Tab(text: 'Payment Exceptions'),
-            ],
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(49),
+            child: Column(
+              children: [
+                TabBar(
+                  labelColor: AppColors.accent(context),
+                  unselectedLabelColor: AppColors.inkSecondary(context),
+                  indicatorColor: AppColors.accent(context),
+                  labelStyle: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  tabs: const [
+                    Tab(text: 'Refund Requests'),
+                    Tab(text: 'Payment Exceptions'),
+                  ],
+                ),
+                Divider(height: 1, color: AppColors.hairline(context)),
+              ],
+            ),
           ),
         ),
         body: TabBarView(
@@ -78,7 +96,9 @@ class _RefundsTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(_adminRefundsProvider);
     return async.when(
-      loading: () => const Center(child: CircularProgressIndicator(color: AppColors.primary)),
+      loading: () => Center(
+        child: CircularProgressIndicator(color: AppColors.accent(context)),
+      ),
       error: (e, _) => AppErrorWidget(
         message: e is Failure ? e.userMessage : e.toString(),
         onRetry: () => ref.invalidate(_adminRefundsProvider),
@@ -87,11 +107,13 @@ class _RefundsTab extends ConsumerWidget {
         if (items.isEmpty) {
           return const EmptyStateWidget(
             icon: Icons.currency_rupee_rounded,
-            title: 'No Refund Records',
-            subtitle: 'Customer refund requests appear here for verification and settlement.',
+            title: 'No refund records',
+            subtitle:
+                'Customer refund requests appear here for verification and settlement.',
           );
         }
         return RefreshIndicator(
+          color: AppColors.accent(context),
           onRefresh: () async => ref.invalidate(_adminRefundsProvider),
           child: ListView.separated(
             padding: const EdgeInsets.all(20),
@@ -99,18 +121,22 @@ class _RefundsTab extends ConsumerWidget {
             separatorBuilder: (_, __) => const Gap(12),
             itemBuilder: (_, i) {
               final r = items[i];
-              final status = (r['status'] ?? 'REQUESTED').toString().toUpperCase();
-              final canAct = status == 'REQUESTED' || status == 'PENDING' || status == 'FAILED';
+              final status =
+                  (r['status'] ?? 'REQUESTED').toString().toUpperCase();
+              final canAct = status == 'REQUESTED' ||
+                  status == 'PENDING' ||
+                  status == 'FAILED';
               final amount = double.tryParse(
-                    (r['approvedAmount'] ?? r['requestedAmount'] ?? 0).toString(),
+                    (r['approvedAmount'] ?? r['requestedAmount'] ?? 0)
+                        .toString(),
                   ) ??
                   0;
               return Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceLight,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.dividerLight),
+                  color: AppColors.cardSurface(context),
+                  borderRadius: BorderRadius.circular(AppRadii.card),
+                  border: Border.all(color: AppColors.hairline(context)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -120,15 +146,19 @@ class _RefundsTab extends ConsumerWidget {
                         Expanded(
                           child: Text(
                             '${r['bookingReference'] ?? ''} • ${r['userName'] ?? ''}',
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                            style: TextStyle(
+                              fontWeight: FontWeight.w500,
+                              fontSize: 15,
+                              color: AppColors.inkPrimary(context),
+                            ),
                           ),
                         ),
                         StatusChip(
                           label: status,
                           color: status == 'PROCESSED'
-                              ? AppColors.success
+                              ? AppColors.positive(context)
                               : status == 'REJECTED' || status == 'FAILED'
-                                  ? AppColors.error
+                                  ? AppColors.negative(context)
                                   : AppColors.warning,
                         ),
                       ],
@@ -136,11 +166,21 @@ class _RefundsTab extends ConsumerWidget {
                     const Gap(6),
                     Text(
                       '${r['turfName'] ?? ''} • ${r['refundMethod'] ?? 'ORIGINAL_PAYMENT'} • ${AppFormatters.formatCurrency(amount)}',
-                      style: const TextStyle(fontSize: 13, color: AppColors.textSecondaryLight),
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: AppColors.inkSecondary(context),
+                        fontFeatures: kTabularNums,
+                      ),
                     ),
                     if (r['reason'] != null) ...[
-                      const Gap(4),
-                      Text(r['reason'].toString(), style: const TextStyle(fontSize: 12)),
+                      const Gap(6),
+                      Text(
+                        r['reason'].toString(),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.inkMuted(context),
+                        ),
+                      ),
                     ],
                     if (canAct) ...[
                       const Gap(12),
@@ -148,26 +188,46 @@ class _RefundsTab extends ConsumerWidget {
                         children: [
                           Expanded(
                             child: OutlinedButton(
-                              onPressed: () => _processRefund(context, ref, r['id'].toString(), 'REJECT'),
-                              style: OutlinedButton.styleFrom(foregroundColor: AppColors.error),
+                              onPressed: () => _processRefund(
+                                  context, ref, r['id'].toString(), 'REJECT'),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AppColors.negative(context),
+                                side: BorderSide(
+                                    color: AppColors.negative(context)),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius:
+                                      BorderRadius.circular(AppRadii.control),
+                                ),
+                              ),
                               child: const Text('Reject'),
                             ),
                           ),
-                          const Gap(10),
+                          const Gap(12),
                           Expanded(
                             child: ElevatedButton(
-                              onPressed: () => _processRefund(context, ref, r['id'].toString(), 'APPROVE'),
-                              style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
-                              child: const Text('Approve & Pay', style: TextStyle(color: Colors.white)),
+                              onPressed: () => _processRefund(
+                                  context, ref, r['id'].toString(), 'APPROVE'),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.accent(context),
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius:
+                                      BorderRadius.circular(AppRadii.control),
+                                ),
+                              ),
+                              child: const Text('Approve & pay'),
                             ),
                           ),
                         ],
                       ),
-                    ] else if (status == 'PENDING' || r['gatewayStatus'] == 'pending') ...[
+                    ] else if (status == 'PENDING' ||
+                        r['gatewayStatus'] == 'pending') ...[
                       const Gap(8),
                       TextButton(
-                        onPressed: () => _reconcile(context, ref, r['id'].toString()),
-                        child: const Text('Reconcile with Gateway'),
+                        onPressed: () =>
+                            _reconcile(context, ref, r['id'].toString()),
+                        child: const Text('Reconcile with gateway'),
                       ),
                     ],
                   ],
@@ -180,7 +240,12 @@ class _RefundsTab extends ConsumerWidget {
     );
   }
 
-  Future<void> _processRefund(BuildContext context, WidgetRef ref, String id, String action) async {
+  Future<void> _processRefund(
+    BuildContext context,
+    WidgetRef ref,
+    String id,
+    String action,
+  ) async {
     try {
       await ref.read(apiClientProvider).patch('/refunds/$id/process', data: {
         'action': action,
@@ -189,26 +254,39 @@ class _RefundsTab extends ConsumerWidget {
       ref.invalidate(_adminRefundsProvider);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Refund ${action.toLowerCase()}d'), backgroundColor: AppColors.success),
+          SnackBar(
+            content: Text('Refund ${action.toLowerCase()}d'),
+            backgroundColor: AppColors.positive(context),
+          ),
         );
       }
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed: $e'), backgroundColor: AppColors.error),
+          SnackBar(
+            content: Text('Failed: $e'),
+            backgroundColor: AppColors.negative(context),
+          ),
         );
       }
     }
   }
 
-  Future<void> _reconcile(BuildContext context, WidgetRef ref, String id) async {
+  Future<void> _reconcile(
+    BuildContext context,
+    WidgetRef ref,
+    String id,
+  ) async {
     try {
       await ref.read(apiClientProvider).post('/refunds/$id/reconcile');
       ref.invalidate(_adminRefundsProvider);
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Reconciliation failed: $e'), backgroundColor: AppColors.error),
+          SnackBar(
+            content: Text('Reconciliation failed: $e'),
+            backgroundColor: AppColors.negative(context),
+          ),
         );
       }
     }
@@ -220,7 +298,9 @@ class _ExceptionsTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(_paymentExceptionsProvider);
     return async.when(
-      loading: () => const Center(child: CircularProgressIndicator(color: AppColors.primary)),
+      loading: () => Center(
+        child: CircularProgressIndicator(color: AppColors.accent(context)),
+      ),
       error: (e, _) => AppErrorWidget(
         message: e is Failure ? e.userMessage : e.toString(),
         onRetry: () => ref.invalidate(_paymentExceptionsProvider),
@@ -229,11 +309,13 @@ class _ExceptionsTab extends ConsumerWidget {
         if (items.isEmpty) {
           return const EmptyStateWidget(
             icon: Icons.check_circle_outline_rounded,
-            title: 'No Payment Exceptions',
-            subtitle: 'Delayed captures and mismatched webhook payments appear here for reconciliation.',
+            title: 'No payment exceptions',
+            subtitle:
+                'Delayed captures and mismatched webhook payments appear here for reconciliation.',
           );
         }
         return RefreshIndicator(
+          color: AppColors.accent(context),
           onRefresh: () async => ref.invalidate(_paymentExceptionsProvider),
           child: ListView.separated(
             padding: const EdgeInsets.all(20),
@@ -242,13 +324,14 @@ class _ExceptionsTab extends ConsumerWidget {
             itemBuilder: (_, i) {
               final ex = items[i];
               final status = (ex['status'] ?? 'OPEN').toString().toUpperCase();
-              final amount = double.tryParse((ex['amount'] ?? 0).toString()) ?? 0;
+              final amount =
+                  double.tryParse((ex['amount'] ?? 0).toString()) ?? 0;
               return Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceLight,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.dividerLight),
+                  color: AppColors.cardSurface(context),
+                  borderRadius: BorderRadius.circular(AppRadii.card),
+                  border: Border.all(color: AppColors.hairline(context)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -258,55 +341,89 @@ class _ExceptionsTab extends ConsumerWidget {
                         Expanded(
                           child: Text(
                             (ex['exceptionType'] ?? 'EXCEPTION').toString(),
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                            style: TextStyle(
+                              fontWeight: FontWeight.w500,
+                              fontSize: 14,
+                              color: AppColors.inkPrimary(context),
+                            ),
                           ),
                         ),
                         StatusChip(
                           label: status,
-                          color: status == 'OPEN' ? AppColors.error : AppColors.success,
+                          color: status == 'OPEN'
+                              ? AppColors.negative(context)
+                              : AppColors.positive(context),
                         ),
                       ],
                     ),
                     const Gap(6),
                     Text(
                       'Amount: ${AppFormatters.formatCurrency(amount)} • Payment: ${ex['gatewayPaymentId'] ?? 'N/A'}',
-                      style: const TextStyle(fontSize: 13, color: AppColors.textSecondaryLight),
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: AppColors.inkSecondary(context),
+                        fontFeatures: kTabularNums,
+                      ),
                     ),
                     if (ex['resolutionNotes'] != null) ...[
                       const Gap(6),
-                      Text(ex['resolutionNotes'].toString(), style: const TextStyle(fontSize: 12)),
+                      Text(
+                        ex['resolutionNotes'].toString(),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.inkMuted(context),
+                        ),
+                      ),
                     ],
                     if (status == 'OPEN') ...[
-                      const Gap(10),
-                      ElevatedButton(
-                        onPressed: () async {
-                          try {
-                            await ref.read(apiClientProvider).patch(
-                              '/payments/exceptions/${ex['id']}/resolve',
-                              data: {
-                                'status': 'REFUNDED',
-                                'resolutionNotes': 'Refunded & reconciled by Admin',
-                              },
-                            );
-                            ref.invalidate(_paymentExceptionsProvider);
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Payment exception resolved'),
-                                  backgroundColor: AppColors.success,
-                                ),
+                      const Gap(12),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: () async {
+                            try {
+                              await ref.read(apiClientProvider).patch(
+                                '/payments/exceptions/${ex['id']}/resolve',
+                                data: {
+                                  'status': 'REFUNDED',
+                                  'resolutionNotes':
+                                      'Refunded & reconciled by Admin',
+                                },
                               );
+                              ref.invalidate(_paymentExceptionsProvider);
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content:
+                                        const Text('Payment exception resolved'),
+                                    backgroundColor:
+                                        AppColors.positive(context),
+                                  ),
+                                );
+                              }
+                            } catch (e) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('Error: $e'),
+                                    backgroundColor:
+                                        AppColors.negative(context),
+                                  ),
+                                );
+                              }
                             }
-                          } catch (e) {
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('Error: $e'), backgroundColor: AppColors.error),
-                              );
-                            }
-                          }
-                        },
-                        style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
-                        child: const Text('Mark Refunded / Resolved', style: TextStyle(color: Colors.white)),
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.accent(context),
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius:
+                                  BorderRadius.circular(AppRadii.control),
+                            ),
+                          ),
+                          child: const Text('Mark refunded / resolved'),
+                        ),
                       ),
                     ],
                   ],

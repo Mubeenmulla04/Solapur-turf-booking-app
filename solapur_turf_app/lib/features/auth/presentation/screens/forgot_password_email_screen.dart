@@ -1,18 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../screens/auth_widgets.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../providers/forgot_password_provider.dart';
+import '../screens/auth_widgets.dart';
 
 class ForgotPasswordEmailScreen extends ConsumerStatefulWidget {
   const ForgotPasswordEmailScreen({super.key});
 
   @override
-  ConsumerState<ForgotPasswordEmailScreen> createState() => _ForgotPasswordEmailScreenState();
+  ConsumerState<ForgotPasswordEmailScreen> createState() =>
+      _ForgotPasswordEmailScreenState();
 }
 
-class _ForgotPasswordEmailScreenState extends ConsumerState<ForgotPasswordEmailScreen> {
+class _ForgotPasswordEmailScreenState
+    extends ConsumerState<ForgotPasswordEmailScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   bool _isLoading = false;
@@ -30,18 +32,21 @@ class _ForgotPasswordEmailScreenState extends ConsumerState<ForgotPasswordEmailS
 
     try {
       await ref.read(forgotPasswordProvider.notifier).requestOtp(
-        email: _emailController.text.trim(),
-      );
+            email: _emailController.text.trim(),
+          );
 
       if (mounted) {
-        context.push('/auth/forgot-password/otp', extra: _emailController.text.trim());
+        context.push(
+          '/auth/forgot-password/otp',
+          extra: _emailController.text.trim(),
+        );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(e.toString().replaceAll('Exception: ', '')),
-            backgroundColor: Colors.red,
+            backgroundColor: AppColors.negative(context),
           ),
         );
       }
@@ -54,11 +59,13 @@ class _ForgotPasswordEmailScreenState extends ConsumerState<ForgotPasswordEmailS
 
   @override
   Widget build(BuildContext context) {
+    final accent = AppColors.accent(context);
+    final inkPrimary = AppColors.inkPrimary(context);
+    final inkSecondary = AppColors.inkSecondary(context);
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Reset Password'),
-        centerTitle: true,
-        elevation: 0,
+        title: const Text('Reset password'),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -69,54 +76,51 @@ class _ForgotPasswordEmailScreenState extends ConsumerState<ForgotPasswordEmailS
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const SizedBox(height: 16),
-                
-                const Icon(
-                  Icons.lock_reset_rounded,
-                  size: 80,
-                  color: AppColors.primary,
+                Center(
+                  child: Container(
+                    width: 64,
+                    height: 64,
+                    decoration: BoxDecoration(
+                      color: AppColors.accentSoft(context),
+                      borderRadius: BorderRadius.circular(AppRadii.card),
+                      border: Border.all(color: accent.withValues(alpha: 0.25)),
+                    ),
+                    child: Icon(
+                      Icons.lock_reset_rounded,
+                      size: 28,
+                      color: accent,
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 24),
-                
-                const Text(
-                  'Forgot Password?',
+                Text(
+                  'Forgot password',
                   style: TextStyle(
                     fontSize: 28,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w500,
+                    color: inkPrimary,
                   ),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 12),
-                
-                const Text(
-                  'No worries! Enter your email address and we\'ll send you an OTP to reset your password.',
+                Text(
+                  'Enter your email address and we will send a 6-digit verification code to reset your password.',
                   style: TextStyle(
-                    fontSize: 15,
-                    color: Color(0xFF64748B),
+                    fontSize: 14,
+                    color: inkSecondary,
+                    height: 1.45,
                   ),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 32),
-
-                TextFormField(
+                AuthTextField(
+                  label: 'Email address',
+                  hint: 'player@team.com',
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.done,
-                  decoration: InputDecoration(
-                    labelText: 'Email',
-                    hintText: 'Enter your email',
-                    prefixIcon: const Icon(Icons.email_outlined),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: AppColors.primary, width: 2),
-                    ),
-                  ),
+                  prefixIcon: Icons.email_outlined,
+                  enabled: !_isLoading,
                   validator: (value) {
                     if (value == null || value.isEmpty) {
                       return 'Please enter your email';
@@ -127,24 +131,16 @@ class _ForgotPasswordEmailScreenState extends ConsumerState<ForgotPasswordEmailS
                     return null;
                   },
                 ),
-                const SizedBox(height: 32),
-
+                const SizedBox(height: 24),
                 AuthGreenButton(
                   label: 'Send OTP',
                   isLoading: _isLoading,
                   onPressed: _isLoading ? null : _submit,
                 ),
-                const SizedBox(height: 24),
-
+                const SizedBox(height: 16),
                 TextButton(
                   onPressed: () => context.go('/auth/login'),
-                  child: const Text(
-                    'Back to Login',
-                    style: TextStyle(
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+                  child: const Text('Back to Login'),
                 ),
               ],
             ),

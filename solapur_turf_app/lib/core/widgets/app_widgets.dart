@@ -22,13 +22,17 @@ class AppButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final spinnerColor = isOutlined
+        ? AppColors.inkPrimary(context)
+        : (AppColors.isDark(context) ? AppColors.backgroundDark : Colors.white);
+
     final child = isLoading
-        ? const SizedBox(
+        ? SizedBox(
             height: 20,
             width: 20,
             child: CircularProgressIndicator(
-              strokeWidth: 2.5,
-              valueColor: AlwaysStoppedAnimation(Colors.white),
+              strokeWidth: 2,
+              valueColor: AlwaysStoppedAnimation(spinnerColor),
             ),
           )
         : Row(
@@ -52,7 +56,10 @@ class AppButton extends StatelessWidget {
     return ElevatedButton(
       onPressed: isLoading ? null : onPressed,
       style: backgroundColor != null
-          ? ElevatedButton.styleFrom(backgroundColor: backgroundColor)
+          ? ElevatedButton.styleFrom(
+              backgroundColor: backgroundColor,
+              foregroundColor: Colors.white,
+            )
           : null,
       child: child,
     );
@@ -71,12 +78,18 @@ class AppLoadingIndicator extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const CircularProgressIndicator(color: AppColors.primary),
+          CircularProgressIndicator(
+            strokeWidth: 2.5,
+            color: AppColors.accent(context),
+          ),
           if (message != null) ...[
             const SizedBox(height: 16),
             Text(
               message!,
-              style: const TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(
+                fontSize: 13,
+                color: AppColors.inkSecondary(context),
+              ),
             ),
           ],
         ],
@@ -110,14 +123,27 @@ class EmptyStateWidget extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 64, color: AppColors.textHint),
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: AppColors.raised(context),
+                borderRadius: BorderRadius.circular(AppRadii.card),
+                border: Border.all(color: AppColors.hairline(context)),
+              ),
+              child: Icon(
+                icon,
+                size: 24,
+                color: AppColors.inkMuted(context),
+              ),
+            ),
             const SizedBox(height: 16),
             Text(
               title,
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textSecondary,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+                color: AppColors.inkPrimary(context),
               ),
               textAlign: TextAlign.center,
             ),
@@ -125,9 +151,10 @@ class EmptyStateWidget extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 subtitle!,
-                style: const TextStyle(
-                  fontSize: 14,
-                  color: AppColors.textHint,
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 1.45,
+                  color: AppColors.inkSecondary(context),
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -158,13 +185,29 @@ class AppErrorWidget extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.error_outline, size: 64, color: AppColors.error),
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: AppColors.negative(context).withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(AppRadii.card),
+                border: Border.all(
+                  color: AppColors.negative(context).withValues(alpha: 0.2),
+                ),
+              ),
+              child: Icon(
+                Icons.error_outline_rounded,
+                size: 24,
+                color: AppColors.negative(context),
+              ),
+            ),
             const SizedBox(height: 16),
             Text(
               message,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
-                color: AppColors.textSecondary,
+                height: 1.45,
+                color: AppColors.inkSecondary(context),
               ),
               textAlign: TextAlign.center,
             ),
@@ -173,7 +216,7 @@ class AppErrorWidget extends StatelessWidget {
               AppButton(
                 label: 'Try Again',
                 onPressed: onRetry,
-                leadingIcon: Icons.refresh,
+                leadingIcon: Icons.refresh_rounded,
               ),
             ],
           ],
@@ -241,7 +284,7 @@ class AppTextField extends StatelessWidget {
   }
 }
 
-/// Rounded card with consistent style.
+/// Rounded card with quiet hairline border and consistent 4px-grid padding.
 class AppCard extends StatelessWidget {
   final Widget child;
   final EdgeInsets? padding;
@@ -269,7 +312,7 @@ class AppCard extends StatelessWidget {
     if (onTap != null) {
       return InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadii.card),
         child: card,
       );
     }
@@ -277,7 +320,7 @@ class AppCard extends StatelessWidget {
   }
 }
 
-/// Status chip for booking / tournament statuses.
+/// Status tag for booking / tournament statuses.
 class StatusChip extends StatelessWidget {
   final String label;
   final Color color;
@@ -287,18 +330,19 @@ class StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withValues(alpha: 0.4)),
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(AppRadii.tag),
+        border: Border.all(color: color.withValues(alpha: 0.25)),
       ),
       child: Text(
         label,
         style: TextStyle(
           color: color,
           fontSize: 11,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w500,
+          fontFeatures: kTabularNums,
         ),
       ),
     );

@@ -2,17 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/errors/failures.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_widgets.dart';
-import 'package:go_router/go_router.dart';
+import '../../../profile/presentation/providers/profile_provider.dart';
 import '../../../turf/domain/entities/turf_listing.dart';
 import '../../../turf/presentation/providers/turf_provider.dart';
 import '../../domain/entities/booking.dart';
 import '../providers/booking_provider.dart';
-import '../../../profile/presentation/providers/profile_provider.dart';
 import 'user_refunds_screen.dart';
 
 class BookingHistoryScreen extends ConsumerWidget {
@@ -21,60 +21,49 @@ class BookingHistoryScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final bookingsAsync = ref.watch(myBookingsProvider);
+    final accent = AppColors.accent(context);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
+      value: AppColors.overlayStyle(context),
       child: Scaffold(
-      backgroundColor: AppColors.backgroundLight,
-      appBar: AppBar(
-        elevation: 0,
-        backgroundColor: AppColors.backgroundLight,
-        iconTheme: const IconThemeData(color: AppColors.textPrimaryLight),
-        centerTitle: false,
-        title: const Text(
-          'My Bookings',
-          style: TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.bold,
-            letterSpacing: -0.5,
-            color: AppColors.textPrimaryLight,
-          ),
+        backgroundColor: AppColors.canvas(context),
+        appBar: AppBar(
+          title: const Text('My bookings'),
+          actions: [
+            TextButton.icon(
+              onPressed: () => context.push('/user/refunds'),
+              icon: Icon(Icons.receipt_long_outlined, size: 18, color: accent),
+              label: const Text('Refunds'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton.icon(
-            onPressed: () => context.push('/user/refunds'),
-            icon: const Icon(Icons.receipt_long_outlined, size: 18, color: AppColors.primary),
-            label: const Text('Refunds', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
+        body: bookingsAsync.when(
+          loading: () => const AppLoadingIndicator(message: 'Loading bookings'),
+          error: (e, _) => AppErrorWidget(
+            message: e is Failure ? e.userMessage : e.toString(),
+            onRetry: () => ref.invalidate(myBookingsProvider),
           ),
-        ],
-      ),
-      body: bookingsAsync.when(
-        loading: () => const AppLoadingIndicator(message: 'Fetching your bookings...'),
-        error: (e, _) => AppErrorWidget(
-          message: e is Failure ? e.userMessage : e.toString(),
-          onRetry: () => ref.invalidate(myBookingsProvider),
-        ),
-        data: (bookings) => bookings.isEmpty
-            ? EmptyStateWidget(
-                icon: Icons.receipt_long_outlined,
-                title: 'No Bookings Found',
-                subtitle: 'Your turf bookings will appear here.',
-                actionLabel: 'Book Now',
-                onAction: () => context.push('/user/browse'),
-              )
-            : RefreshIndicator(
-                onRefresh: () async => ref.invalidate(myBookingsProvider),
-                color: AppColors.primary,
-                child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
-                  itemCount: bookings.length,
-                  separatorBuilder: (_, __) => const Gap(20),
-                  itemBuilder: (_, i) =>
-                      _BookingTicketCard(booking: bookings[i]),
+          data: (bookings) => bookings.isEmpty
+              ? EmptyStateWidget(
+                  icon: Icons.receipt_long_outlined,
+                  title: 'No bookings found',
+                  subtitle: 'Your turf bookings will appear here.',
+                  actionLabel: 'Book Now',
+                  onAction: () => context.push('/user/browse'),
+                )
+              : RefreshIndicator(
+                  onRefresh: () async => ref.invalidate(myBookingsProvider),
+                  color: accent,
+                  child: ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
+                    itemCount: bookings.length,
+                    separatorBuilder: (_, __) => const Gap(16),
+                    itemBuilder: (_, i) =>
+                        _BookingTicketCard(booking: bookings[i]),
+                  ),
                 ),
-              ),
+        ),
       ),
-    ),
     );
   }
 }
@@ -113,53 +102,51 @@ class _BookingTicketCardState extends ConsumerState<_BookingTicketCard> {
             '(${AppFormatters.formatTimeString(updated.startTime)} – '
             '${AppFormatters.formatTimeString(updated.endTime)})',
           ),
-          backgroundColor: AppColors.success,
+          backgroundColor: AppColors.positive(context),
           behavior: SnackBarBehavior.floating,
         ),
       );
     }
   }
 
-  Color get _statusColor => switch (booking.bookingStatus) {
-        BookingStatus.confirmed => AppColors.success,
-        BookingStatus.completed => AppColors.textSecondaryLight,
-        BookingStatus.cancelled => AppColors.error,
-        BookingStatus.expired => AppColors.textHint,
+  Color _statusColor(BuildContext context) => switch (booking.bookingStatus) {
+        BookingStatus.confirmed => AppColors.positive(context),
+        BookingStatus.completed => AppColors.inkSecondary(context),
+        BookingStatus.cancelled => AppColors.negative(context),
+        BookingStatus.expired => AppColors.inkMuted(context),
         BookingStatus.inProgress => AppColors.warning,
-        _ => AppColors.primary,
+        _ => AppColors.accent(context),
       };
 
   IconData get _statusIcon => switch (booking.bookingStatus) {
-        BookingStatus.confirmed => Icons.check_circle_rounded,
+        BookingStatus.confirmed => Icons.check_circle_outline_rounded,
         BookingStatus.completed => Icons.history_rounded,
-        BookingStatus.cancelled => Icons.cancel_rounded,
-        BookingStatus.expired => Icons.timer_off_rounded,
+        BookingStatus.cancelled => Icons.cancel_outlined,
+        BookingStatus.expired => Icons.timer_off_outlined,
         BookingStatus.inProgress => Icons.directions_run_rounded,
-        _ => Icons.pending_actions_rounded,
+        _ => Icons.pending_actions_outlined,
       };
 
   Future<void> _cancelBooking() async {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (dialogCtx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Cancel Booking',
-            style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text('Cancel Booking'),
         content: const Text(
-            'Are you sure you want to cancel this booking? This cannot be undone.'),
+          'Cancel this booking? Refund eligibility depends on venue timing rules.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogCtx).pop(false),
-            child: const Text('Keep It'),
+            child: const Text('Keep'),
           ),
-          ElevatedButton(
+          FilledButton(
             onPressed: () => Navigator.of(dialogCtx).pop(true),
-            style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.error,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12))),
-            child: const Text('Cancel Booking',
-                style: TextStyle(color: Colors.white)),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.negative(dialogCtx),
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Cancel Booking'),
           ),
         ],
       ),
@@ -167,25 +154,31 @@ class _BookingTicketCardState extends ConsumerState<_BookingTicketCard> {
     if (confirm != true || !mounted) return;
     setState(() => _cancelling = true);
     try {
-      await ref.read(bookingNotifierProvider.notifier).cancelBooking(booking.bookingId);
+      await ref
+          .read(bookingNotifierProvider.notifier)
+          .cancelBooking(booking.bookingId);
       ref.invalidate(myBookingsProvider);
       ref.invalidate(userProfileProvider);
       ref.invalidate(myRefundsProvider);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Booking cancelled successfully'),
-          backgroundColor: AppColors.success,
-          behavior: SnackBarBehavior.floating,
-        ));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Booking cancelled'),
+            backgroundColor: AppColors.positive(context),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
       }
     } catch (e) {
       if (mounted) {
         final msg = e is Failure ? e.userMessage : e.toString();
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('Failed to cancel: $msg'),
-          backgroundColor: AppColors.error,
-          behavior: SnackBarBehavior.floating,
-        ));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to cancel: $msg'),
+            backgroundColor: AppColors.negative(context),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _cancelling = false);
@@ -193,38 +186,36 @@ class _BookingTicketCardState extends ConsumerState<_BookingTicketCard> {
   }
 
   void _showQrPass() {
+    final accent = AppColors.accent(context);
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        shape:
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: const Text('Booking Pass',
-            style:
-                TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
+        title: const Text('Booking pass'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 160,
-              height: 160,
+              width: 148,
+              height: 148,
               decoration: BoxDecoration(
-                color: AppColors.primaryContainer,
-                borderRadius: BorderRadius.circular(16),
+                color: AppColors.accentSoft(context),
+                borderRadius: BorderRadius.circular(AppRadii.card),
+                border: Border.all(color: accent.withValues(alpha: 0.25)),
               ),
               child: Center(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.qr_code_2_rounded,
-                      size: 80, color: AppColors.primaryDark),
+                    Icon(Icons.qr_code_2_rounded, size: 76, color: accent),
                     const Gap(4),
                     Text(
                       '#${_shortId(booking.bookingId)}',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w500,
                         fontSize: 12,
-                        letterSpacing: 1.5,
-                        color: AppColors.primaryDark),
+                        fontFeatures: kTabularNums,
+                        color: accent,
+                      ),
                     ),
                   ],
                 ),
@@ -233,15 +224,21 @@ class _BookingTicketCardState extends ConsumerState<_BookingTicketCard> {
             const Gap(16),
             Text(
               booking.turfName,
-              style: const TextStyle(
-                  fontWeight: FontWeight.bold, fontSize: 16),
+              style: TextStyle(
+                fontWeight: FontWeight.w500,
+                fontSize: 15,
+                color: AppColors.inkPrimary(context),
+              ),
               textAlign: TextAlign.center,
             ),
-            const Gap(6),
+            const Gap(4),
             Text(
               '${_formatDate(booking.bookingDate)}\n${AppFormatters.formatTimeString(booking.startTime)} – ${AppFormatters.formatTimeString(booking.endTime)}',
-              style: const TextStyle(
-                  color: AppColors.textSecondaryLight, fontSize: 13),
+              style: TextStyle(
+                color: AppColors.inkSecondary(context),
+                fontSize: 13,
+                fontFeatures: kTabularNums,
+              ),
               textAlign: TextAlign.center,
             ),
           ],
@@ -249,9 +246,8 @@ class _BookingTicketCardState extends ConsumerState<_BookingTicketCard> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Close',
-                style: TextStyle(color: AppColors.primary)),
-          )
+            child: const Text('Close'),
+          ),
         ],
       ),
     );
@@ -262,28 +258,27 @@ class _BookingTicketCardState extends ConsumerState<_BookingTicketCard> {
     final isCancelled = booking.bookingStatus == BookingStatus.cancelled;
     final isCompleted = booking.bookingStatus == BookingStatus.completed;
     final isFaded = isCancelled || isCompleted;
+    final statusCol = _statusColor(context);
+    final hairline = AppColors.hairline(context);
+    final cardSurface = AppColors.cardSurface(context);
+    final inkPrimary = AppColors.inkPrimary(context);
+    final inkSecondary = AppColors.inkSecondary(context);
+    final inkMuted = AppColors.inkMuted(context);
+    final accent = AppColors.accent(context);
+    final neg = AppColors.negative(context);
 
     return Opacity(
-      opacity: isFaded ? 0.7 : 1.0,
+      opacity: isFaded ? 0.78 : 1.0,
       child: Container(
         decoration: BoxDecoration(
-          color: AppColors.surfaceLight,
-          borderRadius: BorderRadius.circular(24),
+          color: cardSurface,
+          borderRadius: BorderRadius.circular(AppRadii.card),
           border: Border.all(
-            color: isCancelled ? AppColors.error.withValues(alpha: 0.3) : AppColors.dividerLight,
-            width: isCancelled ? 1.5 : 1,
+            color: isCancelled ? neg.withValues(alpha: 0.35) : hairline,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.shadowLight.withValues(alpha: isFaded ? 0.02 : 0.08),
-              blurRadius: 20,
-              offset: const Offset(0, 4),
-            ),
-          ],
         ),
         child: Column(
           children: [
-            // ── Upper Ticket Section ──
             Padding(
               padding: const EdgeInsets.all(20),
               child: Column(
@@ -293,38 +288,36 @@ class _BookingTicketCardState extends ConsumerState<_BookingTicketCard> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Container(
-                        width: 48,
-                        height: 48,
+                        width: 44,
+                        height: 44,
                         decoration: BoxDecoration(
-                          color: _statusColor.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(16),
+                          color: statusCol.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(AppRadii.control),
                         ),
-                        child: Icon(_statusIcon, color: _statusColor, size: 24),
+                        child: Icon(_statusIcon, color: statusCol, size: 20),
                       ),
-                      const Gap(16),
+                      const Gap(12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               booking.turfName,
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.textPrimaryLight,
-                                letterSpacing: -0.3,
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w500,
+                                color: inkPrimary,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
                             const Gap(4),
                             Text(
-                              'Booking ID: #${_shortId(booking.bookingId)}',
-                              style: const TextStyle(
+                              'Booking #${_shortId(booking.bookingId)}',
+                              style: TextStyle(
                                 fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textHint,
-                                letterSpacing: 1.1,
+                                fontFeatures: kTabularNums,
+                                color: inkMuted,
                               ),
                             ),
                           ],
@@ -332,43 +325,47 @@ class _BookingTicketCardState extends ConsumerState<_BookingTicketCard> {
                       ),
                     ],
                   ),
-                  const Gap(24),
-                  
-                  // Date & Time Block
+                  const Gap(20),
                   Row(
                     children: [
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('Date', style: TextStyle(fontSize: 12, color: AppColors.textSecondaryLight)),
+                            Text('Date',
+                                style:
+                                    TextStyle(fontSize: 12, color: inkSecondary)),
                             const Gap(4),
                             Text(
                               _formatDate(booking.bookingDate),
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textPrimaryLight,
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                                fontFeatures: kTabularNums,
+                                color: inkPrimary,
                               ),
                             ),
                           ],
                         ),
                       ),
-                      Container(width: 1, height: 40, color: AppColors.dividerLight),
+                      Container(width: 1, height: 36, color: hairline),
                       Expanded(
                         child: Padding(
                           padding: const EdgeInsets.only(left: 16),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('Time Slots', style: TextStyle(fontSize: 12, color: AppColors.textSecondaryLight)),
+                              Text('Time slots',
+                                  style: TextStyle(
+                                      fontSize: 12, color: inkSecondary)),
                               const Gap(4),
                               Text(
                                 '${AppFormatters.formatTimeString(booking.startTime)}\n${AppFormatters.formatTimeString(booking.endTime)}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 13,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.textPrimaryLight,
+                                  fontWeight: FontWeight.w500,
+                                  fontFeatures: kTabularNums,
+                                  color: inkPrimary,
                                 ),
                               ),
                             ],
@@ -380,44 +377,18 @@ class _BookingTicketCardState extends ConsumerState<_BookingTicketCard> {
                 ],
               ),
             ),
-            
-            // ── Dashed Divider Ticket Cutout ──
-            Row(
-              children: [
-                _buildCutout(isLeft: true),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        return Flex(
-                          direction: Axis.horizontal,
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: List.generate(
-                            (constraints.hasBoundedWidth ? constraints.maxWidth : 300.0) ~/ 10,
-                            (index) => const SizedBox(
-                              width: 4,
-                              height: 1.5,
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(color: AppColors.dividerLight),
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ),
-                _buildCutout(isLeft: false),
-              ],
-            ),
 
-            // ── Bottom Section (Financials) ──
+            Divider(height: 1, color: hairline),
+
             Container(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
               decoration: BoxDecoration(
-                color: isCancelled ? AppColors.errorContainer.withValues(alpha: 0.3) : AppColors.surfaceVariantLight.withValues(alpha: 0.4),
-                borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
+                color: isCancelled
+                    ? neg.withValues(alpha: 0.05)
+                    : AppColors.raised(context),
+                borderRadius: const BorderRadius.vertical(
+                  bottom: Radius.circular(AppRadii.card),
+                ),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -426,10 +397,9 @@ class _BookingTicketCardState extends ConsumerState<_BookingTicketCard> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Total Amount',
-                          style: TextStyle(
-                              fontSize: 12, color: AppColors.textSecondaryLight, fontWeight: FontWeight.w500),
+                        Text(
+                          'Total amount',
+                          style: TextStyle(fontSize: 12, color: inkSecondary),
                         ),
                         const Gap(4),
                         Row(
@@ -439,31 +409,38 @@ class _BookingTicketCardState extends ConsumerState<_BookingTicketCard> {
                             Text(
                               AppFormatters.formatCurrency(booking.totalAmount),
                               style: TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.bold,
-                                color: isCancelled ? AppColors.error : AppColors.textPrimaryLight,
-                                decoration: isCancelled ? TextDecoration.lineThrough : null,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w600,
+                                fontFeatures: kTabularNums,
+                                color: isCancelled ? neg : inkPrimary,
+                                decoration: isCancelled
+                                    ? TextDecoration.lineThrough
+                                    : null,
                               ),
                             ),
                             const Gap(8),
                             Flexible(
                               child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 4),
                                 decoration: BoxDecoration(
-                                  color: booking.paymentStatus == PaymentStatus.paid
-                                      ? AppColors.primaryContainer
-                                      : AppColors.surfaceLight,
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: AppColors.dividerLight),
+                                  color:
+                                      booking.paymentStatus == PaymentStatus.paid
+                                          ? AppColors.accentSoft(context)
+                                          : cardSurface,
+                                  borderRadius:
+                                      BorderRadius.circular(AppRadii.tag),
+                                  border: Border.all(color: hairline),
                                 ),
                                 child: Text(
                                   booking.paymentMethod.label,
                                   style: TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.bold,
-                                    color: booking.paymentStatus == PaymentStatus.paid
-                                        ? AppColors.primary
-                                        : AppColors.textSecondaryLight,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w500,
+                                    color: booking.paymentStatus ==
+                                            PaymentStatus.paid
+                                        ? accent
+                                        : inkSecondary,
                                   ),
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -474,112 +451,99 @@ class _BookingTicketCardState extends ConsumerState<_BookingTicketCard> {
                       ],
                     ),
                   ),
-                  const Gap(16),
-                  
-                   // Action Button or Status Chip
+                  const Gap(12),
                   booking.bookingStatus == BookingStatus.confirmed
-                    ? Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        alignment: WrapAlignment.end,
-                        children: [
-                          OutlinedButton.icon(
-                            onPressed: _showQrPass,
-                            icon: const Icon(Icons.qr_code, size: 16, color: AppColors.primary),
-                            label: const Text('Pass', style: TextStyle(color: AppColors.primary)),
-                            style: OutlinedButton.styleFrom(
-                              minimumSize: Size.zero,
-                              side: const BorderSide(color: AppColors.primary),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                            ),
-                          ),
-                          OutlinedButton.icon(
-                            onPressed: _rescheduleBooking,
-                            icon: const Icon(Icons.event_repeat_rounded, size: 16, color: AppColors.secondary),
-                            label: const Text('Reschedule', style: TextStyle(color: AppColors.secondary, fontSize: 12)),
-                            style: OutlinedButton.styleFrom(
-                              minimumSize: Size.zero,
-                              side: const BorderSide(color: AppColors.secondary),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                            ),
-                          ),
-                          _cancelling
-                            ? const SizedBox(
-                                width: 22, height: 22,
-                                child: CircularProgressIndicator(
-                                    color: AppColors.error, strokeWidth: 2))
-                            : OutlinedButton(
-                                onPressed: _cancelBooking,
-                                style: OutlinedButton.styleFrom(
-                                  minimumSize: Size.zero,
-                                  side: const BorderSide(color: AppColors.error),
-                                  shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12)),
-                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                ),
-                                child: const Text('Cancel',
-                                    style: TextStyle(color: AppColors.error, fontSize: 12)),
-                              ),
-                        ],
-                      )
-                    : Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          StatusChip(
-                            label: booking.bookingStatus.label,
-                            color: _statusColor,
-                          ),
-                          if (isCompleted) ...[
-                            const Gap(8),
-                            ElevatedButton.icon(
-                              onPressed: () {
-                                context.pushNamed(
-                                  'submitReview',
-                                  pathParameters: {'turfId': booking.turfId},
-                                  extra: {'turfName': booking.turfName},
-                                );
-                              },
-                              icon: const Icon(Icons.star_rounded, size: 14, color: Colors.white),
-                              label: const Text('Rate', style: TextStyle(fontSize: 12, color: Colors.white)),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.primary,
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      ? Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          alignment: WrapAlignment.end,
+                          children: [
+                            OutlinedButton.icon(
+                              onPressed: _showQrPass,
+                              icon: Icon(Icons.qr_code_rounded,
+                                  size: 16, color: accent),
+                              label: Text('Pass',
+                                  style:
+                                      TextStyle(color: accent, fontSize: 12)),
+                              style: OutlinedButton.styleFrom(
                                 minimumSize: Size.zero,
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                side: BorderSide(color: accent),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 8),
                               ),
                             ),
+                            OutlinedButton.icon(
+                              onPressed: _rescheduleBooking,
+                              icon: const Icon(Icons.event_repeat_rounded,
+                                  size: 16, color: AppColors.secondary),
+                              label: const Text('Reschedule',
+                                  style: TextStyle(
+                                      color: AppColors.secondary,
+                                      fontSize: 12)),
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: Size.zero,
+                                side: const BorderSide(
+                                    color: AppColors.secondary),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 8),
+                              ),
+                            ),
+                            _cancelling
+                                ? SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                        color: neg, strokeWidth: 2),
+                                  )
+                                : OutlinedButton(
+                                    onPressed: _cancelBooking,
+                                    style: OutlinedButton.styleFrom(
+                                      minimumSize: Size.zero,
+                                      side: BorderSide(color: neg),
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 12, vertical: 8),
+                                    ),
+                                    child: Text('Cancel',
+                                        style: TextStyle(
+                                            color: neg, fontSize: 12)),
+                                  ),
                           ],
-                        ],
-                      ),
+                        )
+                      : Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            StatusChip(
+                              label: booking.bookingStatus.label,
+                              color: statusCol,
+                            ),
+                            if (isCompleted) ...[
+                              const Gap(8),
+                              ElevatedButton.icon(
+                                onPressed: () {
+                                  context.pushNamed(
+                                    'submitReview',
+                                    pathParameters: {'turfId': booking.turfId},
+                                    extra: {'turfName': booking.turfName},
+                                  );
+                                },
+                                icon: const Icon(Icons.star_rounded, size: 14),
+                                label: const Text('Rate',
+                                    style: TextStyle(fontSize: 12)),
+                                style: ElevatedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 12, vertical: 8),
+                                  minimumSize: Size.zero,
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
                 ],
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCutout({required bool isLeft}) {
-    return SizedBox(
-      height: 24,
-      width: 12,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: AppColors.backgroundLight,
-          border: Border(
-            top: const BorderSide(color: AppColors.dividerLight),
-            bottom: const BorderSide(color: AppColors.dividerLight),
-            right: isLeft ? const BorderSide(color: AppColors.dividerLight) : BorderSide.none,
-            left: !isLeft ? const BorderSide(color: AppColors.dividerLight) : BorderSide.none,
-          ),
-          borderRadius: BorderRadius.horizontal(
-            right: Radius.circular(isLeft ? 12 : 0),
-            left: Radius.circular(!isLeft ? 12 : 0),
-          ),
         ),
       ),
     );
@@ -658,12 +622,12 @@ class _RescheduleSheetState extends ConsumerState<_RescheduleSheet> {
       return;
     }
     if (!_isContiguous) {
-      setState(() => _error = 'Please pick contiguous consecutive time slots.');
+      setState(() => _error = 'Pick consecutive time slots.');
       return;
     }
     final reason = _reasonCtrl.text.trim();
     if (reason.isEmpty) {
-      setState(() => _error = 'Please enter a short reschedule reason.');
+      setState(() => _error = 'Enter a short reschedule reason.');
       return;
     }
 
@@ -700,6 +664,8 @@ class _RescheduleSheetState extends ConsumerState<_RescheduleSheet> {
         date: _dateString,
       ),
     );
+    final accent = AppColors.accent(context);
+    final neg = AppColors.negative(context);
 
     return Container(
       padding: EdgeInsets.only(
@@ -708,24 +674,31 @@ class _RescheduleSheetState extends ConsumerState<_RescheduleSheet> {
         top: 20,
         bottom: MediaQuery.of(context).viewInsets.bottom + 24,
       ),
-      decoration: const BoxDecoration(
-        color: AppColors.backgroundLight,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      decoration: BoxDecoration(
+        color: AppColors.canvas(context),
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(AppRadii.panel),
+        ),
+        border: Border(top: BorderSide(color: AppColors.hairline(context))),
       ),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
+            Text(
               'Reschedule Booking',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w500,
+                color: AppColors.inkPrimary(context),
+              ),
             ),
             const Gap(4),
             Text(
               widget.booking.turfName,
-              style: const TextStyle(
-                color: AppColors.textSecondaryLight,
+              style: TextStyle(
+                color: AppColors.inkSecondary(context),
                 fontSize: 13,
               ),
             ),
@@ -749,29 +722,29 @@ class _RescheduleSheetState extends ConsumerState<_RescheduleSheet> {
                         });
                       }
                     },
-              icon: const Icon(Icons.calendar_today_rounded, size: 18),
+              icon: const Icon(Icons.calendar_today_outlined, size: 18),
               label: Text(DateFormat('EEE, d MMM yyyy').format(_selectedDate)),
             ),
-            const Gap(14),
+            const Gap(16),
             slotsAsync.when(
-              loading: () => const Center(
+              loading: () => Center(
                 child: Padding(
-                  padding: EdgeInsets.all(16),
-                  child: CircularProgressIndicator(color: AppColors.primary),
+                  padding: const EdgeInsets.all(16),
+                  child: CircularProgressIndicator(strokeWidth: 2.5, color: accent),
                 ),
               ),
               error: (e, _) => Text(
                 'Could not load slots: ${e is Failure ? e.userMessage : e}',
-                style: const TextStyle(color: AppColors.error, fontSize: 13),
+                style: TextStyle(color: neg, fontSize: 13),
               ),
               data: (slots) {
                 final available = slots.where((s) => s.isAvailable).toList();
                 if (available.isEmpty) {
-                  return const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 12),
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Text(
                       'No open slots on this date. Pick another date.',
-                      style: TextStyle(color: AppColors.textSecondaryLight),
+                      style: TextStyle(color: AppColors.inkSecondary(context)),
                     ),
                   );
                 }
@@ -785,43 +758,31 @@ class _RescheduleSheetState extends ConsumerState<_RescheduleSheet> {
                       label: Text(
                         '${AppFormatters.formatTimeString(slot.startTime)} '
                         '- ${AppFormatters.formatTimeString(slot.endTime)}',
+                        style: const TextStyle(fontFeatures: kTabularNums),
                       ),
                       selected: selected,
-                      selectedColor: AppColors.primaryContainer,
+                      selectedColor: AppColors.accentSoft(context),
                       onSelected: _submitting ? null : (_) => _toggleSlot(slot),
                     );
                   }).toList(),
                 );
               },
             ),
-            const Gap(14),
+            const Gap(16),
             TextField(
               controller: _reasonCtrl,
               enabled: !_submitting,
-              decoration: InputDecoration(
-                labelText: 'Reason for Reschedule',
-                border:
-                    OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              decoration: const InputDecoration(
+                labelText: 'Reason for reschedule',
               ),
             ),
             if (_error != null) ...[
-              const Gap(10),
-              Text(
-                _error!,
-                style: const TextStyle(color: AppColors.error, fontSize: 12),
-              ),
+              const Gap(12),
+              Text(_error!, style: TextStyle(color: neg, fontSize: 12)),
             ],
-            const Gap(18),
+            const Gap(20),
             ElevatedButton(
               onPressed: _submitting ? null : _submit,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
               child: _submitting
                   ? const SizedBox(
                       width: 20,
@@ -831,10 +792,7 @@ class _RescheduleSheetState extends ConsumerState<_RescheduleSheet> {
                         strokeWidth: 2,
                       ),
                     )
-                  : const Text(
-                      'Confirm New Slot',
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
+                  : const Text('Confirm New Slot'),
             ),
           ],
         ),

@@ -1,12 +1,12 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:gap/gap.dart';
-import 'package:intl/intl.dart';
-import 'package:dio/dio.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/errors/exceptions.dart';
@@ -17,15 +17,13 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../../../core/widgets/notifications_sheet.dart';
 import '../../../../core/widgets/solapur_location_sheet.dart';
-import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../booking/domain/entities/booking.dart';
 import '../../../booking/presentation/providers/booking_provider.dart';
-import '../../../turf/domain/entities/turf_listing.dart';
-import '../../../turf/presentation/providers/turf_provider.dart';
 import '../../../tournaments/data/models/tournament_model.dart';
 import '../../../tournaments/domain/entities/tournament.dart';
+import '../../../turf/domain/entities/turf_listing.dart';
+import '../../../turf/presentation/providers/turf_provider.dart';
 
-// ── Tournaments mini-provider ─────────────────────────────────────────────────
 final _homeTournamentsProvider =
     FutureProvider.autoDispose<List<Tournament>>((ref) async {
   final dio = ref.watch(apiClientProvider);
@@ -40,10 +38,6 @@ final _homeTournamentsProvider =
     throw AppException.fromDioException(e);
   }
 });
-
-// ─────────────────────────────────────────────────────────────────────────────
-// User Home Screen
-// ─────────────────────────────────────────────────────────────────────────────
 
 final _hasPromptedLocationProvider = StateProvider<bool>((ref) => false);
 
@@ -63,7 +57,7 @@ class _UserHomeScreenState extends ConsumerState<UserHomeScreen> {
     });
   }
 
-  void _checkAndPromptLocation() async {
+  Future<void> _checkAndPromptLocation() async {
     await loadSavedSolapurLocation(ref);
     if (!mounted) return;
     final hasSavedArea =
@@ -74,7 +68,6 @@ class _UserHomeScreenState extends ConsumerState<UserHomeScreen> {
       ref.read(_hasPromptedLocationProvider.notifier).state = true;
       if (hasSavedArea) return;
 
-      // Check if location services and permissions are already enabled for auto-fetch
       final serviceEnabled = await Geolocator.isLocationServiceEnabled();
       final permission = await Geolocator.checkPermission();
 
@@ -82,10 +75,10 @@ class _UserHomeScreenState extends ConsumerState<UserHomeScreen> {
           (permission == LocationPermission.always ||
               permission == LocationPermission.whileInUse)) {
         await _fetchLocationSilently();
-        return; // Skip prompt
+        return;
       }
 
-      Future.delayed(const Duration(milliseconds: 600), () {
+      Future.delayed(const Duration(milliseconds: 500), () {
         if (mounted) {
           _showSmartLocationPrompt(context, ref);
         }
@@ -104,9 +97,6 @@ class _UserHomeScreenState extends ConsumerState<UserHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final authState = ref.watch(authNotifierProvider);
-    final user = authState.valueOrNull?.user;
-    final firstName = user?.fullName.split(' ').first ?? 'Player';
     final location = ref.watch(userLocationProvider);
     final cityOnly = location.split(',').first.trim();
 
@@ -114,397 +104,406 @@ class _UserHomeScreenState extends ConsumerState<UserHomeScreen> {
     final bookingsAsync = ref.watch(myBookingsProvider);
     final tournsAsync = ref.watch(_homeTournamentsProvider);
 
-    // Find next upcoming confirmed booking that hasn't ended yet
     final activeBookings = bookingsAsync.valueOrNull?.where((b) {
-      if (b.bookingStatus != BookingStatus.confirmed && b.bookingStatus != BookingStatus.pending) return false;
+      if (b.bookingStatus != BookingStatus.confirmed &&
+          b.bookingStatus != BookingStatus.pending) {
+        return false;
+      }
       try {
-        final t = b.endTime.split(':').length == 2 ? '${b.endTime}:00' : b.endTime;
+        final t = b.endTime.split(':').length == 2
+            ? '${b.endTime}:00'
+            : b.endTime;
         return DateTime.parse('${b.bookingDate} $t').isAfter(DateTime.now());
       } catch (_) {
-        return true; // Fallback if parse fails
+        return true;
       }
     }).toList();
 
-    // Sort ascending by date & time to find the most immediate upcoming booking
     activeBookings?.sort((a, b) {
       try {
-        final aT = a.startTime.split(':').length == 2 ? '${a.startTime}:00' : a.startTime;
-        final bT = b.startTime.split(':').length == 2 ? '${b.startTime}:00' : b.startTime;
-        return DateTime.parse('${a.bookingDate} $aT').compareTo(DateTime.parse('${b.bookingDate} $bT'));
+        final aT = a.startTime.split(':').length == 2
+            ? '${a.startTime}:00'
+            : a.startTime;
+        final bT = b.startTime.split(':').length == 2
+            ? '${b.startTime}:00'
+            : b.startTime;
+        return DateTime.parse('${a.bookingDate} $aT')
+            .compareTo(DateTime.parse('${b.bookingDate} $bT'));
       } catch (_) {
         return 0;
       }
     });
-    
+
     final nextBooking = activeBookings?.firstOrNull;
+    final accent = AppColors.accent(context);
+    final inkPrimary = AppColors.inkPrimary(context);
+    final inkSecondary = AppColors.inkSecondary(context);
+    final inkMuted = AppColors.inkMuted(context);
+    final hairline = AppColors.hairline(context);
+    final cardSurface = AppColors.cardSurface(context);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
+      value: AppColors.overlayStyle(context),
       child: Scaffold(
-      backgroundColor: AppColors.backgroundLight,
-      body: SafeArea(
-        child: RefreshIndicator(
-          color: AppColors.primary,
-          onRefresh: () async {
-            ref.invalidate(turfsProvider);
-            ref.invalidate(myBookingsProvider);
-            ref.invalidate(_homeTournamentsProvider);
-          },
-          child: CustomScrollView(
-            slivers: [
-              // ── Header ─────────────────────────────────────────────────────
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            GestureDetector(
-                              onTap: () {
-                                HapticFeedback.lightImpact();
-                                SolapurLocationSheet.show(context);
-                              },
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(Icons.location_on,
-                                      color: AppColors.primary, size: 18),
-                                  const Gap(4),
-                                  Flexible(
-                                    child: Text(
-                                      location,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColors.textPrimaryLight,
+        backgroundColor: AppColors.canvas(context),
+        body: SafeArea(
+          child: RefreshIndicator(
+            color: accent,
+            onRefresh: () async {
+              ref.invalidate(turfsProvider);
+              ref.invalidate(myBookingsProvider);
+              ref.invalidate(_homeTournamentsProvider);
+            },
+            child: CustomScrollView(
+              slivers: [
+                // ── Header ─────────────────────────────────────────────────
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              GestureDetector(
+                                onTap: () {
+                                  HapticFeedback.lightImpact();
+                                  SolapurLocationSheet.show(context);
+                                },
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.location_on_outlined,
+                                        color: accent, size: 16),
+                                    const Gap(4),
+                                    Flexible(
+                                      child: Text(
+                                        location,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w500,
+                                          color: inkSecondary,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                  const Icon(Icons.keyboard_arrow_down_rounded,
-                                      color: AppColors.primary, size: 18),
-                                ],
+                                    const Gap(4),
+                                    Icon(Icons.keyboard_arrow_down_rounded,
+                                        color: accent, size: 16),
+                                  ],
+                                ),
                               ),
-                            ),
-                            const Gap(6),
-                            Text(
-                              '${_greeting()}, $firstName! ${_greetingEmoji()}',
-                              style: const TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: -0.5,
-                                color: AppColors.textPrimaryLight,
+                              const Gap(4),
+                              Text(
+                                'Book a pitch in Solapur',
+                                style: TextStyle(
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.w500,
+                                  height: 1.15,
+                                  color: inkPrimary,
+                                ),
                               ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: cardSurface,
+                            borderRadius: BorderRadius.circular(AppRadii.control),
+                            border: Border.all(color: hairline),
+                          ),
+                          child: IconButton(
+                            padding: EdgeInsets.zero,
+                            icon: Icon(
+                              Icons.notifications_none_rounded,
+                              size: 20,
+                              color: inkPrimary,
                             ),
-                          ],
+                            onPressed: () {
+                              HapticFeedback.lightImpact();
+                              NotificationsBottomSheet.show(context);
+                            },
+                          ),
                         ),
-                      ),
-                      // Notification Bell
-                      Container(
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceLight,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.dividerLight),
-                        ),
-                        child: IconButton(
-                          icon: const Icon(Icons.notifications_none_outlined,
-                              color: AppColors.textPrimaryLight),
-                          onPressed: () {
-                            HapticFeedback.lightImpact();
-                            NotificationsBottomSheet.show(context);
-                          },
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
 
-              // ── 2. Search Bar Segment ──────────────────────────────────────
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-                  child: GestureDetector(
-                    onTap: () {
-                      HapticFeedback.lightImpact();
-                      context.push('/user/browse');
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 14),
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceLight,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: AppColors.dividerLight),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.shadowLight.withValues(alpha: 0.05),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.search_rounded,
-                              color: AppColors.primary, size: 22),
-                          const Gap(12),
-                          Text(
-                            'Search for "Turfs in $cityOnly"',
-                            style: const TextStyle(
-                              fontSize: 14,
-                              color: AppColors.textHint,
-                              fontWeight: FontWeight.w500,
+                // ── Search Trigger ─────────────────────────────────────────
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(AppRadii.control),
+                      onTap: () {
+                        HapticFeedback.lightImpact();
+                        context.push('/user/browse');
+                      },
+                      child: Container(
+                        height: 48,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        decoration: BoxDecoration(
+                          color: cardSurface,
+                          borderRadius: BorderRadius.circular(AppRadii.control),
+                          border: Border.all(color: hairline),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(Icons.search_rounded,
+                                color: inkMuted, size: 18),
+                            const Gap(12),
+                            Expanded(
+                              child: Text(
+                                'Search turfs in $cityOnly',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: inkMuted,
+                                ),
+                              ),
                             ),
-                          ),
-                          const Spacer(),
-                          const Icon(Icons.tune_rounded,
-                              color: AppColors.primary, size: 20),
-                        ],
+                            Icon(Icons.tune_rounded, color: accent, size: 18),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
 
-              // ── 3. Next Booking Banner (if any) ────────────────────────────────
-              if (nextBooking != null)
+                // ── Next Booking Match Pass ────────────────────────────────
+                if (nextBooking != null)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+                      child: _NextBookingBanner(booking: nextBooking),
+                    ),
+                  ),
+
+                // ── Quick Actions ──────────────────────────────────────────
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-                    child: _NextBookingBanner(booking: nextBooking),
-                  ),
-                ),
-
-              // ── Quick Actions ──────────────────────────────────────────────
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'What are you up for?',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimaryLight,
+                    padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Quick actions',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w500,
+                            color: inkPrimary,
+                          ),
                         ),
-                      ),
-                      const Gap(14),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _QuickActionCard(
-                              icon: Icons.account_balance_wallet_rounded,
-                              label: 'Wallet',
-                              color: AppColors.primaryContainer,
-                              iconColor: AppColors.primary,
-                              onTap: () => context.push('/user/wallet'),
-                            ),
-                          ),
-                          const Gap(12),
-                          Expanded(
-                            child: _QuickActionCard(
-                              icon: Icons.receipt_long_rounded,
-                              label: 'Bookings',
-                              color: AppColors.primaryContainer,
-                              iconColor: AppColors.primary,
-                              onTap: () => context.push('/user/bookings'),
-                            ),
-                          ),
-                          const Gap(12),
-                          Expanded(
-                            child: _QuickActionCard(
-                              icon: Icons.groups_rounded,
-                              label: 'Squads',
-                              color: AppColors.secondaryContainer,
-                              iconColor: AppColors.secondary,
-                              onTap: () {
-                                HapticFeedback.lightImpact();
-                                _showSquadOptions(context);
-                              },
-                            ),
-                          ),
-                          const Gap(12),
-                          Expanded(
-                            child: _QuickActionCard(
-                              icon: Icons.emoji_events_rounded,
-                              label: 'Tourneys',
-                              color: AppColors.primaryContainer,
-                              iconColor: AppColors.primary,
-                              onTap: () => context.push('/user/tournaments'),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              // ── Featured Turfs Carousel ────────────────────────────────────
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 28, 0, 0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.only(right: 20),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        const Gap(12),
+                        Row(
                           children: [
-                            const Text(
-                              'Featured Turfs',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.textPrimaryLight,
+                            Expanded(
+                              child: _QuickActionCard(
+                                icon: Icons.account_balance_wallet_outlined,
+                                label: 'Wallet',
+                                onTap: () => context.push('/user/wallet'),
                               ),
                             ),
-                            TextButton(
-                              onPressed: () => context.push('/user/browse'),
-                              style: TextButton.styleFrom(
-                                  padding: EdgeInsets.zero,
-                                  minimumSize: Size.zero),
-                              child: const Text('See All',
-                                  style: TextStyle(
-                                      color: AppColors.primary,
-                                      fontWeight: FontWeight.w600)),
+                            const Gap(12),
+                            Expanded(
+                              child: _QuickActionCard(
+                                icon: Icons.receipt_long_outlined,
+                                label: 'Bookings',
+                                onTap: () => context.push('/user/bookings'),
+                              ),
+                            ),
+                            const Gap(12),
+                            Expanded(
+                              child: _QuickActionCard(
+                                icon: Icons.groups_outlined,
+                                label: 'Squads',
+                                onTap: () {
+                                  HapticFeedback.lightImpact();
+                                  _showSquadOptions(context);
+                                },
+                              ),
+                            ),
+                            const Gap(12),
+                            Expanded(
+                              child: _QuickActionCard(
+                                icon: Icons.emoji_events_outlined,
+                                label: 'Tourneys',
+                                onTap: () => context.push('/user/tournaments'),
+                              ),
                             ),
                           ],
                         ),
-                      ),
-                      const Gap(12),
-                      SizedBox(
-                        height: 220,
-                        child: turfsAsync.when(
-                          loading: () => const Center(
+                      ],
+                    ),
+                  ),
+                ),
+
+                // ── Featured Turfs Carousel ────────────────────────────────
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 28, 0, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(right: 20),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'Featured turfs',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w500,
+                                  color: inkPrimary,
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: () => context.push('/user/browse'),
+                                child: const Text('See all'),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Gap(12),
+                        SizedBox(
+                          height: 224,
+                          child: turfsAsync.when(
+                            loading: () => Center(
                               child: CircularProgressIndicator(
-                                  color: AppColors.primary)),
-                          error: (e, _) => Center(
-                            child: Text(
-                              e is Failure ? e.userMessage : 'Failed to load',
-                              style: const TextStyle(
-                                  color: AppColors.textSecondaryLight),
+                                strokeWidth: 2.5,
+                                color: accent,
+                              ),
+                            ),
+                            error: (e, _) => Center(
+                              child: Text(
+                                e is Failure ? e.userMessage : 'Failed to load',
+                                style: TextStyle(color: inkSecondary),
+                              ),
+                            ),
+                            data: (turfs) {
+                              var localTurfs = turfs
+                                  .where((t) =>
+                                      t.city
+                                          .toLowerCase()
+                                          .contains(cityOnly.toLowerCase()) ||
+                                      cityOnly
+                                          .toLowerCase()
+                                          .contains(t.city.toLowerCase()))
+                                  .toList();
+                              if (localTurfs.isEmpty) {
+                                localTurfs = turfs.toList();
+                              }
+                              if (localTurfs.isEmpty) {
+                                return const Center(
+                                  child: EmptyStateWidget(
+                                    icon: Icons.sports_soccer_outlined,
+                                    title: 'No turfs found',
+                                    subtitle: 'Check back soon for listed pitches',
+                                  ),
+                                );
+                              }
+                              return ListView.separated(
+                                padding: const EdgeInsets.only(right: 20),
+                                scrollDirection: Axis.horizontal,
+                                itemCount: localTurfs.take(6).length,
+                                separatorBuilder: (_, __) => const Gap(12),
+                                itemBuilder: (context, i) =>
+                                    _FeaturedTurfCard(turf: localTurfs[i]),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                // ── Upcoming Tournaments ───────────────────────────────────
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 28, 20, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Upcoming tournaments',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w500,
+                                color: inkPrimary,
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () =>
+                                  context.push('/user/tournaments'),
+                              child: const Text('View all'),
+                            ),
+                          ],
+                        ),
+                        const Gap(12),
+                        tournsAsync.when(
+                          loading: () => Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                color: accent,
+                              ),
                             ),
                           ),
-                          data: (turfs) {
-                            var localTurfs = turfs
-                                .where((t) => t.city.toLowerCase().contains(cityOnly.toLowerCase()) || cityOnly.toLowerCase().contains(t.city.toLowerCase()))
+                          error: (_, __) => const SizedBox.shrink(),
+                          data: (list) {
+                            final upcoming = list
+                                .where((t) =>
+                                    t.status == TournamentStatus.upcoming)
+                                .take(3)
                                 .toList();
-                            if (localTurfs.isEmpty) {
-                              localTurfs = turfs.toList(); // Fallback to all turfs for empty dashboard
-                            }
-                            if (localTurfs.isEmpty) {
-                              return Center(
-                                child: EmptyStateWidget(
-                                  icon: Icons.sports_soccer,
-                                  title: 'No turfs found',
-                                  subtitle: 'Not available yet',
+                            if (upcoming.isEmpty) {
+                              return Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 8),
+                                child: Text(
+                                  'No upcoming tournaments scheduled',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: inkSecondary,
+                                  ),
                                 ),
                               );
                             }
-                            return ListView.separated(
-                              padding: const EdgeInsets.only(right: 20),
-                              scrollDirection: Axis.horizontal,
-                              itemCount: localTurfs.take(6).length,
-                              separatorBuilder: (_, __) => const Gap(16),
-                              itemBuilder: (context, i) =>
-                                  _FeaturedTurfCard(turf: localTurfs[i]),
+                            return Column(
+                              children: upcoming
+                                  .map((t) => Padding(
+                                        padding:
+                                            const EdgeInsets.only(bottom: 12),
+                                        child: _TournamentListTile(t: t),
+                                      ))
+                                  .toList(),
                             );
                           },
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
 
-              // ── Upcoming Tournaments ───────────────────────────────────────
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 28, 20, 0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text(
-                            'Upcoming Tournaments',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.textPrimaryLight,
-                            ),
-                          ),
-                          TextButton(
-                            onPressed: () =>
-                                context.push('/user/tournaments'),
-                            style: TextButton.styleFrom(
-                                padding: EdgeInsets.zero,
-                                minimumSize: Size.zero),
-                            child: const Text('View All',
-                                style: TextStyle(
-                                    color: AppColors.primary,
-                                    fontWeight: FontWeight.w600)),
-                          ),
-                        ],
-                      ),
-                      const Gap(12),
-                      tournsAsync.when(
-                        loading: () => const Center(
-                            child: Padding(
-                          padding: EdgeInsets.all(16),
-                          child: CircularProgressIndicator(
-                              color: AppColors.primary),
-                        )),
-                        error: (_, __) => const SizedBox.shrink(),
-                        data: (list) {
-                          final upcoming = list
-                              .where((t) =>
-                                  t.status == TournamentStatus.upcoming)
-                              .take(3)
-                              .toList();
-                          if (upcoming.isEmpty) {
-                            return const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 8),
-                              child: Text(
-                                'No upcoming tournaments right now.',
-                                style: TextStyle(
-                                    color: AppColors.textSecondaryLight),
-                              ),
-                            );
-                          }
-                          return Column(
-                            children: upcoming
-                                .map((t) => Padding(
-                                      padding:
-                                          const EdgeInsets.only(bottom: 12),
-                                      child: _TournamentListTile(t: t),
-                                    ))
-                                .toList(),
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              const SliverToBoxAdapter(child: Gap(48)),
-            ],
+                const SliverToBoxAdapter(child: Gap(48)),
+              ],
+            ),
           ),
         ),
       ),
-    ),
     );
   }
 
@@ -517,88 +516,97 @@ class _UserHomeScreenState extends ConsumerState<UserHomeScreen> {
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(
         builder: (c, setState) {
+          final accent = AppColors.accent(ctx);
           return Container(
             padding: const EdgeInsets.all(24),
-            decoration: const BoxDecoration(
-              color: AppColors.backgroundLight,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+            decoration: BoxDecoration(
+              color: AppColors.canvas(ctx),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(AppRadii.panel),
+              ),
+              border: Border(
+                top: BorderSide(color: AppColors.hairline(ctx)),
+              ),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 const Gap(8),
                 Container(
-                  padding: const EdgeInsets.all(16),
+                  width: 56,
+                  height: 56,
                   decoration: BoxDecoration(
-                    color: AppColors.primaryContainer.withValues(alpha: 0.5),
-                    shape: BoxShape.circle,
+                    color: AppColors.accentSoft(ctx),
+                    borderRadius: BorderRadius.circular(AppRadii.card),
+                    border: Border.all(color: accent.withValues(alpha: 0.25)),
                   ),
-                  child: isScanning
-                      ? const SizedBox(
-                          width: 32,
-                          height: 32,
-                          child: CircularProgressIndicator(color: AppColors.primary, strokeWidth: 3),
-                        )
-                      : const Icon(Icons.my_location_rounded, color: AppColors.primary, size: 36),
+                  child: Center(
+                    child: isScanning
+                        ? SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: CircularProgressIndicator(
+                              color: accent,
+                              strokeWidth: 2,
+                            ),
+                          )
+                        : Icon(Icons.my_location_rounded,
+                            color: accent, size: 24),
+                  ),
                 ),
                 const Gap(20),
-                const Text(
-                  'Enable Location',
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-                ),
-                const Gap(8),
-                const Text(
-                  'Use your GPS to automatically detect your Solapur neighborhood and sort nearest turfs.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 14, color: AppColors.textSecondaryLight, height: 1.4),
-                ),
-                const Gap(32),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: isScanning
-                        ? null
-                        : () async {
-                            HapticFeedback.lightImpact();
-                            setState(() => isScanning = true);
-
-                            final detected = await detectCurrentSolapurLocation(
-                              context,
-                              ref,
-                              requestPermission: true,
-                              showFeedback: true,
-                            );
-
-                            if (!ctx.mounted) return;
-                            if (detected != null) {
-                              HapticFeedback.heavyImpact();
-                              Navigator.pop(ctx);
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text('Location set to $detected'),
-                                    behavior: SnackBarBehavior.floating,
-                                    backgroundColor: AppColors.primaryDark,
-                                  ),
-                                );
-                              }
-                            } else {
-                              setState(() => isScanning = false);
-                            }
-                          },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                      elevation: 0,
-                    ),
-                    child: Text(
-                      isScanning ? 'Detecting...' : 'Allow Smart Location',
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
-                    ),
+                Text(
+                  'Enable location',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.inkPrimary(ctx),
                   ),
                 ),
-                const Gap(12),
+                const Gap(8),
+                Text(
+                  'Detect your Solapur neighborhood to sort nearest venues.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: AppColors.inkSecondary(ctx),
+                    height: 1.45,
+                  ),
+                ),
+                const Gap(24),
+                ElevatedButton(
+                  onPressed: isScanning
+                      ? null
+                      : () async {
+                          HapticFeedback.lightImpact();
+                          setState(() => isScanning = true);
+
+                          final detected = await detectCurrentSolapurLocation(
+                            context,
+                            ref,
+                            requestPermission: true,
+                            showFeedback: true,
+                          );
+
+                          if (!ctx.mounted) return;
+                          if (detected != null) {
+                            HapticFeedback.heavyImpact();
+                            Navigator.pop(ctx);
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Location set to $detected'),
+                                  behavior: SnackBarBehavior.floating,
+                                ),
+                              );
+                            }
+                          } else {
+                            setState(() => isScanning = false);
+                          }
+                        },
+                  child: Text(isScanning ? 'Detecting location' : 'Use GPS location'),
+                ),
+                const Gap(8),
                 TextButton(
                   onPressed: isScanning
                       ? null
@@ -606,7 +614,7 @@ class _UserHomeScreenState extends ConsumerState<UserHomeScreen> {
                           HapticFeedback.lightImpact();
                           Navigator.pop(ctx);
                         },
-                  child: const Text('Maybe Later', style: TextStyle(color: AppColors.textHint, fontWeight: FontWeight.w600)),
+                  child: const Text('Not now'),
                 ),
                 const Gap(8),
               ],
@@ -623,88 +631,132 @@ class _UserHomeScreenState extends ConsumerState<UserHomeScreen> {
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
         padding: const EdgeInsets.all(24),
-        decoration: const BoxDecoration(
-          color: AppColors.backgroundLight,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        decoration: BoxDecoration(
+          color: AppColors.canvas(ctx),
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(AppRadii.panel),
+          ),
+          border: Border(top: BorderSide(color: AppColors.hairline(ctx))),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Squads',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-            ),
-            const Gap(8),
-            const Text(
-              'Manage your teams or join a new one with a code.',
-              style: TextStyle(fontSize: 14, color: AppColors.textSecondaryLight),
-            ),
-            const Gap(24),
-            ListTile(
-              leading: Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(color: AppColors.primaryContainer, borderRadius: BorderRadius.circular(12)),
-                child: const Icon(Icons.add_circle_outline, color: AppColors.primary),
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w500,
+                color: AppColors.inkPrimary(ctx),
               ),
-              title: const Text('Create Squad', style: TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: const Text('Form a new team and invite your friends'),
+            ),
+            const Gap(4),
+            Text(
+              'Manage your teams or join with an invite code',
+              style: TextStyle(
+                fontSize: 13,
+                color: AppColors.inkSecondary(ctx),
+              ),
+            ),
+            const Gap(20),
+            _SquadSheetTile(
+              icon: Icons.add_circle_outline_rounded,
+              title: 'Create Squad',
+              subtitle: 'Form a new team and invite players',
               onTap: () {
                 Navigator.pop(ctx);
                 context.push('/user/teams/create');
               },
             ),
             const Gap(8),
-            ListTile(
-              leading: Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(color: AppColors.primaryContainer, borderRadius: BorderRadius.circular(12)),
-                child: const Icon(Icons.group_add_rounded, color: AppColors.primary),
-              ),
-              title: const Text('Join Squad', style: TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: const Text('Use a team code to join an existing squad'),
+            _SquadSheetTile(
+              icon: Icons.group_add_outlined,
+              title: 'Join Squad',
+              subtitle: 'Enter an invite code to join a team',
               onTap: () {
                 Navigator.pop(ctx);
                 context.push('/user/teams/join');
               },
             ),
             const Gap(8),
-            ListTile(
-              leading: Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(color: AppColors.secondaryContainer, borderRadius: BorderRadius.circular(12)),
-                child: const Icon(Icons.groups_rounded, color: AppColors.secondary),
-              ),
-              title: const Text('My Squads', style: TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: const Text('View and manage your current teams'),
+            _SquadSheetTile(
+              icon: Icons.groups_outlined,
+              title: 'My Squads',
+              subtitle: 'View and manage your existing teams',
               onTap: () {
                 Navigator.pop(ctx);
                 context.push('/user/teams');
               },
             ),
-            const Gap(20),
+            const Gap(16),
           ],
         ),
       ),
     );
   }
+}
 
-  String _greeting() {
-    final h = DateTime.now().hour;
-    if (h < 12) return 'Good Morning';
-    if (h < 17) return 'Good Afternoon';
-    return 'Good Evening';
-  }
+class _SquadSheetTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
 
-  String _greetingEmoji() {
-    final h = DateTime.now().hour;
-    if (h < 12) return '🌤️';
-    if (h < 17) return '⚽';
-    return '🌙';
+  const _SquadSheetTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.cardSurface(context),
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        border: Border.all(color: AppColors.hairline(context)),
+      ),
+      child: ListTile(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadii.card),
+        ),
+        leading: Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: AppColors.accentSoft(context),
+            borderRadius: BorderRadius.circular(AppRadii.control),
+          ),
+          child: Icon(icon, size: 18, color: AppColors.accent(context)),
+        ),
+        title: Text(
+          title,
+          style: TextStyle(
+            fontWeight: FontWeight.w500,
+            fontSize: 15,
+            color: AppColors.inkPrimary(context),
+          ),
+        ),
+        subtitle: Text(
+          subtitle,
+          style: TextStyle(
+            fontSize: 12,
+            color: AppColors.inkSecondary(context),
+          ),
+        ),
+        trailing: Icon(
+          Icons.chevron_right_rounded,
+          size: 18,
+          color: AppColors.inkMuted(context),
+        ),
+        onTap: onTap,
+      ),
+    );
   }
 }
 
-// ── Next Booking Banner ──────────────────────────────────────────────────────
+// ── Next Booking Match Pass (Product Moment) ──────────────────────────────────
 
 class _NextBookingBanner extends StatelessWidget {
   final Booking booking;
@@ -713,78 +765,84 @@ class _NextBookingBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final date = _formatDate(booking.bookingDate);
-    return GestureDetector(
+    final isDark = AppColors.isDark(context);
+    final cardBg = isDark ? AppColors.surfaceDark : AppColors.textPrimaryLight;
+    final hairline = isDark ? AppColors.dividerDark : const Color(0xFF2B2E29);
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(AppRadii.card),
       onTap: () => context.push('/user/bookings'),
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [AppColors.primaryDark, AppColors.primary],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.primary.withValues(alpha: 0.35),
-              blurRadius: 16,
-              offset: const Offset(0, 6),
-            ),
-          ],
+          color: cardBg,
+          borderRadius: BorderRadius.circular(AppRadii.card),
+          border: Border.all(color: hairline),
         ),
         child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(12),
+              width: 44,
+              height: 44,
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(14),
+                color: Colors.white.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(AppRadii.control),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
               ),
               child: const Icon(Icons.sports_soccer_rounded,
-                  color: Colors.white, size: 28),
+                  color: AppColors.primaryLight, size: 20),
             ),
             const Gap(16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'YOUR NEXT GAME',
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white70,
-                      letterSpacing: 1.5,
-                    ),
+                  Row(
+                    children: [
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: const BoxDecoration(
+                          color: AppColors.primaryLight,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const Gap(6),
+                      const Text(
+                        'Upcoming match',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.primaryLight,
+                        ),
+                      ),
+                    ],
                   ),
                   const Gap(4),
                   Text(
                     booking.turfName,
                     style: const TextStyle(
                       fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.textPrimaryDark,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                   const Gap(4),
-                  Row(
-                    children: [
-                      const Icon(Icons.calendar_today_outlined,
-                          color: Colors.white70, size: 12),
-                      const Gap(4),
-                      Text(
-                        '$date  •  ${AppFormatters.formatTimeString(booking.startTime)} – ${AppFormatters.formatTimeString(booking.endTime)}',
-                        style: const TextStyle(
-                            fontSize: 12, color: Colors.white70),
-                      ),
-                    ],
+                  Text(
+                    '$date · ${AppFormatters.formatTimeString(booking.startTime)}–${AppFormatters.formatTimeString(booking.endTime)}',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontFeatures: kTabularNums,
+                      color: AppColors.textSecondaryDark,
+                    ),
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: Colors.white70),
+            const Icon(Icons.chevron_right_rounded,
+                size: 20, color: AppColors.textSecondaryDark),
           ],
         ),
       ),
@@ -806,15 +864,11 @@ class _NextBookingBanner extends StatelessWidget {
 class _QuickActionCard extends StatelessWidget {
   final IconData icon;
   final String label;
-  final Color color;
-  final Color iconColor;
   final VoidCallback onTap;
 
   const _QuickActionCard({
     required this.icon,
     required this.label,
-    required this.color,
-    required this.iconColor,
     required this.onTap,
   });
 
@@ -828,27 +882,22 @@ class _QuickActionCard extends StatelessWidget {
       child: Column(
         children: [
           Container(
-            padding: const EdgeInsets.all(16),
+            width: double.infinity,
+            height: 56,
             decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: iconColor.withValues(alpha: 0.15),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+              color: AppColors.cardSurface(context),
+              borderRadius: BorderRadius.circular(AppRadii.card),
+              border: Border.all(color: AppColors.hairline(context)),
             ),
-            child: Icon(icon, color: iconColor, size: 28),
+            child: Icon(icon, color: AppColors.accent(context), size: 20),
           ),
           const Gap(8),
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimaryLight,
+              fontWeight: FontWeight.w500,
+              color: AppColors.inkPrimary(context),
             ),
           ),
         ],
@@ -867,6 +916,9 @@ class _FeaturedTurfCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final imageUrl =
         turf.imageUrls?.isNotEmpty == true ? turf.imageUrls!.first : null;
+    final accent = AppColors.accent(context);
+    final inkPrimary = AppColors.inkPrimary(context);
+    final inkSecondary = AppColors.inkSecondary(context);
 
     return GestureDetector(
       onTap: () {
@@ -876,35 +928,28 @@ class _FeaturedTurfCard extends StatelessWidget {
       child: Container(
         width: 200,
         decoration: BoxDecoration(
-          color: AppColors.surfaceLight,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppColors.dividerLight),
-          boxShadow: const [
-            BoxShadow(
-              color: AppColors.shadowLight,
-              blurRadius: 16,
-              offset: Offset(0, 4),
-            ),
-          ],
+          color: AppColors.cardSurface(context),
+          borderRadius: BorderRadius.circular(AppRadii.card),
+          border: Border.all(color: AppColors.hairline(context)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Image
             ClipRRect(
-              borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(20)),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(AppRadii.card),
+              ),
               child: SizedBox(
-                height: 120,
+                height: 116,
                 width: double.infinity,
                 child: imageUrl != null
                     ? CachedNetworkImage(
                         imageUrl: imageUrl,
                         fit: BoxFit.cover,
                         errorWidget: (_, __, ___) =>
-                            _placeholder(turf.sportType.label),
+                            _placeholder(context, turf.sportType.label),
                       )
-                    : _placeholder(turf.sportType.label),
+                    : _placeholder(context, turf.sportType.label),
               ),
             ),
             Padding(
@@ -914,10 +959,10 @@ class _FeaturedTurfCard extends StatelessWidget {
                 children: [
                   Text(
                     turf.turfName,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimaryLight,
+                      fontWeight: FontWeight.w500,
+                      color: inkPrimary,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -925,36 +970,37 @@ class _FeaturedTurfCard extends StatelessWidget {
                   const Gap(4),
                   Text(
                     turf.city,
-                    style: const TextStyle(
-                        fontSize: 11, color: AppColors.textSecondaryLight),
+                    style: TextStyle(fontSize: 12, color: inkSecondary),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const Gap(8),
+                  const Gap(12),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Row(
                         children: [
                           const Icon(Icons.star_rounded,
-                              size: 14, color: AppColors.warning),
-                          const Gap(3),
+                              size: 16, color: AppColors.warning),
+                          const Gap(4),
                           Text(
                             turf.ratingAverage.toStringAsFixed(1),
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.textPrimaryLight,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                              fontFeatures: kTabularNums,
+                              color: inkPrimary,
                             ),
                           ),
                         ],
                       ),
                       Text(
                         '${AppFormatters.formatCurrency(turf.hourlyRate)}/hr',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.primary,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          fontFeatures: kTabularNums,
+                          color: accent,
                         ),
                       ),
                     ],
@@ -968,19 +1014,22 @@ class _FeaturedTurfCard extends StatelessWidget {
     );
   }
 
-  Widget _placeholder(String sport) => Container(
-        color: AppColors.primaryContainer,
+  Widget _placeholder(BuildContext context, String sport) => Container(
+        color: AppColors.accentSoft(context),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.stadium_outlined,
-                size: 36, color: AppColors.primary),
+            Icon(Icons.stadium_outlined,
+                size: 28, color: AppColors.accent(context)),
             const Gap(4),
-            Text(sport,
-                style: const TextStyle(
-                    fontSize: 10,
-                    color: AppColors.primaryDark,
-                    fontWeight: FontWeight.bold)),
+            Text(
+              sport,
+              style: TextStyle(
+                fontSize: 12,
+                color: AppColors.accent(context),
+                fontWeight: FontWeight.w500,
+              ),
+            ),
           ],
         ),
       );
@@ -994,56 +1043,58 @@ class _TournamentListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    final accent = AppColors.accent(context);
+    final inkPrimary = AppColors.inkPrimary(context);
+    final inkSecondary = AppColors.inkSecondary(context);
+    final inkMuted = AppColors.inkMuted(context);
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(AppRadii.card),
       onTap: () {
         HapticFeedback.lightImpact();
         context.push('/user/tournaments/${t.tournamentId}');
       },
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: AppColors.surfaceLight,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.dividerLight),
-          boxShadow: const [
-            BoxShadow(
-                color: AppColors.shadowLight,
-                blurRadius: 12,
-                offset: Offset(0, 3))
-          ],
+          color: AppColors.cardSurface(context),
+          borderRadius: BorderRadius.circular(AppRadii.card),
+          border: Border.all(color: AppColors.hairline(context)),
         ),
         child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(10),
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
-                color: AppColors.warning.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(12),
+                color: AppColors.raised(context),
+                borderRadius: BorderRadius.circular(AppRadii.control),
               ),
-              child: const Icon(Icons.emoji_events_rounded,
-                  color: AppColors.warning, size: 22),
+              child: Icon(Icons.emoji_events_outlined,
+                  color: AppColors.warning, size: 18),
             ),
-            const Gap(14),
+            const Gap(12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     t.name,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimaryLight,
+                      fontWeight: FontWeight.w500,
+                      color: inkPrimary,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const Gap(3),
+                  const Gap(4),
                   Text(
-                    '${AppFormatters.toTitleCase(t.sportType)}  •  ${t.entryFee == 0 ? 'FREE' : AppFormatters.formatCurrency(t.entryFee)} Entry',
-                    style: const TextStyle(
+                    '${AppFormatters.toTitleCase(t.sportType)} · ${t.entryFee == 0 ? 'Free entry' : '${AppFormatters.formatCurrency(t.entryFee)} entry'}',
+                    style: TextStyle(
                       fontSize: 12,
-                      color: AppColors.textSecondaryLight,
+                      fontFeatures: kTabularNums,
+                      color: inkSecondary,
                     ),
                   ),
                 ],
@@ -1054,17 +1105,21 @@ class _TournamentListTile extends StatelessWidget {
               children: [
                 Text(
                   _formatDate(t.startDate),
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.primary,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    fontFeatures: kTabularNums,
+                    color: accent,
                   ),
                 ),
-                const Gap(3),
+                const Gap(4),
                 Text(
                   '${t.maxTeams - t.registeredTeams} spots left',
-                  style: const TextStyle(
-                      fontSize: 10, color: AppColors.textHint),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontFeatures: kTabularNums,
+                    color: inkMuted,
+                  ),
                 ),
               ],
             ),

@@ -225,7 +225,7 @@ Future<String?> detectCurrentSolapurLocation(
           SnackBar(
             content: const Text('Please turn on GPS/Location in device settings.'),
             action: SnackBarAction(
-              label: 'SETTINGS',
+              label: 'Settings',
               textColor: Colors.white,
               onPressed: () => Geolocator.openLocationSettings(),
             ),
@@ -263,7 +263,7 @@ Future<String?> detectCurrentSolapurLocation(
               'Location permissions are permanently denied. Enable in app settings.',
             ),
             action: SnackBarAction(
-              label: 'SETTINGS',
+              label: 'Settings',
               textColor: Colors.white,
               onPressed: () => Geolocator.openAppSettings(),
             ),
@@ -467,14 +467,24 @@ class _SolapurLocationSheetState extends ConsumerState<SolapurLocationSheet> {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     final sheetHeight = MediaQuery.of(context).size.height * 0.88;
 
+    final accent = AppColors.accent(context);
+    final inkPrimary = AppColors.inkPrimary(context);
+    final inkSecondary = AppColors.inkSecondary(context);
+    final inkMuted = AppColors.inkMuted(context);
+    final hairline = AppColors.hairline(context);
+    final cardSurface = AppColors.cardSurface(context);
+
     return SafeArea(
       top: false,
       child: Container(
         height: sheetHeight,
         padding: EdgeInsets.only(bottom: bottomInset),
-        decoration: const BoxDecoration(
-          color: AppColors.backgroundLight,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        decoration: BoxDecoration(
+          color: AppColors.canvas(context),
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(AppRadii.panel),
+          ),
+          border: Border(top: BorderSide(color: hairline)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -482,19 +492,19 @@ class _SolapurLocationSheetState extends ConsumerState<SolapurLocationSheet> {
             const Gap(12),
             Center(
               child: Container(
-                width: 44,
+                width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.dividerLight,
-                  borderRadius: BorderRadius.circular(99),
+                  color: hairline,
+                  borderRadius: BorderRadius.circular(4),
                 ),
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 12, 8),
+              padding: const EdgeInsets.fromLTRB(20, 16, 12, 8),
               child: Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -502,18 +512,17 @@ class _SolapurLocationSheetState extends ConsumerState<SolapurLocationSheet> {
                           'Select a location',
                           style: TextStyle(
                             fontSize: 20,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.textPrimaryLight,
-                            letterSpacing: -0.3,
+                            fontWeight: FontWeight.w500,
+                            color: inkPrimary,
                           ),
                         ),
-                        Gap(2),
+                        const Gap(4),
                         Text(
-                          'Exclusively serving Solapur, Maharashtra',
+                          'Solapur, Maharashtra',
                           style: TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textSecondaryLight,
-                            fontWeight: FontWeight.w500,
+                            fontSize: 13,
+                            color: inkSecondary,
+                            fontWeight: FontWeight.w400,
                           ),
                         ),
                       ],
@@ -521,41 +530,39 @@ class _SolapurLocationSheetState extends ConsumerState<SolapurLocationSheet> {
                   ),
                   Container(
                     padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
-                      color: AppColors.primaryContainer,
-                      borderRadius: BorderRadius.circular(20),
+                      color: AppColors.accentSoft(context),
+                      borderRadius: BorderRadius.circular(AppRadii.tag),
+                      border: Border.all(color: accent.withValues(alpha: 0.2)),
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.verified_rounded,
-                            size: 13, color: AppColors.primaryDark),
-                        Gap(4),
+                        Icon(Icons.verified_outlined, size: 14, color: accent),
+                        const Gap(4),
                         Text(
-                          'SOLAPUR',
+                          'Solapur only',
                           style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.primaryDark,
-                            letterSpacing: 0.6,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: accent,
                           ),
                         ),
                       ],
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close_rounded,
-                        color: AppColors.textSecondaryLight),
+                    icon: Icon(Icons.close_rounded, size: 20, color: inkSecondary),
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
               ),
             ),
 
-            // ── Search Box (Zomato/Blinkit style) ─────────────────────────
+            // ── Search Box ────────────────────────────────────────────────
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 6, 20, 12),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
               child: TextField(
                 controller: _searchCtrl,
                 onChanged: (v) => setState(() => _query = v),
@@ -565,13 +572,9 @@ class _SolapurLocationSheetState extends ConsumerState<SolapurLocationSheet> {
                   }
                 },
                 decoration: InputDecoration(
-                  hintText: 'Search area, chowk or landmark in Solapur',
-                  hintStyle: const TextStyle(
-                    fontSize: 13,
-                    color: AppColors.textHint,
-                  ),
-                  prefixIcon:
-                      const Icon(Icons.search_rounded, color: AppColors.primary),
+                  hintText: 'Search area, chowk or landmark',
+                  hintStyle: TextStyle(fontSize: 14, color: inkMuted),
+                  prefixIcon: Icon(Icons.search_rounded, size: 18, color: accent),
                   suffixIcon: _query.isNotEmpty
                       ? IconButton(
                           icon: const Icon(Icons.clear_rounded, size: 18),
@@ -582,21 +585,20 @@ class _SolapurLocationSheetState extends ConsumerState<SolapurLocationSheet> {
                         )
                       : null,
                   filled: true,
-                  fillColor: AppColors.surfaceLight,
+                  fillColor: cardSurface,
                   contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: AppColors.dividerLight),
+                    borderRadius: BorderRadius.circular(AppRadii.control),
+                    borderSide: BorderSide(color: hairline),
                   ),
                   enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: AppColors.dividerLight),
+                    borderRadius: BorderRadius.circular(AppRadii.control),
+                    borderSide: BorderSide(color: hairline),
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide:
-                        const BorderSide(color: AppColors.primary, width: 1.4),
+                    borderRadius: BorderRadius.circular(AppRadii.control),
+                    borderSide: BorderSide(color: accent, width: 1.5),
                   ),
                 ),
               ),
@@ -608,72 +610,76 @@ class _SolapurLocationSheetState extends ConsumerState<SolapurLocationSheet> {
                 children: [
                   // ── GPS Current Location Action Card ──────────────────────
                   Material(
-                    color: AppColors.surfaceLight,
-                    borderRadius: BorderRadius.circular(16),
+                    color: cardSurface,
+                    borderRadius: BorderRadius.circular(AppRadii.card),
                     child: InkWell(
                       onTap: _detectingGps ? null : _selectGps,
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(AppRadii.card),
                       child: Container(
-                        padding: const EdgeInsets.all(14),
+                        padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(AppRadii.card),
                           border: Border.all(
-                            color: AppColors.primary.withValues(alpha: 0.35),
+                            color: accent.withValues(alpha: 0.35),
                           ),
                         ),
                         child: Row(
                           children: [
                             Container(
-                              padding: const EdgeInsets.all(10),
+                              width: 40,
+                              height: 40,
                               decoration: BoxDecoration(
-                                color: AppColors.primaryContainer
-                                    .withValues(alpha: 0.65),
-                                shape: BoxShape.circle,
+                                color: AppColors.accentSoft(context),
+                                borderRadius:
+                                    BorderRadius.circular(AppRadii.control),
                               ),
-                              child: _detectingGps
-                                  ? const SizedBox(
-                                      width: 20,
-                                      height: 20,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2.2,
-                                        color: AppColors.primary,
+                              child: Center(
+                                child: _detectingGps
+                                    ? SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: accent,
+                                        ),
+                                      )
+                                    : Icon(
+                                        Icons.my_location_rounded,
+                                        color: accent,
+                                        size: 18,
                                       ),
-                                    )
-                                  : const Icon(
-                                      Icons.my_location_rounded,
-                                      color: AppColors.primary,
-                                      size: 20,
-                                    ),
+                              ),
                             ),
                             const Gap(12),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text(
+                                  Text(
                                     'Use current location',
                                     style: TextStyle(
                                       fontSize: 15,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.primaryDark,
+                                      fontWeight: FontWeight.w500,
+                                      color: accent,
                                     ),
                                   ),
-                                  const Gap(2),
+                                  const Gap(4),
                                   Text(
                                     _detectingGps
-                                        ? 'Fetching precise GPS coordinates...'
-                                        : 'Detect GPS & show nearest turfs in Solapur',
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      color: AppColors.textSecondaryLight,
+                                        ? 'Detecting location'
+                                        : 'Detect GPS and show nearest turfs in Solapur',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: inkSecondary,
                                     ),
                                   ),
                                 ],
                               ),
                             ),
-                            const Icon(
+                            Icon(
                               Icons.chevron_right_rounded,
-                              color: AppColors.primary,
+                              size: 20,
+                              color: accent,
                             ),
                           ],
                         ),
@@ -685,34 +691,35 @@ class _SolapurLocationSheetState extends ConsumerState<SolapurLocationSheet> {
                   if (q.isNotEmpty && !hasExactAreaMatch) ...[
                     const Gap(12),
                     Material(
-                      color: AppColors.surfaceLight,
-                      borderRadius: BorderRadius.circular(14),
+                      color: cardSurface,
+                      borderRadius: BorderRadius.circular(AppRadii.card),
                       child: ListTile(
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          side: const BorderSide(color: AppColors.dividerLight),
+                          borderRadius: BorderRadius.circular(AppRadii.card),
+                          side: BorderSide(color: hairline),
                         ),
                         leading: _resolvingCustom
-                            ? const SizedBox(
-                                width: 22,
-                                height: 22,
+                            ? SizedBox(
+                                width: 20,
+                                height: 20,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
-                                  color: AppColors.primary,
+                                  color: accent,
                                 ),
                               )
-                            : const Icon(Icons.add_location_alt_outlined,
-                                color: AppColors.primary),
+                            : Icon(Icons.add_location_alt_outlined,
+                                size: 20, color: accent),
                         title: Text(
                           'Use "${_query.trim()}, Solapur"',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w500,
                             fontSize: 14,
+                            color: inkPrimary,
                           ),
                         ),
-                        subtitle: const Text(
+                        subtitle: Text(
                           'Set custom Solapur locality',
-                          style: TextStyle(fontSize: 12),
+                          style: TextStyle(fontSize: 12, color: inkSecondary),
                         ),
                         onTap: _resolvingCustom
                             ? null
@@ -723,14 +730,13 @@ class _SolapurLocationSheetState extends ConsumerState<SolapurLocationSheet> {
 
                   // ── Recent Locations ──────────────────────────────────────
                   if (q.isEmpty && recentLocations.isNotEmpty) ...[
-                    const Gap(20),
-                    const Text(
-                      'RECENTLY USED',
+                    const Gap(24),
+                    Text(
+                      'Recently used',
                       style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.9,
-                        color: AppColors.textHint,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: inkSecondary,
                       ),
                     ),
                     const Gap(8),
@@ -741,15 +747,17 @@ class _SolapurLocationSheetState extends ConsumerState<SolapurLocationSheet> {
                         contentPadding: const EdgeInsets.symmetric(
                             horizontal: 4, vertical: 0),
                         leading: Container(
-                          padding: const EdgeInsets.all(8),
+                          width: 36,
+                          height: 36,
                           decoration: BoxDecoration(
-                            color: AppColors.surfaceVariantLight,
-                            borderRadius: BorderRadius.circular(10),
+                            color: AppColors.raised(context),
+                            borderRadius:
+                                BorderRadius.circular(AppRadii.control),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.history_rounded,
                             size: 18,
-                            color: AppColors.textSecondaryLight,
+                            color: inkSecondary,
                           ),
                         ),
                         title: Text(
@@ -757,13 +765,13 @@ class _SolapurLocationSheetState extends ConsumerState<SolapurLocationSheet> {
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight:
-                                isSelected ? FontWeight.w700 : FontWeight.w600,
-                            color: AppColors.textPrimaryLight,
+                                isSelected ? FontWeight.w500 : FontWeight.w400,
+                            color: inkPrimary,
                           ),
                         ),
                         trailing: isSelected
-                            ? const Icon(Icons.check_circle_rounded,
-                                color: AppColors.primary, size: 20)
+                            ? Icon(Icons.check_circle_rounded,
+                                color: accent, size: 18)
                             : null,
                         onTap: () => _selectRecent(recent),
                       );
@@ -771,25 +779,24 @@ class _SolapurLocationSheetState extends ConsumerState<SolapurLocationSheet> {
                   ],
 
                   // ── Popular Areas in Solapur ──────────────────────────────
-                  const Gap(20),
+                  const Gap(24),
                   Text(
-                    q.isEmpty ? 'POPULAR AREAS IN SOLAPUR' : 'MATCHING AREAS',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.9,
-                      color: AppColors.textHint,
+                    q.isEmpty ? 'Popular areas in Solapur' : 'Matching areas',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: inkSecondary,
                     ),
                   ),
                   const Gap(8),
                   if (filteredAreas.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 16),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
                       child: Text(
-                        'No preset Solapur locality matches. Tap "Use custom locality" above.',
+                        'No preset Solapur locality matches. Tap Use custom locality above.',
                         style: TextStyle(
                           fontSize: 13,
-                          color: AppColors.textSecondaryLight,
+                          color: inkSecondary,
                         ),
                       ),
                     )
@@ -801,25 +808,27 @@ class _SolapurLocationSheetState extends ConsumerState<SolapurLocationSheet> {
                         margin: const EdgeInsets.only(bottom: 8),
                         decoration: BoxDecoration(
                           color: isSelected
-                              ? AppColors.primaryContainer.withValues(alpha: 0.35)
-                              : AppColors.surfaceLight,
-                          borderRadius: BorderRadius.circular(14),
+                              ? AppColors.accentSoft(context)
+                              : cardSurface,
+                          borderRadius: BorderRadius.circular(AppRadii.card),
                           border: Border.all(
                             color: isSelected
-                                ? AppColors.primary.withValues(alpha: 0.45)
-                                : AppColors.dividerLight,
+                                ? accent.withValues(alpha: 0.45)
+                                : hairline,
                           ),
                         ),
                         child: ListTile(
                           contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 2),
+                              horizontal: 12, vertical: 4),
                           leading: Container(
-                            padding: const EdgeInsets.all(8),
+                            width: 36,
+                            height: 36,
                             decoration: BoxDecoration(
                               color: isSelected
-                                  ? AppColors.primary
-                                  : AppColors.surfaceVariantLight,
-                              borderRadius: BorderRadius.circular(10),
+                                  ? accent
+                                  : AppColors.raised(context),
+                              borderRadius:
+                                  BorderRadius.circular(AppRadii.control),
                             ),
                             child: Icon(
                               area.isAllSolapur
@@ -827,30 +836,32 @@ class _SolapurLocationSheetState extends ConsumerState<SolapurLocationSheet> {
                                   : Icons.location_on_outlined,
                               size: 18,
                               color: isSelected
-                                  ? Colors.white
-                                  : AppColors.primaryDark,
+                                  ? (AppColors.isDark(context)
+                                      ? AppColors.backgroundDark
+                                      : Colors.white)
+                                  : accent,
                             ),
                           ),
                           title: Text(
                             area.name,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w700,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w500,
                               fontSize: 14,
-                              color: AppColors.textPrimaryLight,
+                              color: inkPrimary,
                             ),
                           ),
                           subtitle: Text(
                             area.subtitle,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
-                              color: AppColors.textSecondaryLight,
+                              color: inkSecondary,
                             ),
                           ),
                           trailing: isSelected
-                              ? const Icon(Icons.check_circle_rounded,
-                                  color: AppColors.primary)
-                              : const Icon(Icons.north_west_rounded,
-                                  size: 16, color: AppColors.textHint),
+                              ? Icon(Icons.check_circle_rounded,
+                                  size: 18, color: accent)
+                              : Icon(Icons.north_west_rounded,
+                                  size: 16, color: inkMuted),
                           onTap: () => _selectArea(area),
                         ),
                       );

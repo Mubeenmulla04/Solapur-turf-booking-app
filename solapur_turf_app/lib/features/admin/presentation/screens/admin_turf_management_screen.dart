@@ -6,6 +6,7 @@ import 'package:gap/gap.dart';
 import '../../../../core/errors/exceptions.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_widgets.dart';
 import '../../../turf/presentation/providers/turf_provider.dart';
 import 'admin_dashboard_screen.dart';
 
@@ -32,21 +33,30 @@ class AdminTurfManagementScreen extends ConsumerWidget {
   ) async {
     try {
       final dio = ref.read(apiClientProvider);
-      await dio.put('/admin/turfs/$turfId/verify', queryParameters: {'isVerified': verify});
+      await dio.put(
+        '/admin/turfs/$turfId/verify',
+        queryParameters: {'isVerified': verify},
+      );
       ref.invalidate(_adminTurfsProvider);
       ref.invalidate(adminStatsProvider);
       ref.invalidate(turfsProvider);
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(verify ? 'Turf verified & published!' : 'Turf verification revoked'),
-          backgroundColor: verify ? AppColors.success : AppColors.warning,
+          content: Text(
+            verify ? 'Turf verified and published' : 'Turf verification revoked',
+          ),
+          backgroundColor:
+              verify ? AppColors.positive(context) : AppColors.warning,
         ),
       );
     } on DioException catch (e) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed: ${AppException.fromDioException(e).message}'), backgroundColor: Colors.red),
+        SnackBar(
+          content: Text('Failed: ${AppException.fromDioException(e).message}'),
+          backgroundColor: AppColors.negative(context),
+        ),
       );
     }
   }
@@ -56,44 +66,49 @@ class AdminTurfManagementScreen extends ConsumerWidget {
     final turfsAsync = ref.watch(_adminTurfsProvider);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
+      value: AppColors.overlayStyle(context),
       child: Scaffold(
-        backgroundColor: AppColors.backgroundLight,
+        backgroundColor: AppColors.canvas(context),
         appBar: AppBar(
-          title: const Text(
+          title: Text(
             'Turf Management',
-            style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textPrimaryLight),
+            style: TextStyle(
+              fontWeight: FontWeight.w500,
+              fontSize: 18,
+              color: AppColors.inkPrimary(context),
+            ),
           ),
-          backgroundColor: AppColors.backgroundLight,
+          backgroundColor: AppColors.canvas(context),
           elevation: 0,
-          iconTheme: const IconThemeData(color: AppColors.textPrimaryLight),
+          scrolledUnderElevation: 0,
+          iconTheme: IconThemeData(color: AppColors.inkPrimary(context)),
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(1),
+            child: Divider(height: 1, color: AppColors.hairline(context)),
+          ),
           actions: [
             IconButton(
-              icon: const Icon(Icons.refresh_rounded),
+              tooltip: 'Refresh turfs',
+              icon: const Icon(Icons.refresh_rounded, size: 20),
               onPressed: () => ref.invalidate(_adminTurfsProvider),
             ),
           ],
         ),
         body: turfsAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator(color: AppColors.primary)),
-          error: (e, _) => Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('Error: $e'),
-                const Gap(8),
-                ElevatedButton(
-                  onPressed: () => ref.invalidate(_adminTurfsProvider),
-                  child: const Text('Retry'),
-                ),
-              ],
-            ),
+          loading: () => Center(
+            child: CircularProgressIndicator(color: AppColors.accent(context)),
+          ),
+          error: (e, _) => AppErrorWidget(
+            message: 'Failed to load turfs: $e',
+            onRetry: () => ref.invalidate(_adminTurfsProvider),
           ),
           data: (turfs) => RefreshIndicator(
+            color: AppColors.accent(context),
             onRefresh: () async => ref.invalidate(_adminTurfsProvider),
-            child: ListView.builder(
-              padding: const EdgeInsets.all(16),
+            child: ListView.separated(
+              padding: const EdgeInsets.all(20),
               itemCount: turfs.length,
+              separatorBuilder: (_, __) => const Gap(12),
               itemBuilder: (context, i) {
                 final t = turfs[i];
                 final turfId = (t['turfId'] ?? t['id'] ?? '').toString();
@@ -101,139 +116,160 @@ class AdminTurfManagementScreen extends ConsumerWidget {
                 final isVerified = t['isVerified'] ?? t['verified'] ?? false;
                 final isFeatured = t['isFeatured'] ?? t['featured'] ?? false;
 
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    t['turfName']?.toString() ?? 'Turf',
-                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                return Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppColors.cardSurface(context),
+                    borderRadius: BorderRadius.circular(AppRadii.card),
+                    border: Border.all(color: AppColors.hairline(context)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  t['turfName']?.toString() ?? 'Turf',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w500,
+                                    fontSize: 15,
+                                    color: AppColors.inkPrimary(context),
                                   ),
-                                  const Gap(2),
-                                  Text(
-                                    '${t['city'] ?? ''}, ${t['sportType'] ?? ''}',
-                                    style: const TextStyle(fontSize: 13, color: AppColors.textSecondaryLight),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            IconButton(
-                              icon: Icon(
-                                isFeatured ? Icons.star_rounded : Icons.star_border_rounded,
-                                color: isFeatured ? const Color(0xFFFFB300) : AppColors.textHint,
-                                size: 24,
-                              ),
-                              tooltip: isFeatured ? 'Remove Featured' : 'Mark as Featured',
-                              onPressed: () async {
-                                try {
-                                  final dio = ref.read(apiClientProvider);
-                                  await dio.put('/admin/turfs/$turfId/featured',
-                                      queryParameters: {'isFeatured': !isFeatured});
-                                  ref.invalidate(_adminTurfsProvider);
-                                  ref.invalidate(adminStatsProvider);
-                                  if (!context.mounted) return;
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(!isFeatured
-                                          ? '⭐ Turf marked as Featured!'
-                                          : 'Turf removed from Featured'),
-                                    ),
-                                  );
-                                } catch (e) {
-                                  if (!context.mounted) return;
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text('Failed: $e'), backgroundColor: Colors.red),
-                                  );
-                                }
-                              },
-                            ),
-                            Switch(
-                              value: isActive,
-                              activeThumbColor: AppColors.primary,
-                              onChanged: (val) async {
-                                try {
-                                  final dio = ref.read(apiClientProvider);
-                                  await dio.put('/admin/turfs/$turfId/status',
-                                      queryParameters: {'isActive': val});
-                                  ref.invalidate(_adminTurfsProvider);
-                                  ref.invalidate(adminStatsProvider);
-                                  if (!context.mounted) return;
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text('Turf ${val ? 'enabled' : 'disabled'}!')),
-                                  );
-                                } catch (e) {
-                                  if (!context.mounted) return;
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text('Failed to update status: $e'),
-                                      backgroundColor: AppColors.error,
-                                    ),
-                                  );
-                                }
-                              },
-                            ),
-                          ],
-                        ),
-                        const Gap(10),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: (isVerified ? AppColors.success : AppColors.warning)
-                                    .withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    isVerified ? Icons.verified_rounded : Icons.warning_amber_rounded,
-                                    size: 14,
-                                    color: isVerified ? AppColors.success : AppColors.warning,
-                                  ),
-                                  const Gap(6),
-                                  Text(
-                                    isVerified ? 'Verified' : 'Pending Verification',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: isVerified ? AppColors.success : AppColors.warning,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            OutlinedButton.icon(
-                              onPressed: () => _setVerified(context, ref, turfId, !isVerified),
-                              icon: Icon(
-                                isVerified ? Icons.gpp_bad_outlined : Icons.verified_outlined,
-                                size: 16,
-                              ),
-                              label: Text(isVerified ? 'Revoke' : 'Verify Turf'),
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: isVerified ? AppColors.error : AppColors.primary,
-                                side: BorderSide(
-                                  color: isVerified ? AppColors.error : AppColors.primary,
                                 ),
-                                visualDensity: VisualDensity.compact,
-                              ),
+                                const Gap(4),
+                                Text(
+                                  '${t['city'] ?? 'Solapur'} • ${t['sportType'] ?? ''}',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: AppColors.inkSecondary(context),
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
-                      ],
-                    ),
+                          ),
+                          IconButton(
+                            icon: Icon(
+                              isFeatured
+                                  ? Icons.star_rounded
+                                  : Icons.star_border_rounded,
+                              color: isFeatured
+                                  ? AppColors.warning
+                                  : AppColors.inkMuted(context),
+                              size: 20,
+                            ),
+                            tooltip: isFeatured
+                                ? 'Remove featured'
+                                : 'Mark as featured',
+                            onPressed: () async {
+                              try {
+                                final dio = ref.read(apiClientProvider);
+                                await dio.put(
+                                  '/admin/turfs/$turfId/featured',
+                                  queryParameters: {'isFeatured': !isFeatured},
+                                );
+                                ref.invalidate(_adminTurfsProvider);
+                                ref.invalidate(adminStatsProvider);
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      !isFeatured
+                                          ? 'Turf marked as featured'
+                                          : 'Turf removed from featured',
+                                    ),
+                                  ),
+                                );
+                              } catch (e) {
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('Failed: $e'),
+                                    backgroundColor:
+                                        AppColors.negative(context),
+                                  ),
+                                );
+                              }
+                            },
+                          ),
+                          Switch(
+                            value: isActive,
+                            activeTrackColor: AppColors.accent(context),
+                            onChanged: (val) async {
+                              try {
+                                final dio = ref.read(apiClientProvider);
+                                await dio.put(
+                                  '/admin/turfs/$turfId/status',
+                                  queryParameters: {'isActive': val},
+                                );
+                                ref.invalidate(_adminTurfsProvider);
+                                ref.invalidate(adminStatsProvider);
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      'Turf ${val ? 'enabled' : 'disabled'}',
+                                    ),
+                                  ),
+                                );
+                              } catch (e) {
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('Failed to update status: $e'),
+                                    backgroundColor:
+                                        AppColors.negative(context),
+                                  ),
+                                );
+                              }
+                            },
+                          ),
+                        ],
+                      ),
+                      const Gap(12),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          StatusChip(
+                            label: isVerified
+                                ? 'Verified'
+                                : 'Pending verification',
+                            color: isVerified
+                                ? AppColors.positive(context)
+                                : AppColors.warning,
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: () =>
+                                _setVerified(context, ref, turfId, !isVerified),
+                            icon: Icon(
+                              isVerified
+                                  ? Icons.gpp_bad_outlined
+                                  : Icons.verified_outlined,
+                              size: 16,
+                            ),
+                            label: Text(isVerified ? 'Revoke' : 'Verify turf'),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: isVerified
+                                  ? AppColors.negative(context)
+                                  : AppColors.accent(context),
+                              side: BorderSide(
+                                color: isVerified
+                                    ? AppColors.negative(context)
+                                    : AppColors.accent(context),
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius:
+                                    BorderRadius.circular(AppRadii.control),
+                              ),
+                              visualDensity: VisualDensity.compact,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 );
               },

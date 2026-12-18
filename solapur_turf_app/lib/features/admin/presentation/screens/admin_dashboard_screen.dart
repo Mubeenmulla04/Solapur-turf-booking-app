@@ -1,9 +1,9 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:gap/gap.dart';
-import 'package:dio/dio.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
@@ -18,11 +18,12 @@ final adminStatsProvider =
       dio.get('/admin/revenue'),
     ]);
 
-    final statsData = resList[0].data is Map && resList[0].data['data'] is Map 
-        ? resList[0].data['data'] as Map<String, dynamic> 
-        : <String, dynamic>{};
-    final settData = resList[1].data is Map && resList[1].data['data'] is List 
-        ? (resList[1].data['data'] as List).length 
+    final statsData =
+        resList[0].data is Map && resList[0].data['data'] is Map
+            ? resList[0].data['data'] as Map<String, dynamic>
+            : <String, dynamic>{};
+    final settData = resList[1].data is Map && resList[1].data['data'] is List
+        ? (resList[1].data['data'] as List).length
         : 0;
     final revData = resList[2].data is Map && resList[2].data['data'] is Map
         ? resList[2].data['data'] as Map<String, dynamic>
@@ -30,11 +31,12 @@ final adminStatsProvider =
 
     return {
       'totalBookings': statsData['totalBookings']?.toString() ?? '0',
-      'totalRevenue': statsData['totalRevenue'] != null 
-          ? '₹${(double.tryParse(statsData['totalRevenue'].toString()) ?? 0).toStringAsFixed(0)}' 
+      'totalRevenue': statsData['totalRevenue'] != null
+          ? '₹${(double.tryParse(statsData['totalRevenue'].toString()) ?? 0).toStringAsFixed(0)}'
           : '₹0',
       'pendingSettlements': settData.toString(),
-      'pendingOwnerApprovals': statsData['pendingOwnerApprovals']?.toString() ?? '0',
+      'pendingOwnerApprovals':
+          statsData['pendingOwnerApprovals']?.toString() ?? '0',
       'chartData': revData['chartData'] ?? [],
       'averageMonthly': revData['averageMonthly']?.toString() ?? '0',
     };
@@ -57,260 +59,243 @@ class AdminDashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final statsAsync = ref.watch(adminStatsProvider);
     final authState = ref.watch(authNotifierProvider);
-    final adminName = authState.valueOrNull?.user?.fullName.split(' ').first ?? 'Admin';
+    final adminName =
+        authState.valueOrNull?.user?.fullName.split(' ').first ?? 'Admin';
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
+      value: AppColors.overlayStyle(context),
       child: Scaffold(
-      backgroundColor: AppColors.backgroundLight,
-      body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: () async => ref.invalidate(adminStatsProvider),
-          color: AppColors.primary,
-          child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              // â”€â”€ Top Header â”€â”€
-              SliverToBoxAdapter(
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: AppColors.primaryContainer,
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: const Row(
-                                  children: [
-                                    Icon(Icons.shield_rounded, color: AppColors.primary, size: 12),
-                                    Gap(5),
-                                    Text(
-                                      'ADMIN COMMAND CENTER',
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w800,
-                                        color: AppColors.primary,
-                                        letterSpacing: 1,
-                                      ),
+        backgroundColor: AppColors.canvas(context),
+        body: SafeArea(
+          child: RefreshIndicator(
+            onRefresh: () async => ref.invalidate(adminStatsProvider),
+            color: AppColors.accent(context),
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Admin overview',
+                                    style: TextStyle(
+                                      fontSize: 24,
+                                      fontWeight: FontWeight.w500,
+                                      color: AppColors.inkPrimary(context),
                                     ),
-                                  ],
+                                  ),
+                                  const Gap(4),
+                                  Text(
+                                    'Operations & platform console',
+                                    style: TextStyle(
+                                      color: AppColors.inkSecondary(context),
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            GestureDetector(
+                              onTap: () => context.push('/admin/profile'),
+                              child: Container(
+                                width: 44,
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  color: AppColors.cardSurface(context),
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: AppColors.hairline(context),
+                                  ),
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  adminName.isNotEmpty
+                                      ? adminName[0].toUpperCase()
+                                      : 'A',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w500,
+                                    color: AppColors.accent(context),
+                                  ),
                                 ),
                               ),
-                              const Gap(8),
-                              Text(
-                                'Welcome back, $adminName!',
-                                style: const TextStyle(
-                                  fontSize: 26,
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: -0.5,
-                                  color: AppColors.textPrimaryLight,
-                                ),
+                            ),
+                          ],
+                        ),
+                        const Gap(24),
+                        Text(
+                          'Platform metrics',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.inkPrimary(context),
+                          ),
+                        ),
+                        const Gap(12),
+                        statsAsync.when(
+                          loading: () => Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 28),
+                            child: Center(
+                              child: CircularProgressIndicator(
+                                color: AppColors.accent(context),
                               ),
-                              const Gap(4),
-                              const Text(
-                                'All systems are running normally.',
-                                style: TextStyle(color: AppColors.textSecondaryLight, fontSize: 13),
+                            ),
+                          ),
+                          error: (_, __) => const SizedBox.shrink(),
+                          data: (stats) => Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _KpiCard(
+                                      label: 'Total bookings',
+                                      value:
+                                          stats['totalBookings'].toString(),
+                                      icon:
+                                          Icons.confirmation_number_outlined,
+                                      caption: 'All time',
+                                    ),
+                                  ),
+                                  const Gap(12),
+                                  Expanded(
+                                    child: _KpiCard(
+                                      label: 'Pending payouts',
+                                      value: stats['pendingSettlements']
+                                          .toString(),
+                                      icon: Icons.account_balance_outlined,
+                                      caption: 'Needs review',
+                                      valueColor: (int.tryParse(
+                                                      stats['pendingSettlements']
+                                                          .toString()) ??
+                                                  0) >
+                                              0
+                                          ? AppColors.warning
+                                          : null,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const Gap(12),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _KpiCard(
+                                      label: 'Active revenue',
+                                      value: stats['totalRevenue'] ?? '₹0',
+                                      icon: Icons.currency_rupee_rounded,
+                                      caption: 'This month',
+                                      valueColor: AppColors.accent(context),
+                                    ),
+                                  ),
+                                  const Gap(12),
+                                  const Expanded(
+                                    child: _KpiCard(
+                                      label: 'System health',
+                                      value: 'OK',
+                                      icon: Icons.monitor_heart_outlined,
+                                      caption: 'All services up',
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const Gap(20),
+                              _RevenueChart(
+                                chartData:
+                                    stats['chartData'] as List<dynamic>? ??
+                                        [],
                               ),
                             ],
                           ),
-                          GestureDetector(
-                            onTap: () => context.push('/admin/profile'),
-                            child: Container(
-                              padding: const EdgeInsets.all(3),
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(color: AppColors.primaryLight, width: 2),
-                              ),
-                              child: CircleAvatar(
-                                radius: 24,
-                                backgroundColor: AppColors.primaryContainer,
-                                child: Text(
-                                  adminName.isNotEmpty ? adminName[0].toUpperCase() : 'A',
-                                  style: const TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
-                                    color: AppColors.primary,
-                                  ),
-                                ),
-                              ),
-                            ),
+                        ),
+                        const Gap(28),
+                        Text(
+                          'System modules',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.inkPrimary(context),
                           ),
-                        ],
-                      ),
-                      const Gap(28),
-
-                      // â”€â”€ KPI Grid â”€â”€
-                      const Text(
-                        'LIVE PLATFORM METRICS',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.textSecondaryLight,
-                          letterSpacing: 1.5,
                         ),
-                      ),
-                      const Gap(14),
-                      statsAsync.when(
-                        loading: () => const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 30),
-                          child: Center(child: CircularProgressIndicator(color: AppColors.primary)),
-                        ),
-                        error: (_, __) => const SizedBox.shrink(),
-                        data: (stats) => Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: _KpiCard(
-                                    label: 'Total Bookings',
-                                    value: stats['totalBookings'].toString(),
-                                    icon: Icons.confirmation_num_rounded,
-                                    color: AppColors.primary,
-                                    bg: AppColors.primaryContainer,
-                                    trend: 'All time',
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: _KpiCard(
-                                    label: 'Pending Payouts',
-                                    value: stats['pendingSettlements'].toString(),
-                                    icon: Icons.account_balance_rounded,
-                                    color: AppColors.warning,
-                                    bg: AppColors.warning.withValues(alpha: 0.1),
-                                    trend: 'Needs review',
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            Row(
-                              children: [
-                                 Expanded(
-                                  child: _KpiCard(
-                                    label: 'Active Revenue',
-                                    value: stats['totalRevenue'] ?? '₹0',
-                                    icon: Icons.currency_rupee_rounded,
-                                    color: AppColors.success,
-                                    bg: AppColors.success.withValues(alpha: 0.1),
-                                    trend: 'This month',
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                    child: _KpiCard(
-                                      label: 'System Health',
-                                      value: 'OK',
-                                      icon: Icons.monitor_heart_rounded,
-                                      color: AppColors.primary,
-                                      bg: AppColors.primaryContainer,
-                                      trend: 'All services up',
-                                    ),
-                                ),
-                              ],
-                            ),
-                            const Gap(24),
-                            _RevenueChart(chartData: stats['chartData'] as List<dynamic>? ?? []),
-                          ],
-                        ),
-                      ),
-                      const Gap(32),
-
-                      // ── System Modules ──
-                      const Text(
-                        'SYSTEM MODULES',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.textSecondaryLight,
-                          letterSpacing: 1.5,
-                        ),
-                      ),
-                      const Gap(14),
-                    ],
+                        const Gap(12),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-
-              // â”€â”€ Module Tiles â”€â”€
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                sliver: SliverList(
-                  delegate: SliverChildListDelegate([
-                    _AdminActionTile(
-                      title: 'Global Ledger',
-                      subtitle: 'View all platform transactions & bookings',
-                      icon: Icons.receipt_long_rounded,
-                      color: AppColors.primary,
-                      onTap: () => context.push('/admin/bookings'),
-                    ),
-                    const Gap(12),
-                    _AdminActionTile(
-                      title: 'Turf Management',
-                      subtitle: 'Enable, disable, or audit all platform turfs',
-                      icon: Icons.sports_soccer_rounded,
-                      color: AppColors.primary,
-                      onTap: () => context.push('/admin/turfs'),
-                    ),
-                    const Gap(12),
-                    _AdminActionTile(
-                      title: 'Owner Approvals',
-                      subtitle: 'Review & approve new turf registrations',
-                      icon: Icons.verified_user_rounded,
-                      color: AppColors.warning,
-                      onTap: () => context.push('/admin/approvals'),
-                    ),
-                    const Gap(12),
-                    _AdminActionTile(
-                      title: 'Event Management',
-                      subtitle: 'Oversee and audit all tournaments',
-                      icon: Icons.emoji_events_rounded,
-                      color: AppColors.warning,
-                      onTap: () => context.push('/admin/tournaments'),
-                    ),
-                    const Gap(12),
-                    _AdminActionTile(
-                      title: 'Owner Payouts',
-                      subtitle: 'Process pending settlement queues',
-                      icon: Icons.payments_rounded,
-                      color: AppColors.success,
-                      onTap: () => context.push('/admin/settlements'),
-                    ),
-                    const Gap(12),
-                    _AdminActionTile(
-                      title: 'Refunds & Payment Exceptions',
-                      subtitle: 'Approve refunds & reconcile delayed payments',
-                      icon: Icons.currency_rupee_rounded,
-                      color: AppColors.error,
-                      onTap: () => context.push('/admin/refunds'),
-                    ),
-                    const Gap(12),
-                    _AdminActionTile(
-                      title: 'Admin Profile & Settings',
-                      subtitle: 'Manage your admin account & permissions',
-                      icon: Icons.admin_panel_settings_rounded,
-                      color: AppColors.primary,
-                      onTap: () => context.push('/admin/profile'),
-                    ),
-                    const Gap(40),
-                  ]),
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  sliver: SliverList(
+                    delegate: SliverChildListDelegate([
+                      _AdminActionTile(
+                        title: 'Global Ledger',
+                        subtitle:
+                            'View all platform transactions and bookings',
+                        icon: Icons.receipt_long_outlined,
+                        onTap: () => context.push('/admin/bookings'),
+                      ),
+                      const Gap(12),
+                      _AdminActionTile(
+                        title: 'Turf Management',
+                        subtitle:
+                            'Enable, disable, or audit all platform turfs',
+                        icon: Icons.sports_soccer_rounded,
+                        onTap: () => context.push('/admin/turfs'),
+                      ),
+                      const Gap(12),
+                      _AdminActionTile(
+                        title: 'Owner Approvals',
+                        subtitle: 'Review and approve new turf registrations',
+                        icon: Icons.verified_user_outlined,
+                        onTap: () => context.push('/admin/approvals'),
+                      ),
+                      const Gap(12),
+                      _AdminActionTile(
+                        title: 'Event Management',
+                        subtitle: 'Oversee and audit all tournaments',
+                        icon: Icons.emoji_events_outlined,
+                        onTap: () => context.push('/admin/tournaments'),
+                      ),
+                      const Gap(12),
+                      _AdminActionTile(
+                        title: 'Owner Payouts',
+                        subtitle: 'Process pending settlement queues',
+                        icon: Icons.payments_outlined,
+                        onTap: () => context.push('/admin/settlements'),
+                      ),
+                      const Gap(12),
+                      _AdminActionTile(
+                        title: 'Refunds & Payment Exceptions',
+                        subtitle:
+                            'Approve refunds and reconcile delayed payments',
+                        icon: Icons.currency_rupee_rounded,
+                        onTap: () => context.push('/admin/refunds'),
+                      ),
+                      const Gap(12),
+                      _AdminActionTile(
+                        title: 'Admin Profile & Settings',
+                        subtitle: 'Manage your admin account and permissions',
+                        icon: Icons.admin_panel_settings_outlined,
+                        onTap: () => context.push('/admin/profile'),
+                      ),
+                      const Gap(36),
+                    ]),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
-    ),
     );
   }
 }
@@ -319,64 +304,70 @@ class _KpiCard extends StatelessWidget {
   final String label;
   final String value;
   final IconData icon;
-  final Color color;
-  final Color bg;
-  final String trend;
+  final String caption;
+  final Color? valueColor;
 
   const _KpiCard({
     required this.label,
     required this.value,
     required this.icon,
-    required this.color,
-    required this.bg,
-    required this.trend,
+    required this.caption,
+    this.valueColor,
   });
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 120,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: color.withValues(alpha: 0.15)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Icon(icon, color: color, size: 22),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  value,
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w900,
-                    color: color,
-                    letterSpacing: -0.3,
-                  ),
+    return Container(
+      constraints: const BoxConstraints(minHeight: 120),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.cardSurface(context),
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        border: Border.all(color: AppColors.hairline(context)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Icon(
+            icon,
+            color: AppColors.inkSecondary(context),
+            size: 20,
+          ),
+          const Gap(12),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                value,
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
+                  color: valueColor ?? AppColors.inkPrimary(context),
+                  fontFeatures: kTabularNums,
                 ),
-                Text(
-                  label,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textSecondaryLight,
-                  ),
+              ),
+              const Gap(2),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.inkSecondary(context),
                 ),
-                Text(
-                  trend,
-                  style: TextStyle(fontSize: 10, color: color.withValues(alpha: 0.65)),
+              ),
+              Text(
+                caption,
+                style: TextStyle(
+                  fontSize: 11,
+                  color: AppColors.inkMuted(context),
                 ),
-              ],
-            ),
-          ],
-        ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -386,59 +377,73 @@ class _AdminActionTile extends StatelessWidget {
   final String title;
   final String subtitle;
   final IconData icon;
-  final Color color;
   final VoidCallback onTap;
 
   const _AdminActionTile({
     required this.title,
     required this.subtitle,
     required this.icon,
-    required this.color,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return InkWell(
+      borderRadius: BorderRadius.circular(AppRadii.card),
       onTap: () {
         HapticFeedback.selectionClick();
         onTap();
       },
       child: Container(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: AppColors.surfaceLight,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppColors.dividerLight),
-          boxShadow: const [
-            BoxShadow(color: AppColors.shadowLight, blurRadius: 10, offset: Offset(0, 4))
-          ],
+          color: AppColors.cardSurface(context),
+          borderRadius: BorderRadius.circular(AppRadii.card),
+          border: Border.all(color: AppColors.hairline(context)),
         ),
         child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(16),
+                color: AppColors.raised(context),
+                borderRadius: BorderRadius.circular(AppRadii.control),
               ),
-              child: Icon(icon, color: color, size: 26),
+              child: Icon(
+                icon,
+                color: AppColors.accent(context),
+                size: 20,
+              ),
             ),
             const Gap(16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title,
-                      style: const TextStyle(
-                          fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimaryLight)),
-                  const Gap(3),
-                  Text(subtitle,
-                      style: const TextStyle(fontSize: 12, color: AppColors.textSecondaryLight)),
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.inkPrimary(context),
+                    ),
+                  ),
+                  const Gap(2),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppColors.inkSecondary(context),
+                    ),
+                  ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: AppColors.textHint),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 20,
+              color: AppColors.inkMuted(context),
+            ),
           ],
         ),
       ),
@@ -464,27 +469,19 @@ class _RevenueChartState extends State<_RevenueChart> {
       return const SizedBox.shrink();
     }
 
-    // Find max value for scaling
     double maxVal = 0.0;
-    for (var item in widget.chartData) {
+    for (final item in widget.chartData) {
       final val = double.tryParse(item['revenue']?.toString() ?? '0') ?? 0.0;
       if (val > maxVal) maxVal = val;
     }
     if (maxVal == 0.0) maxVal = 1.0;
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surfaceLight,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.dividerLight),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.shadowLight.withValues(alpha: 0.04),
-            blurRadius: 20,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        color: AppColors.cardSurface(context),
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        border: Border.all(color: AppColors.hairline(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -492,54 +489,62 @@ class _RevenueChartState extends State<_RevenueChart> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'REVENUE ANALYTICS',
+              Text(
+                'Revenue trend',
                 style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textSecondaryLight,
-                  letterSpacing: 1.1,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.inkPrimary(context),
                 ),
               ),
               if (_selectedBarIndex != -1)
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 150),
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
-                    color: AppColors.success.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(6),
+                    color: AppColors.accentSoft(context),
+                    borderRadius: BorderRadius.circular(AppRadii.tag),
                   ),
                   child: Text(
                     '₹${double.parse(widget.chartData[_selectedBarIndex]['revenue'].toString()).toStringAsFixed(0)}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.success,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.accent(context),
+                      fontFeatures: kTabularNums,
                     ),
                   ),
                 ),
             ],
           ),
-          const Gap(24),
+          const Gap(20),
           SizedBox(
-            height: 160,
+            height: 152,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               crossAxisAlignment: CrossAxisAlignment.end,
               children: List.generate(widget.chartData.length, (index) {
                 final item = widget.chartData[index];
-                final revenue = double.tryParse(item['revenue']?.toString() ?? '0') ?? 0.0;
+                final revenue =
+                    double.tryParse(item['revenue']?.toString() ?? '0') ?? 0.0;
                 final percentage = revenue / maxVal;
-                final barHeight = percentage * 120.0; // Max height 120
+                final barHeight = percentage * 116.0;
                 final monthStr = item['month']?.toString() ?? '';
                 final shortMonth = monthStr.split(' ').first;
                 final isSelected = _selectedBarIndex == index;
+                final isPeak = revenue > 0 && (revenue - maxVal).abs() < 0.01;
+                final highlight =
+                    isSelected || (_selectedBarIndex == -1 && isPeak);
 
                 return Expanded(
                   child: GestureDetector(
-                    onTapDown: (_) => setState(() => _selectedBarIndex = index),
+                    onTapDown: (_) =>
+                        setState(() => _selectedBarIndex = index),
                     onTapUp: (_) => setState(() => _selectedBarIndex = -1),
-                    onTapCancel: () => setState(() => _selectedBarIndex = -1),
+                    onTapCancel: () =>
+                        setState(() => _selectedBarIndex = -1),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
@@ -547,37 +552,32 @@ class _RevenueChartState extends State<_RevenueChart> {
                           child: Align(
                             alignment: Alignment.bottomCenter,
                             child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 300),
-                              curve: Curves.easeOutCubic,
+                              duration: AppMotion.menu,
+                              curve: AppMotion.curve,
                               width: 24,
-                              height: barHeight < 8 ? 8 : barHeight,
+                              height: barHeight < 6 ? 6 : barHeight,
                               decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: isSelected
-                                      ? [AppColors.success, AppColors.success.withValues(alpha: 0.7)]
-                                      : [AppColors.primary, AppColors.primary.withValues(alpha: 0.6)],
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
+                                color: highlight
+                                    ? AppColors.accent(context)
+                                    : AppColors.inkMuted(context)
+                                        .withValues(alpha: 0.25),
+                                borderRadius: const BorderRadius.vertical(
+                                  top: Radius.circular(AppRadii.tag),
                                 ),
-                                borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
-                                boxShadow: [
-                                  if (isSelected)
-                                    BoxShadow(
-                                      color: AppColors.success.withValues(alpha: 0.3),
-                                      blurRadius: 8,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                ],
                               ),
                             ),
                           ),
                         ),
                         const Gap(8),
-                        Text( shortMonth,
+                        Text(
+                          shortMonth,
                           style: TextStyle(
                             fontSize: 10,
-                            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                            color: isSelected ? AppColors.textPrimaryLight : AppColors.textSecondaryLight,
+                            fontWeight:
+                                highlight ? FontWeight.w500 : FontWeight.w400,
+                            color: highlight
+                                ? AppColors.inkPrimary(context)
+                                : AppColors.inkMuted(context),
                           ),
                         ),
                       ],

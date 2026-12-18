@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_widgets.dart';
 import '../providers/admin_providers.dart';
 
 class AdminAuditLogScreen extends ConsumerWidget {
@@ -12,54 +13,51 @@ class AdminAuditLogScreen extends ConsumerWidget {
     final logsAsync = ref.watch(adminAuditLogProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
+      backgroundColor: AppColors.canvas(context),
       appBar: AppBar(
-        title: const Text('Audit Log',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-        backgroundColor: const Color(0xFF1E293B),
-        foregroundColor: Colors.white,
+        title: Text(
+          'Audit Log',
+          style: TextStyle(
+            fontWeight: FontWeight.w500,
+            fontSize: 18,
+            color: AppColors.inkPrimary(context),
+          ),
+        ),
+        backgroundColor: AppColors.canvas(context),
+        foregroundColor: AppColors.inkPrimary(context),
         elevation: 0,
+        scrolledUnderElevation: 0,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(height: 1, color: AppColors.hairline(context)),
+        ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh_rounded),
+            tooltip: 'Refresh audit log',
+            icon: const Icon(Icons.refresh_rounded, size: 20),
             onPressed: () => ref.invalidate(adminAuditLogProvider),
           ),
         ],
       ),
       body: logsAsync.when(
-        loading: () => const Center(
-            child: CircularProgressIndicator(color: AppColors.primary)),
-        error: (_, __) => Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.error_outline_rounded,
-                  size: 48, color: AppColors.error),
-              const Gap(12),
-              const Text('Failed to load audit log'),
-              const Gap(8),
-              TextButton(
-                  onPressed: () => ref.invalidate(adminAuditLogProvider),
-                  child: const Text('Retry')),
-            ],
-          ),
+        loading: () => Center(
+          child: CircularProgressIndicator(color: AppColors.accent(context)),
+        ),
+        error: (_, __) => AppErrorWidget(
+          message: 'Failed to load audit log.',
+          onRetry: () => ref.invalidate(adminAuditLogProvider),
         ),
         data: (logs) {
           if (logs.isEmpty) {
-            return Center(
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.history_rounded,
-                    size: 64,
-                    color: AppColors.textSecondaryLight.withValues(alpha: 0.3)),
-                const Gap(12),
-                const Text('No audit logs yet',
-                    style: TextStyle(color: AppColors.textSecondaryLight)),
-              ]),
+            return const EmptyStateWidget(
+              icon: Icons.history_rounded,
+              title: 'No audit logs yet',
+              subtitle: 'Administrative actions and system events appear here.',
             );
           }
 
           return RefreshIndicator(
-            color: AppColors.primary,
+            color: AppColors.accent(context),
             onRefresh: () async => ref.invalidate(adminAuditLogProvider),
             child: ListView.builder(
               padding: const EdgeInsets.all(20),
@@ -71,35 +69,39 @@ class AdminAuditLogScreen extends ConsumerWidget {
                 final timestamp = log['timestamp']?.toString() ?? '';
 
                 final isAdmin = actor == 'ADMIN';
-                final color = isAdmin ? AppColors.primary : const Color(0xFF6366F1);
-                final icon =
-                    isAdmin ? Icons.admin_panel_settings_rounded : Icons.computer_rounded;
+                final color = isAdmin
+                    ? AppColors.accent(context)
+                    : AppColors.inkSecondary(context);
+                final icon = isAdmin
+                    ? Icons.admin_panel_settings_outlined
+                    : Icons.dns_outlined;
 
                 return Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Timeline line
                     Column(
                       children: [
                         Container(
                           width: 36,
                           height: 36,
                           decoration: BoxDecoration(
-                            color: color.withValues(alpha: 0.12),
+                            color: AppColors.raised(context),
                             shape: BoxShape.circle,
+                            border: Border.all(
+                              color: AppColors.hairline(context),
+                            ),
                           ),
                           child: Icon(icon, color: color, size: 18),
                         ),
                         if (i < logs.length - 1)
                           Container(
-                            width: 2,
-                            height: 52,
-                            color: AppColors.dividerLight,
+                            width: 1,
+                            height: 48,
+                            color: AppColors.hairline(context),
                           ),
                       ],
                     ),
-                    const Gap(14),
-                    // Content
+                    const Gap(12),
                     Expanded(
                       child: Padding(
                         padding: const EdgeInsets.only(bottom: 20),
@@ -108,34 +110,27 @@ class AdminAuditLogScreen extends ConsumerWidget {
                           children: [
                             Row(
                               children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 8, vertical: 3),
-                                  decoration: BoxDecoration(
-                                    color: color.withValues(alpha: 0.1),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(actor,
-                                      style: TextStyle(
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.w800,
-                                          color: color)),
-                                ),
+                                StatusChip(label: actor, color: color),
                                 const Spacer(),
                                 Text(
                                   _formatTimestamp(timestamp),
-                                  style: const TextStyle(
-                                      fontSize: 10,
-                                      color: AppColors.textSecondaryLight),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.inkMuted(context),
+                                    fontFeatures: kTabularNums,
+                                  ),
                                 ),
                               ],
                             ),
                             const Gap(6),
-                            Text(action,
-                                style: const TextStyle(
-                                    fontSize: 13,
-                                    color: AppColors.textPrimaryLight,
-                                    fontWeight: FontWeight.w500)),
+                            Text(
+                              action,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: AppColors.inkPrimary(context),
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -154,9 +149,19 @@ class AdminAuditLogScreen extends ConsumerWidget {
     if (ts.isEmpty) return '';
     try {
       final dt = DateTime.parse(ts);
-      final months = [
-        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+      const months = [
+        'Jan',
+        'Feb',
+        'Mar',
+        'Apr',
+        'May',
+        'Jun',
+        'Jul',
+        'Aug',
+        'Sep',
+        'Oct',
+        'Nov',
+        'Dec',
       ];
       return '${months[dt.month - 1]} ${dt.day}, ${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
     } catch (_) {

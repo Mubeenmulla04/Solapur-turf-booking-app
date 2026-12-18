@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:gap/gap.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../providers/review_provider.dart';
@@ -35,9 +35,12 @@ class _SubmitReviewScreenState extends ConsumerState<SubmitReviewScreen>
     super.initState();
     _animController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 400),
+      duration: AppMotion.enter,
     );
-    _fadeAnim = CurvedAnimation(parent: _animController, curve: Curves.easeOut);
+    _fadeAnim = CurvedAnimation(
+      parent: _animController,
+      curve: AppMotion.curve,
+    );
     _animController.forward();
   }
 
@@ -52,7 +55,7 @@ class _SubmitReviewScreenState extends ConsumerState<SubmitReviewScreen>
     if (_rating == 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please select a star rating'),
+          content: Text('Select a star rating'),
           backgroundColor: AppColors.warning,
           behavior: SnackBarBehavior.floating,
         ),
@@ -74,9 +77,9 @@ class _SubmitReviewScreenState extends ConsumerState<SubmitReviewScreen>
       data: (_) {
         HapticFeedback.heavyImpact();
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Review submitted! Thank you 🙌'),
-            backgroundColor: AppColors.success,
+          SnackBar(
+            content: const Text('Review submitted'),
+            backgroundColor: AppColors.positive(context),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -87,7 +90,7 @@ class _SubmitReviewScreenState extends ConsumerState<SubmitReviewScreen>
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(e.toString()),
-            backgroundColor: AppColors.error,
+            backgroundColor: AppColors.negative(context),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -97,35 +100,26 @@ class _SubmitReviewScreenState extends ConsumerState<SubmitReviewScreen>
   }
 
   String _getRatingLabel(int rating) => switch (rating) {
-        1 => 'Poor 😞',
-        2 => 'Below Average 😕',
-        3 => 'Average 😐',
-        4 => 'Good 😊',
-        5 => 'Excellent 🔥',
-        _ => 'Tap to rate',
+        1 => 'Poor',
+        2 => 'Below average',
+        3 => 'Average',
+        4 => 'Good',
+        5 => 'Excellent',
+        _ => 'Tap a star to rate',
       };
 
   @override
   Widget build(BuildContext context) {
     final reviewState = ref.watch(reviewNotifierProvider);
     final isLoading = reviewState.isLoading;
+    final accent = AppColors.accent(context);
+    final inkPrimary = AppColors.inkPrimary(context);
+    final inkSecondary = AppColors.inkSecondary(context);
+    final inkMuted = AppColors.inkMuted(context);
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
-      appBar: AppBar(
-        elevation: 0,
-        backgroundColor: AppColors.backgroundLight,
-        iconTheme: const IconThemeData(color: AppColors.textPrimaryLight),
-        centerTitle: true,
-        title: const Text(
-          'Write a Review',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: AppColors.textPrimaryLight,
-          ),
-        ),
-      ),
+      backgroundColor: AppColors.canvas(context),
+      appBar: AppBar(title: const Text('Write a review')),
       body: FadeTransition(
         opacity: _fadeAnim,
         child: SafeArea(
@@ -136,56 +130,43 @@ class _SubmitReviewScreenState extends ConsumerState<SubmitReviewScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // ── Turf Info Header ──────────────────────────────────────
                   Container(
-                    padding: const EdgeInsets.all(20),
+                    padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          AppColors.primaryContainer.withValues(alpha: 0.5),
-                          AppColors.primaryContainer.withValues(alpha: 0.2),
-                        ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+                      color: AppColors.cardSurface(context),
+                      borderRadius: BorderRadius.circular(AppRadii.card),
+                      border: Border.all(color: AppColors.hairline(context)),
                     ),
                     child: Row(
                       children: [
                         Container(
-                          width: 56,
-                          height: 56,
+                          width: 48,
+                          height: 48,
                           decoration: BoxDecoration(
-                            color: AppColors.primary.withValues(alpha: 0.1),
-                            shape: BoxShape.circle,
+                            color: AppColors.accentSoft(context),
+                            borderRadius:
+                                BorderRadius.circular(AppRadii.control),
                           ),
-                          child: const Icon(
-                            Icons.sports_soccer_rounded,
-                            color: AppColors.primary,
-                            size: 28,
-                          ),
+                          child: Icon(Icons.sports_soccer_rounded,
+                              color: accent, size: 22),
                         ),
                         const Gap(16),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'You played at',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: AppColors.textSecondaryLight,
-                                ),
+                              Text(
+                                'Venue played',
+                                style:
+                                    TextStyle(fontSize: 12, color: inkSecondary),
                               ),
                               const Gap(4),
                               Text(
                                 widget.turfName,
-                                style: const TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.textPrimaryLight,
-                                  letterSpacing: -0.3,
+                                style: TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w500,
+                                  color: inkPrimary,
                                 ),
                               ),
                             ],
@@ -194,20 +175,16 @@ class _SubmitReviewScreenState extends ConsumerState<SubmitReviewScreen>
                       ],
                     ),
                   ),
-
-                  const Gap(40),
-
-                  // ── Star Rating Section ───────────────────────────────────
-                  const Text(
-                    'Your Rating',
+                  const Gap(32),
+                  Text(
+                    'Rating',
                     style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimaryLight,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: inkPrimary,
                     ),
                   ),
                   const Gap(16),
-
                   Center(
                     child: Column(
                       children: [
@@ -215,64 +192,61 @@ class _SubmitReviewScreenState extends ConsumerState<SubmitReviewScreen>
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: List.generate(5, (index) {
                             final starIndex = index + 1;
-                            final filled = starIndex <= (_hoveredRating > 0 ? _hoveredRating : _rating);
+                            final filled = starIndex <=
+                                (_hoveredRating > 0 ? _hoveredRating : _rating);
                             return GestureDetector(
                               onTap: () {
                                 HapticFeedback.selectionClick();
                                 setState(() => _rating = starIndex);
                               },
-                              onTapDown: (_) => setState(() => _hoveredRating = starIndex),
-                              onTapUp: (_) => setState(() => _hoveredRating = 0),
+                              onTapDown: (_) =>
+                                  setState(() => _hoveredRating = starIndex),
+                              onTapUp: (_) =>
+                                  setState(() => _hoveredRating = 0),
                               child: Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 6),
-                                child: AnimatedSwitcher(
-                                  duration: const Duration(milliseconds: 150),
-                                  child: Icon(
-                                    filled ? Icons.star_rounded : Icons.star_outline_rounded,
-                                    key: ValueKey(filled),
-                                    size: 48,
-                                    color: filled ? AppColors.warning : AppColors.textHint,
-                                  ),
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 6),
+                                child: Icon(
+                                  filled
+                                      ? Icons.star_rounded
+                                      : Icons.star_outline_rounded,
+                                  size: 40,
+                                  color: filled ? AppColors.warning : inkMuted,
                                 ),
                               ),
                             );
                           }),
                         ),
                         const Gap(12),
-                        AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 200),
-                          child: Text(
-                            _getRatingLabel(_hoveredRating > 0 ? _hoveredRating : _rating),
-                            key: ValueKey(_hoveredRating > 0 ? _hoveredRating : _rating),
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                              color: _rating > 0
-                                  ? (_rating >= 4 ? AppColors.success : AppColors.warning)
-                                  : AppColors.textHint,
-                            ),
+                        Text(
+                          _getRatingLabel(
+                              _hoveredRating > 0 ? _hoveredRating : _rating),
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w500,
+                            color: _rating > 0
+                                ? (_rating >= 4
+                                    ? AppColors.positive(context)
+                                    : AppColors.warning)
+                                : inkMuted,
                           ),
                         ),
                       ],
                     ),
                   ),
-
-                  const Gap(40),
-
-                  // ── Comment Section ───────────────────────────────────────
-                  const Text(
-                    'Your Experience',
+                  const Gap(32),
+                  Text(
+                    'Review details',
                     style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimaryLight,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: inkPrimary,
                     ),
                   ),
                   const Gap(12),
-
                   AppTextField(
-                    label: 'Write your review',
-                    hint: 'Describe the pitch quality, facilities, and overall experience...',
+                    label: 'Your review',
+                    hint: 'Describe the pitch surface, lighting, and facilities',
                     controller: _commentCtrl,
                     maxLines: 5,
                     enabled: !isLoading,
@@ -280,79 +254,47 @@ class _SubmitReviewScreenState extends ConsumerState<SubmitReviewScreen>
                     validator: (v) {
                       final trimmed = v?.trim() ?? '';
                       if (trimmed.isEmpty) return 'Review is required';
-                      if (trimmed.length < 10) return 'Review must be at least 10 characters';
-                      if (trimmed.length > 1000) return 'Review cannot exceed 1000 characters';
+                      if (trimmed.length < 10) {
+                        return 'Review must be at least 10 characters';
+                      }
+                      if (trimmed.length > 1000) {
+                        return 'Review cannot exceed 1000 characters';
+                      }
                       return null;
                     },
                   ),
-
-                  const Gap(12),
-
+                  const Gap(8),
                   Align(
                     alignment: Alignment.centerRight,
                     child: Text(
                       '${_commentCtrl.text.length} characters',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: AppColors.textHint,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontFeatures: kTabularNums,
+                        color: inkMuted,
                       ),
                     ),
                   ),
-
-                  const Gap(40),
-
-                  // ── Submit CTA ─────────────────────────────────────────────
+                  const Gap(32),
                   ElevatedButton(
                     onPressed: isLoading ? null : _submit,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.5),
-                      padding: const EdgeInsets.symmetric(vertical: 18),
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                    ),
                     child: isLoading
                         ? const SizedBox(
-                            height: 24,
-                            width: 24,
+                            height: 20,
+                            width: 20,
                             child: CircularProgressIndicator(
                               color: Colors.white,
                               strokeWidth: 2,
                             ),
                           )
-                        : const Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.star_rounded, color: Colors.white, size: 20),
-                              Gap(10),
-                              Text(
-                                'Submit Review',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ],
-                          ),
+                        : const Text('Submit Review'),
                   ),
-
-                  const Gap(24),
-
-                  // ── Disclaimer ─────────────────────────────────────────────
-                  const Text(
-                    'Your review helps other players find great turfs. We verify reviews based on completed bookings.',
+                  const Gap(16),
+                  Text(
+                    'Reviews are verified against completed bookings.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textHint,
-                      height: 1.5,
-                    ),
+                    style: TextStyle(fontSize: 12, color: inkMuted),
                   ),
-
-                  const Gap(20),
                 ],
               ),
             ),

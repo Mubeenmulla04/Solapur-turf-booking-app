@@ -8,122 +8,133 @@ class AdminHelpSupportScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
+      backgroundColor: AppColors.canvas(context),
       appBar: AppBar(
-        title: const Text('Help & Support',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-        backgroundColor: const Color(0xFF0F766E),
-        foregroundColor: Colors.white,
+        title: Text(
+          'Help & Support',
+          style: TextStyle(
+            fontWeight: FontWeight.w500,
+            fontSize: 18,
+            color: AppColors.inkPrimary(context),
+          ),
+        ),
+        backgroundColor: AppColors.canvas(context),
+        foregroundColor: AppColors.inkPrimary(context),
         elevation: 0,
+        scrolledUnderElevation: 0,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(height: 1, color: AppColors.hairline(context)),
+        ),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // ── Hero Banner ──
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF064E3B), Color(0xFF0E7C61)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(24),
+                color: AppColors.surfaceDark,
+                borderRadius: BorderRadius.circular(AppRadii.panel),
               ),
               child: const Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.support_agent_rounded,
-                      color: Colors.white, size: 36),
+                  Icon(
+                    Icons.support_agent_rounded,
+                    color: AppColors.primaryLight,
+                    size: 28,
+                  ),
                   Gap(12),
-                  Text('Admin Support Center',
-                      style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 20)),
+                  Text(
+                    'Admin Support Center',
+                    style: TextStyle(
+                      color: AppColors.textPrimaryDark,
+                      fontWeight: FontWeight.w500,
+                      fontSize: 18,
+                    ),
+                  ),
                   Gap(6),
                   Text(
-                    'Architecture documentation and vendor contacts for the Solapur Turf platform.',
-                    style: TextStyle(color: Colors.white70, fontSize: 13, height: 1.5),
+                    'Architecture overview and operations contacts for the Solapur Turf platform.',
+                    style: TextStyle(
+                      color: AppColors.textSecondaryDark,
+                      fontSize: 13,
+                      height: 1.5,
+                    ),
                   ),
                 ],
               ),
             ),
-            const Gap(28),
-
-            // ── Architecture Overview ──
+            const Gap(24),
             const _SectionHeader(
-                label: 'SYSTEM ARCHITECTURE', icon: Icons.account_tree_rounded),
-            const Gap(14),
-            _InfoCard(
+              label: 'System architecture',
+              icon: Icons.account_tree_outlined,
+            ),
+            const Gap(12),
+            const _InfoCard(
               icon: Icons.phone_android_rounded,
-              title: 'Flutter Frontend',
-              subtitle: 'Cross-platform mobile app (Android & iOS)',
+              title: 'Flutter application',
+              subtitle: 'Cross-platform mobile app',
               detail: 'Flutter 3.x · Riverpod · GoRouter · Dio',
-              color: const Color(0xFF0EA5E9),
             ),
-            const Gap(10),
-            _InfoCard(
-              icon: Icons.storage_rounded,
-              title: 'Spring Boot Backend',
-              subtitle: 'REST API server with JWT authentication',
-              detail: 'Java 17 · Spring Boot 3 · Spring Security · JPA',
-              color: const Color(0xFF6366F1),
+            const Gap(12),
+            const _InfoCard(
+              icon: Icons.dns_outlined,
+              title: 'Spring Boot API',
+              subtitle: 'REST backend with JWT authentication',
+              detail: 'Java 21 · Spring Boot 3 · Spring Security · JPA',
             ),
-            const Gap(10),
-            _InfoCard(
-              icon: Icons.data_usage_rounded,
-              title: 'PostgreSQL Database',
-              subtitle: 'Relational data storage',
-              detail: 'PostgreSQL 15 · Flyway migrations · UUID primary keys',
-              color: AppColors.success,
+            const Gap(12),
+            const _InfoCard(
+              icon: Icons.storage_outlined,
+              title: 'PostgreSQL database',
+              subtitle: 'Relational ledger storage',
+              detail: 'PostgreSQL · Flyway migrations · UUID keys',
             ),
-            const Gap(10),
-            _InfoCard(
-              icon: Icons.cloud_rounded,
-              title: 'Razorpay Gateway',
-              subtitle: 'Payment processing',
-              detail: 'Test mode · Webhook integration ready',
-              color: AppColors.warning,
+            const Gap(12),
+            const _InfoCard(
+              icon: Icons.payments_outlined,
+              title: 'Razorpay gateway',
+              subtitle: 'Online booking payment processing',
+              detail: 'Test mode · Webhook signature verification',
             ),
-            const Gap(28),
-
-            // ── Quick Help ──
+            const Gap(24),
             const _SectionHeader(
-                label: 'QUICK HELP', icon: Icons.help_outline_rounded),
-            const Gap(14),
-            ..._faqs.map((faq) => _FaqTile(
-                  question: faq['q']!,
-                  answer: faq['a']!,
-                )),
-            const Gap(28),
-
-            // ── Contact ──
+              label: 'Quick help',
+              icon: Icons.help_outline_rounded,
+            ),
+            const Gap(12),
+            ..._faqs.map(
+              (faq) => _FaqTile(question: faq['q']!, answer: faq['a']!),
+            ),
+            const Gap(24),
             const _SectionHeader(
-                label: 'VENDOR CONTACTS', icon: Icons.contact_phone_rounded),
-            const Gap(14),
-            _ContactTile(
-              name: 'Platform Support',
+              label: 'Vendor contacts',
+              icon: Icons.contact_phone_outlined,
+            ),
+            const Gap(12),
+            const _ContactTile(
+              name: 'Platform support',
               email: 'support@solapurturf.com',
-              role: 'General enquiries & technical issues',
+              role: 'General enquiries and technical issues',
               icon: Icons.email_outlined,
             ),
-            const Gap(10),
-            _ContactTile(
-              name: 'Razorpay Support',
+            const Gap(12),
+            const _ContactTile(
+              name: 'Razorpay support',
               email: 'support.razorpay.com',
-              role: 'Payment gateway issues',
-              icon: Icons.payment_rounded,
+              role: 'Payment gateway and refund reconciliation',
+              icon: Icons.payment_outlined,
             ),
-            const Gap(10),
-            _ContactTile(
-              name: 'Infrastructure / DevOps',
+            const Gap(12),
+            const _ContactTile(
+              name: 'Infrastructure',
               email: 'devops@solapurturf.com',
-              role: 'Server uptime & deployment issues',
-              icon: Icons.dns_rounded,
+              role: 'Server health and database operations',
+              icon: Icons.dns_outlined,
             ),
             const Gap(24),
           ],
@@ -136,22 +147,22 @@ class AdminHelpSupportScreen extends StatelessWidget {
     {
       'q': 'How do I reset a user\'s password?',
       'a':
-          'Go to User Management, tap on the user, and use the "Reset Password" option. An OTP will be sent to their registered email.',
+          'Users can request an OTP reset from the sign-in screen. Admins can also suspend or inspect accounts in User Management.',
     },
     {
       'q': 'How does the commission system work?',
       'a':
-          'Set the commission percentage in Platform Settings. That % is deducted from each booking amount before the turf owner receives their settlement.',
+          'Set the commission percentage in Platform Settings. That percentage is deducted from captured booking amounts before owner settlements are queued.',
     },
     {
       'q': 'What does Maintenance Mode do?',
       'a':
-          'When Maintenance Mode is ON, new user registrations and bookings are paused. Existing sessions remain active.',
+          'When Maintenance Mode is active, new user registrations and bookings are paused while existing sessions remain active.',
     },
     {
-      'q': 'How to approve a new turf listing?',
+      'q': 'How do I approve a new turf listing?',
       'a':
-          'The turf approval workflow is handled via the Owner portal. Owners submit listings and the admin receives a notification for review via the Bookings module.',
+          'Review pending owner accounts under Owner Approvals, then verify and publish submitted turfs under Turf Management.',
     },
   ];
 }
@@ -165,14 +176,16 @@ class _SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, color: AppColors.textSecondaryLight, size: 15),
+        Icon(icon, color: AppColors.inkSecondary(context), size: 18),
         const Gap(8),
-        Text(label,
-            style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textSecondaryLight,
-                letterSpacing: 1.5)),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+            color: AppColors.inkSecondary(context),
+          ),
+        ),
       ],
     );
   }
@@ -183,14 +196,12 @@ class _InfoCard extends StatelessWidget {
   final String title;
   final String subtitle;
   final String detail;
-  final Color color;
 
   const _InfoCard({
     required this.icon,
     required this.title,
     required this.subtitle,
     required this.detail,
-    required this.color,
   });
 
   @override
@@ -198,49 +209,59 @@ class _InfoCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surfaceLight,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.dividerLight),
-        boxShadow: const [
-          BoxShadow(
-              color: AppColors.shadowLight, blurRadius: 6, offset: Offset(0, 2)),
-        ],
+        color: AppColors.cardSurface(context),
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        border: Border.all(color: AppColors.hairline(context)),
       ),
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(12),
+              color: AppColors.raised(context),
+              borderRadius: BorderRadius.circular(AppRadii.control),
             ),
-            child: Icon(icon, color: color, size: 22),
+            child: Icon(icon, color: AppColors.accent(context), size: 20),
           ),
-          const Gap(14),
+          const Gap(12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title,
-                    style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
-                        color: AppColors.textPrimaryLight)),
-                const Gap(2),
-                Text(subtitle,
-                    style: const TextStyle(
-                        fontSize: 12, color: AppColors.textSecondaryLight)),
-                const Gap(4),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(6),
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w500,
+                    fontSize: 14,
+                    color: AppColors.inkPrimary(context),
                   ),
-                  child: Text(detail,
-                      style: TextStyle(
-                          fontSize: 10, fontWeight: FontWeight.w600, color: color)),
+                ),
+                const Gap(2),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.inkSecondary(context),
+                  ),
+                ),
+                const Gap(6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.raised(context),
+                    borderRadius: BorderRadius.circular(AppRadii.tag),
+                  ),
+                  child: Text(
+                    detail,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.inkSecondary(context),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -268,36 +289,44 @@ class _FaqTileState extends State<_FaqTile> {
     return GestureDetector(
       onTap: () => setState(() => _open = !_open),
       child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
+        margin: const EdgeInsets.only(bottom: 12),
         decoration: BoxDecoration(
-          color: AppColors.surfaceLight,
-          borderRadius: BorderRadius.circular(14),
+          color: AppColors.cardSurface(context),
+          borderRadius: BorderRadius.circular(AppRadii.card),
           border: Border.all(
-              color: _open
-                  ? AppColors.primary.withValues(alpha: 0.4)
-                  : AppColors.dividerLight),
+            color: _open
+                ? AppColors.accent(context)
+                : AppColors.hairline(context),
+          ),
         ),
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(16),
               child: Row(
                 children: [
-                  const Icon(Icons.question_mark_rounded,
-                      color: AppColors.primary, size: 16),
-                  const Gap(10),
+                  Icon(
+                    Icons.help_outline_rounded,
+                    color: AppColors.accent(context),
+                    size: 18,
+                  ),
+                  const Gap(12),
                   Expanded(
-                    child: Text(widget.question,
-                        style: const TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 13,
-                            color: AppColors.textPrimaryLight)),
+                    child: Text(
+                      widget.question,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w500,
+                        fontSize: 13,
+                        color: AppColors.inkPrimary(context),
+                      ),
+                    ),
                   ),
                   Icon(
                     _open
                         ? Icons.keyboard_arrow_up_rounded
                         : Icons.keyboard_arrow_down_rounded,
-                    color: AppColors.textSecondaryLight,
+                    size: 20,
+                    color: AppColors.inkSecondary(context),
                   ),
                 ],
               ),
@@ -305,12 +334,15 @@ class _FaqTileState extends State<_FaqTile> {
             if (_open)
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-                child: Text(widget.answer,
-                    style: const TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textSecondaryLight,
-                        height: 1.5)),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Text(
+                  widget.answer,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.inkSecondary(context),
+                    height: 1.5,
+                  ),
+                ),
               ),
           ],
         ),
@@ -337,40 +369,50 @@ class _ContactTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surfaceLight,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.dividerLight),
+        color: AppColors.cardSurface(context),
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        border: Border.all(color: AppColors.hairline(context)),
       ),
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: AppColors.primaryContainer,
-              borderRadius: BorderRadius.circular(12),
+              color: AppColors.accentSoft(context),
+              borderRadius: BorderRadius.circular(AppRadii.control),
             ),
-            child: Icon(icon, color: AppColors.primary, size: 20),
+            child: Icon(icon, color: AppColors.accent(context), size: 20),
           ),
-          const Gap(14),
+          const Gap(12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(name,
-                    style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 13,
-                        color: AppColors.textPrimaryLight)),
+                Text(
+                  name,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w500,
+                    fontSize: 14,
+                    color: AppColors.inkPrimary(context),
+                  ),
+                ),
                 const Gap(2),
-                Text(role,
-                    style: const TextStyle(
-                        fontSize: 11, color: AppColors.textSecondaryLight)),
+                Text(
+                  role,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.inkSecondary(context),
+                  ),
+                ),
                 const Gap(4),
-                Text(email,
-                    style: const TextStyle(
-                        fontSize: 12,
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.w600)),
+                Text(
+                  email,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.accent(context),
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
               ],
             ),
           ),

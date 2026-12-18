@@ -1,9 +1,9 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:gap/gap.dart';
-import 'package:dio/dio.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/errors/exceptions.dart';
 import '../../../../core/errors/failures.dart';
@@ -13,8 +13,6 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../data/models/tournament_model.dart';
 import '../../domain/entities/tournament.dart';
-
-// ── Provider & Data Mapping ──
 
 final _tournamentsProvider =
     FutureProvider.autoDispose<List<Tournament>>((ref) async {
@@ -34,7 +32,8 @@ class TournamentListScreen extends ConsumerStatefulWidget {
   const TournamentListScreen({super.key});
 
   @override
-  ConsumerState<TournamentListScreen> createState() => _TournamentListScreenState();
+  ConsumerState<TournamentListScreen> createState() =>
+      _TournamentListScreenState();
 }
 
 class _TournamentListScreenState extends ConsumerState<TournamentListScreen> {
@@ -43,221 +42,235 @@ class _TournamentListScreenState extends ConsumerState<TournamentListScreen> {
   @override
   Widget build(BuildContext context) {
     final tournsAsync = ref.watch(_tournamentsProvider);
+    final accent = AppColors.accent(context);
+    final inkPrimary = AppColors.inkPrimary(context);
+    final hairline = AppColors.hairline(context);
+    final cardSurface = AppColors.cardSurface(context);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
+      value: AppColors.overlayStyle(context),
       child: Scaffold(
-      backgroundColor: AppColors.backgroundLight,
-      body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: () async => ref.invalidate(_tournamentsProvider),
-          color: AppColors.primary,
-          child: CustomScrollView(
-            slivers: [
-              // ── Header ──
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Row(
-                          children: [
-                            if (context.canPop()) ...[
-                              IconButton(
-                                padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints(),
-                                icon: const Icon(
-                                  Icons.arrow_back_ios_new_rounded,
-                                  color: AppColors.textPrimaryLight,
-                                  size: 20,
-                                ),
-                                onPressed: () => context.pop(),
-                              ),
-                              const Gap(12),
-                            ],
-                            const Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Compete & Win',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                    letterSpacing: 1.2,
-                                    color: AppColors.primary,
+        backgroundColor: AppColors.canvas(context),
+        body: SafeArea(
+          child: RefreshIndicator(
+            onRefresh: () async => ref.invalidate(_tournamentsProvider),
+            color: accent,
+            child: CustomScrollView(
+              slivers: [
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Row(
+                            children: [
+                              if (context.canPop()) ...[
+                                IconButton(
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(),
+                                  icon: Icon(
+                                    Icons.arrow_back_rounded,
+                                    color: inkPrimary,
+                                    size: 20,
                                   ),
+                                  onPressed: () => context.pop(),
                                 ),
-                                Gap(4),
-                                Text(
-                                  'Tournaments',
-                                  style: TextStyle(
-                                    fontSize: 28,
-                                    fontWeight: FontWeight.bold,
-                                    letterSpacing: -0.5,
-                                    color: AppColors.textPrimaryLight,
-                                  ),
-                                ),
+                                const Gap(12),
                               ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      Container(
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceLight,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.dividerLight),
-                        ),
-                        child: IconButton(
-                          tooltip: 'Active Competitions Summary',
-                          icon: const Icon(Icons.emoji_events_rounded, color: AppColors.warning),
-                          onPressed: () {
-                            HapticFeedback.lightImpact();
-                            final count = ref.read(_tournamentsProvider).valueOrNull?.length ?? 0;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  count > 0
-                                      ? '$count tournaments loaded. Tap a card to inspect brackets & standings.'
-                                      : 'Open any tournament card to inspect brackets and champions.',
-                                ),
-                                backgroundColor: AppColors.primaryDark,
-                                behavior: SnackBarBehavior.floating,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                margin: const EdgeInsets.all(16),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Solapur fixtures',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w500,
+                                      color: accent,
+                                    ),
+                                  ),
+                                  const Gap(4),
+                                  Text(
+                                    'Tournaments',
+                                    style: TextStyle(
+                                      fontSize: 24,
+                                      fontWeight: FontWeight.w500,
+                                      color: inkPrimary,
+                                    ),
+                                  ),
+                                ],
                               ),
-                            );
-                          },
-                        ),
-                      )
-                    ],
-                  ),
-                ),
-              ),
-
-              // ── Filters Widget ──
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  height: 40,
-                  child: ListView(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    scrollDirection: Axis.horizontal,
-                    children: ['All', 'Upcoming', 'Ongoing', 'High Prize']
-                        .map(
-                          (filter) => Padding(
-                            padding: const EdgeInsets.only(right: 12),
-                            child: _FilterPill(
-                              label: filter,
-                              isSelected: _selectedFilter == filter,
-                              onTap: () => setState(() => _selectedFilter = filter),
-                            ),
+                            ],
                           ),
-                        )
-                        .toList(),
+                        ),
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: cardSurface,
+                            borderRadius:
+                                BorderRadius.circular(AppRadii.control),
+                            border: Border.all(color: hairline),
+                          ),
+                          child: IconButton(
+                            padding: EdgeInsets.zero,
+                            tooltip: 'Active competitions summary',
+                            icon: const Icon(Icons.emoji_events_outlined,
+                                size: 18, color: AppColors.warning),
+                            onPressed: () {
+                              HapticFeedback.lightImpact();
+                              final count = ref
+                                      .read(_tournamentsProvider)
+                                      .valueOrNull
+                                      ?.length ??
+                                  0;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    count > 0
+                                        ? '$count tournaments loaded. Tap an event for brackets and standings.'
+                                        : 'Open a tournament to view brackets and standings.',
+                                  ),
+                                  behavior: SnackBarBehavior.floating,
+                                  margin: const EdgeInsets.all(16),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
 
-              const SliverToBoxAdapter(child: Gap(24)),
-
-              // ── Tournament List ──
-              tournsAsync.when(
-                loading: () => const SliverFillRemaining(
-                  child: Center(
-                      child: CircularProgressIndicator(color: AppColors.primary)),
-                ),
-                error: (e, _) => SliverFillRemaining(
-                  child: AppErrorWidget(
-                    message: e is Failure ? e.userMessage : e.toString(),
-                    onRetry: () => ref.invalidate(_tournamentsProvider),
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: 36,
+                    child: ListView(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      scrollDirection: Axis.horizontal,
+                      children: ['All', 'Upcoming', 'Ongoing', 'High Prize']
+                          .map(
+                            (filter) => Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: _FilterPill(
+                                label: filter,
+                                isSelected: _selectedFilter == filter,
+                                onTap: () =>
+                                    setState(() => _selectedFilter = filter),
+                              ),
+                            ),
+                          )
+                          .toList(),
+                    ),
                   ),
                 ),
-                data: (list) {
-                  // Basic client side filtering for demo
-                  var filteredList = list;
-                  if (_selectedFilter == 'Upcoming') {
-                    filteredList = list.where((t) => t.status == TournamentStatus.upcoming).toList();
-                  } else if (_selectedFilter == 'Ongoing') {
-                    filteredList = list.where((t) => t.status == TournamentStatus.ongoing).toList();
-                  } else if (_selectedFilter == 'High Prize') {
-                    filteredList = list.where((t) => (t.prizePool ?? 0) >= 5000).toList();
-                  }
 
-                  if (filteredList.isEmpty) {
-                    return const SliverFillRemaining(
-                      child: EmptyStateWidget(
-                        icon: Icons.emoji_events_outlined,
-                        title: 'No Tournaments Found',
-                        subtitle: 'Check back later or try changing filters.',
+                const SliverToBoxAdapter(child: Gap(20)),
+
+                tournsAsync.when(
+                  loading: () => SliverFillRemaining(
+                    child: Center(
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2.5, color: accent),
+                    ),
+                  ),
+                  error: (e, _) => SliverFillRemaining(
+                    child: AppErrorWidget(
+                      message: e is Failure ? e.userMessage : e.toString(),
+                      onRetry: () => ref.invalidate(_tournamentsProvider),
+                    ),
+                  ),
+                  data: (list) {
+                    var filteredList = list;
+                    if (_selectedFilter == 'Upcoming') {
+                      filteredList = list
+                          .where((t) => t.status == TournamentStatus.upcoming)
+                          .toList();
+                    } else if (_selectedFilter == 'Ongoing') {
+                      filteredList = list
+                          .where((t) => t.status == TournamentStatus.ongoing)
+                          .toList();
+                    } else if (_selectedFilter == 'High Prize') {
+                      filteredList = list
+                          .where((t) => (t.prizePool ?? 0) >= 5000)
+                          .toList();
+                    }
+
+                    if (filteredList.isEmpty) {
+                      return const SliverFillRemaining(
+                        child: EmptyStateWidget(
+                          icon: Icons.emoji_events_outlined,
+                          title: 'No tournaments found',
+                          subtitle: 'Check back later or adjust filters.',
+                        ),
+                      );
+                    }
+
+                    return SliverPadding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      sliver: SliverList(
+                        delegate: SliverChildBuilderDelegate(
+                          (context, i) => Padding(
+                            padding: const EdgeInsets.only(bottom: 16),
+                            child: _PremiumTournamentCard(
+                                tournament: filteredList[i]),
+                          ),
+                          childCount: filteredList.length,
+                        ),
                       ),
                     );
-                  }
-
-                  return SliverPadding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    sliver: SliverList(
-                      delegate: SliverChildBuilderDelegate(
-                        (context, i) => Padding(
-                          padding: const EdgeInsets.only(bottom: 24),
-                          child: _PremiumTournamentCard(tournament: filteredList[i]),
-                        ),
-                        childCount: filteredList.length,
-                      ),
-                    ),
-                  );
-                },
-              ),
-              const SliverToBoxAdapter(child: Gap(40)),
-            ],
+                  },
+                ),
+                const SliverToBoxAdapter(child: Gap(40)),
+              ],
+            ),
           ),
         ),
-      ),
       ),
     );
   }
 }
-
-// ── Shared UI Widgets ──
 
 class _FilterPill extends StatelessWidget {
   final String label;
   final bool isSelected;
   final VoidCallback onTap;
 
-  const _FilterPill({required this.label, required this.isSelected, required this.onTap});
+  const _FilterPill({
+    required this.label,
+    required this.isSelected,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final accent = AppColors.accent(context);
+    final isDark = AppColors.isDark(context);
+
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+        duration: AppMotion.fast,
+        curve: AppMotion.curve,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.textPrimaryLight : AppColors.surfaceLight,
-          borderRadius: BorderRadius.circular(20),
+          color: isSelected ? accent : AppColors.cardSurface(context),
+          borderRadius: BorderRadius.circular(AppRadii.control),
           border: Border.all(
-            color: isSelected ? AppColors.textPrimaryLight : AppColors.dividerLight,
+            color: isSelected ? accent : AppColors.hairline(context),
           ),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: AppColors.textPrimaryLight.withValues(alpha: 0.3),
-                    blurRadius: 8,
-                    offset: const Offset(0, 4),
-                  )
-                ]
-              : [],
         ),
         alignment: Alignment.center,
         child: Text(
           label,
           style: TextStyle(
-            fontSize: 14,
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-            color: isSelected ? Colors.white : AppColors.textSecondaryLight,
+            fontSize: 13,
+            fontWeight: isSelected ? FontWeight.w500 : FontWeight.w400,
+            color: isSelected
+                ? (isDark ? AppColors.backgroundDark : Colors.white)
+                : AppColors.inkSecondary(context),
           ),
         ),
       ),
@@ -269,206 +282,191 @@ class _PremiumTournamentCard extends StatelessWidget {
   final Tournament tournament;
   const _PremiumTournamentCard({required this.tournament});
 
-  Color get _statusColor => switch (tournament.status) {
-        TournamentStatus.upcoming => AppColors.primary,
+  Color _statusColor(BuildContext context) => switch (tournament.status) {
+        TournamentStatus.upcoming => AppColors.accent(context),
         TournamentStatus.ongoing => AppColors.warning,
-        TournamentStatus.completed => AppColors.textSecondaryLight,
-        TournamentStatus.cancelled => AppColors.error,
+        TournamentStatus.completed => AppColors.inkSecondary(context),
+        TournamentStatus.cancelled => AppColors.negative(context),
       };
 
   @override
   Widget build(BuildContext context) {
     final isUpcoming = tournament.status == TournamentStatus.upcoming;
     final spotsLeft = tournament.maxTeams - tournament.registeredTeams;
+    final isDark = AppColors.isDark(context);
+    final headerBg =
+        isDark ? AppColors.surfaceVariantDark : AppColors.textPrimaryLight;
+    final hairline = AppColors.hairline(context);
+    final cardSurface = AppColors.cardSurface(context);
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceLight,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.dividerLight),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColors.shadowLight,
-            blurRadius: 20,
-            offset: Offset(0, 6),
-          ),
-        ],
+        color: cardSurface,
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        border: Border.all(color: hairline),
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(24),
-          onTap: () => context.push('/user/tournaments/${tournament.tournamentId}'),
+          borderRadius: BorderRadius.circular(AppRadii.card),
+          onTap: () =>
+              context.push('/user/tournaments/${tournament.tournamentId}'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // ── Upper Graphic Banner ──
               Container(
-                height: 140,
+                padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      AppColors.primaryDark,
-                      AppColors.primary,
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
+                  color: headerBg,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(AppRadii.card),
                   ),
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
                 ),
-                child: Stack(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Faint background graphic
-                    Positioned(
-                      right: -30,
-                      bottom: -30,
-                      child: Icon(Icons.emoji_events, size: 160, color: Colors.white.withValues(alpha: 0.1)),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(AppRadii.tag),
+                          ),
+                          child: Text(
+                            AppFormatters.toTitleCase(tournament.sportType),
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: _statusColor(context),
+                            borderRadius: BorderRadius.circular(AppRadii.tag),
+                          ),
+                          child: Text(
+                            tournament.status.label,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Text(
-                                  AppFormatters.toTitleCase(tournament.sportType),
-                                  style: const TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.bold,
-                                    color: AppColors.primaryDark,
-                                  ),
-                                ),
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: _statusColor,
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Text(
-                                  tournament.status.label.toUpperCase(),
-                                  style: const TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white,
-                                    letterSpacing: 1,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                tournament.name,
-                                style: const TextStyle(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                  letterSpacing: -0.5,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              const Gap(4),
-                              Row(
-                                children: [
-                                  const Icon(Icons.location_on, size: 14, color: Colors.white70),
-                                  const Gap(4),
-                                  Expanded(
-                                    child: Text(
-                                      tournament.turfName ?? 'Multiple Venues',
-                                      style: const TextStyle(
-                                        fontSize: 13,
-                                        color: Colors.white70,
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ],
+                    const Gap(16),
+                    Text(
+                      tournament.name,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.textPrimaryDark,
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const Gap(4),
+                    Row(
+                      children: [
+                        const Icon(Icons.location_on_outlined,
+                            size: 14, color: AppColors.textSecondaryDark),
+                        const Gap(4),
+                        Expanded(
+                          child: Text(
+                            tournament.turfName ?? 'Multiple venues',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: AppColors.textSecondaryDark,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
               ),
-
-              // ── Details Section ──
               Padding(
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(16),
                 child: Column(
                   children: [
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         _DetailMetric(
-                          icon: Icons.calendar_month,
+                          icon: Icons.calendar_today_outlined,
                           title: 'Starts',
                           value: _formatDate(tournament.startDate),
                         ),
                         _DetailMetric(
-                          icon: Icons.groups,
-                          title: 'Spots Left',
-                          value: isUpcoming ? '$spotsLeft / ${tournament.maxTeams}' : 'Closed',
+                          icon: Icons.groups_outlined,
+                          title: 'Spots left',
+                          value: isUpcoming
+                              ? '$spotsLeft / ${tournament.maxTeams}'
+                              : 'Closed',
                         ),
                         _DetailMetric(
-                          icon: Icons.payments,
-                          title: 'Entry Fee',
-                          value: tournament.entryFee == 0 
-                              ? 'FREE' 
-                              : AppFormatters.formatCurrency(tournament.entryFee),
-                          valueColor: tournament.entryFee == 0 ? AppColors.success : null,
+                          icon: Icons.payments_outlined,
+                          title: 'Entry fee',
+                          value: tournament.entryFee == 0
+                              ? 'Free'
+                              : AppFormatters.formatCurrency(
+                                  tournament.entryFee),
+                          valueColor: tournament.entryFee == 0
+                              ? AppColors.positive(context)
+                              : null,
                         ),
                       ],
                     ),
-                    if (tournament.prizePool != null && tournament.prizePool! > 0) ...[
-                      const Gap(20),
+                    if (tournament.prizePool != null &&
+                        tournament.prizePool! > 0) ...[
+                      const Gap(16),
                       Container(
-                        padding: const EdgeInsets.all(12),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 8),
                         decoration: BoxDecoration(
-                          color: AppColors.warning.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppColors.warning.withValues(alpha: 0.3)),
+                          color: AppColors.warning.withValues(alpha: 0.08),
+                          borderRadius:
+                              BorderRadius.circular(AppRadii.control),
+                          border: Border.all(
+                              color: AppColors.warning.withValues(alpha: 0.3)),
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(Icons.military_tech, color: AppColors.warning),
+                            const Icon(Icons.military_tech_outlined,
+                                size: 18, color: AppColors.warning),
                             const Gap(8),
-                            const Text(
-                              'Prize Pool: ',
+                            Text(
+                              'Prize pool: ',
                               style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textSecondaryLight,
+                                fontSize: 13,
+                                color: AppColors.inkSecondary(context),
                               ),
                             ),
                             Text(
-                              AppFormatters.formatCurrency(tournament.prizePool!),
+                              AppFormatters.formatCurrency(
+                                  tournament.prizePool!),
                               style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                fontFeatures: kTabularNums,
                                 color: AppColors.warning,
                               ),
                             ),
                           ],
                         ),
-                      )
-                    ]
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -509,25 +507,25 @@ class _DetailMetric extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(icon, size: 14, color: AppColors.textHint),
+            Icon(icon, size: 14, color: AppColors.inkMuted(context)),
             const Gap(4),
             Text(
               title,
-              style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w500,
-                color: AppColors.textSecondaryLight,
+              style: TextStyle(
+                fontSize: 12,
+                color: AppColors.inkSecondary(context),
               ),
             ),
           ],
         ),
-        const Gap(6),
+        const Gap(4),
         Text(
           value,
           style: TextStyle(
             fontSize: 14,
-            fontWeight: FontWeight.bold,
-            color: valueColor ?? AppColors.textPrimaryLight,
+            fontWeight: FontWeight.w500,
+            fontFeatures: kTabularNums,
+            color: valueColor ?? AppColors.inkPrimary(context),
           ),
         ),
       ],

@@ -73,7 +73,14 @@ class _ShellScaffoldState extends State<_ShellScaffold> {
       },
       child: Scaffold(
         body: widget.body,
-        bottomNavigationBar: widget.bottomNavigationBar,
+        bottomNavigationBar: Container(
+          decoration: BoxDecoration(
+            border: Border(
+              top: BorderSide(color: AppColors.hairline(context), width: 1),
+            ),
+          ),
+          child: widget.bottomNavigationBar,
+        ),
       ),
     );
   }
@@ -209,34 +216,30 @@ class AdminShellScreen extends StatelessWidget {
       bottomNavigationBar: NavigationBar(
         selectedIndex: currentIndex < 0 ? 0 : currentIndex,
         onDestinationSelected: (i) => context.go(tabs[i]),
-        backgroundColor: Colors.white,
-        elevation: 8,
-        shadowColor: AppColors.shadowLight,
-        indicatorColor: AppColors.primaryContainer,
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.dashboard_outlined),
-            selectedIcon: Icon(Icons.dashboard_rounded, color: AppColors.primary),
+            selectedIcon: Icon(Icons.dashboard_rounded),
             label: 'Dashboard',
           ),
           NavigationDestination(
             icon: Icon(Icons.receipt_long_outlined),
-            selectedIcon: Icon(Icons.receipt_long_rounded, color: AppColors.primary),
+            selectedIcon: Icon(Icons.receipt_long_rounded),
             label: 'Ledger',
           ),
           NavigationDestination(
             icon: Icon(Icons.emoji_events_outlined),
-            selectedIcon: Icon(Icons.emoji_events_rounded, color: AppColors.primary),
+            selectedIcon: Icon(Icons.emoji_events_rounded),
             label: 'Events',
           ),
           NavigationDestination(
             icon: Icon(Icons.account_balance_outlined),
-            selectedIcon: Icon(Icons.account_balance_rounded, color: AppColors.primary),
+            selectedIcon: Icon(Icons.account_balance_rounded),
             label: 'Payouts',
           ),
           NavigationDestination(
             icon: Icon(Icons.admin_panel_settings_outlined),
-            selectedIcon: Icon(Icons.admin_panel_settings_rounded, color: AppColors.primary),
+            selectedIcon: Icon(Icons.admin_panel_settings_rounded),
             label: 'Profile',
           ),
         ],
