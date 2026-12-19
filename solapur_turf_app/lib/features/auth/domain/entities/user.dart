@@ -27,15 +27,37 @@ class User with _$User {
     @Default(0) int loyaltyPoints,
     String? favoriteSports,
     String? preferredTimeSlots,
+    String? authProvider,
+    String? avatarUrl,
   }) = _User;
 }
 
-/// Holds tokens + user info after successful auth.
+/// Holds tokens + user info after successful auth, or signup completion context
+/// when a brand-new player verified OTP / Google for the first time.
 @freezed
 class AuthResponse with _$AuthResponse {
   const factory AuthResponse({
-    required String accessToken,
-    required String refreshToken,
-    required User user,
+    @Default('') String accessToken,
+    @Default('') String refreshToken,
+    User? user,
+    @Default(false) bool needsProfileCompletion,
+    String? signupToken,
+    String? verifiedChannel,
+    String? verifiedIdentifier,
+    String? prefilledName,
+    String? prefilledEmail,
+    String? message,
   }) = _AuthResponse;
+}
+
+@freezed
+class OtpChallenge with _$OtpChallenge {
+  const factory OtpChallenge({
+    required String channel,
+    required String maskedTarget,
+    required int expiresInSeconds,
+    required int resendCooldownSeconds,
+    required String message,
+    String? devOtpHint,
+  }) = _OtpChallenge;
 }

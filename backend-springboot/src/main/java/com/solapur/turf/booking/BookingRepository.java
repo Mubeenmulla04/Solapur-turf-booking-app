@@ -31,6 +31,17 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
            countQuery = "SELECT COUNT(b) FROM Booking b WHERE b.user.id = :userId")
     Page<Booking> findByUserId(@Param("userId") UUID userId, Pageable pageable);
 
+    @Query(value = "SELECT b FROM Booking b JOIN FETCH b.turf LEFT JOIN FETCH b.turf.owner JOIN FETCH b.user " +
+           "WHERE b.user.id = :userId " +
+           "ORDER BY CASE " +
+           "WHEN b.bookingStatus = com.solapur.turf.booking.BookingStatus.CONFIRMED THEN 0 " +
+           "WHEN b.bookingStatus = com.solapur.turf.booking.BookingStatus.PENDING THEN 1 " +
+           "WHEN b.bookingStatus = com.solapur.turf.booking.BookingStatus.CANCELLATION_REQUESTED THEN 2 " +
+           "WHEN b.bookingStatus = com.solapur.turf.booking.BookingStatus.COMPLETED THEN 3 " +
+           "ELSE 4 END ASC, b.bookingDate DESC, b.startTime DESC, b.createdAt DESC",
+           countQuery = "SELECT COUNT(b) FROM Booking b WHERE b.user.id = :userId")
+    Page<Booking> findByUserIdOrderedForCustomer(@Param("userId") UUID userId, Pageable pageable);
+
     @Query(value = "SELECT b FROM Booking b JOIN FETCH b.turf LEFT JOIN FETCH b.turf.owner JOIN FETCH b.user WHERE b.turf.id = :turfId",
            countQuery = "SELECT COUNT(b) FROM Booking b WHERE b.turf.id = :turfId")
     Page<Booking> findByTurfId(@Param("turfId") UUID turfId, Pageable pageable);

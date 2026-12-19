@@ -20,6 +20,7 @@ public class JwtService {
     public static final String CLAIM_TOKEN_TYPE = "tokenType";
     public static final String TOKEN_TYPE_ACCESS = "access";
     public static final String TOKEN_TYPE_REFRESH = "refresh";
+    public static final String TOKEN_TYPE_SIGNUP = "signup_completion";
 
     @Value("${jwt.secret}")
     private String secretKey;
@@ -125,6 +126,32 @@ public class JwtService {
 
     public long getRefreshTokenExpirationMs() {
         return refreshExpiration;
+    }
+
+    public String generateSignupCompletionToken(String subject, Map<String, Object> extraClaims) {
+        Map<String, Object> claims = new HashMap<>(extraClaims != null ? extraClaims : Map.of());
+        claims.put(CLAIM_TOKEN_TYPE, TOKEN_TYPE_SIGNUP);
+        long now = System.currentTimeMillis();
+        return Jwts.builder()
+                .claims(claims)
+                .id(UUID.randomUUID().toString())
+                .subject(subject)
+                .issuedAt(new Date(now))
+                .expiration(new Date(now + 15 * 60 * 1000L))
+                .signWith(getSignInKey(), Jwts.SIG.HS256)
+                .compact();
+    }
+
+    public Claims parseSignupCompletionToken(String token) {
+        Claims claims = extractAllClaims(token);
+        Object type = claims.get(CLAIM_TOKEN_TYPE);
+        if (!TOKEN_TYPE_SIGNUP.equals(type != null ? type.toString() : null)) {
+            throw new IllegalArgumentException("Invalid signup verification token type");
+        }
+        if (claims.getExpiration() == null || claims.getExpiration().before(new Date())) {
+            throw new IllegalArgumentException("Signup verification token expired");
+        }
+        return claims;
     }
 
     private Claims extractAllClaims(String token) {

@@ -85,6 +85,87 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<Either<Failure, OtpChallenge>> requestAuthOtp({
+    required String identifier,
+  }) async {
+    try {
+      final model = await _remote.requestAuthOtp(identifier: identifier);
+      return Right(model.toDomain());
+    } on AppException catch (e) {
+      return Left(e.toFailure());
+    } catch (e) {
+      return Left(Failure.unknown(message: e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, AuthResponse>> verifyAuthOtp({
+    required String identifier,
+    required String otp,
+  }) async {
+    try {
+      final model = await _remote.verifyAuthOtp(identifier: identifier, otp: otp);
+      final domain = model.toDomain();
+      if (!domain.needsProfileCompletion &&
+          domain.user != null &&
+          domain.accessToken.isNotEmpty) {
+        await saveSession(domain);
+      }
+      return Right(domain);
+    } on AppException catch (e) {
+      return Left(e.toFailure());
+    } catch (e) {
+      return Left(Failure.unknown(message: e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, AuthResponse>> googleSignIn({
+    required String idToken,
+  }) async {
+    try {
+      final model = await _remote.googleSignIn(idToken: idToken);
+      final domain = model.toDomain();
+      if (!domain.needsProfileCompletion &&
+          domain.user != null &&
+          domain.accessToken.isNotEmpty) {
+        await saveSession(domain);
+      }
+      return Right(domain);
+    } on AppException catch (e) {
+      return Left(e.toFailure());
+    } catch (e) {
+      return Left(Failure.unknown(message: e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, AuthResponse>> completeSignup({
+    required String signupToken,
+    required String fullName,
+    String? email,
+    String? phone,
+  }) async {
+    try {
+      final model = await _remote.completeSignup(
+        signupToken: signupToken,
+        fullName: fullName,
+        email: email,
+        phone: phone,
+      );
+      final domain = model.toDomain();
+      if (domain.user != null && domain.accessToken.isNotEmpty) {
+        await saveSession(domain);
+      }
+      return Right(domain);
+    } on AppException catch (e) {
+      return Left(e.toFailure());
+    } catch (e) {
+      return Left(Failure.unknown(message: e.toString()));
+    }
+  }
+
+  @override
   Future<Either<Failure, String>> refreshToken(String refreshToken) async {
     try {
       final token = await _remote.refreshToken(refreshToken);
@@ -98,16 +179,18 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<void> saveSession(AuthResponse response) async {
+    final user = response.user;
+    if (user == null || response.accessToken.isEmpty) return;
     await _storage.saveTokens(
       accessToken: response.accessToken,
       refreshToken: response.refreshToken,
     );
     await _storage.saveUserMeta(
-      userId: response.user.userId,
-      role: response.user.role.value,
-      name: response.user.fullName,
-      email: response.user.email,
-      phone: response.user.phone,
+      userId: user.userId,
+      role: user.role.value,
+      name: user.fullName,
+      email: user.email,
+      phone: user.phone,
     );
   }
 

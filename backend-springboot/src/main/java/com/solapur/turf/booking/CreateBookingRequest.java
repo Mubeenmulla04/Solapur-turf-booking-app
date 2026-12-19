@@ -39,4 +39,7 @@ public class CreateBookingRequest {
     private String couponCode;
 
     private String idempotencyKey;
+
+    @Size(max = 32, message = "Payment provider must be 32 characters or fewer")
+    private String paymentProvider;
 }

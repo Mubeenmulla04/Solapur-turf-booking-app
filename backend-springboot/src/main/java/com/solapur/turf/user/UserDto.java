@@ -25,4 +25,6 @@ public class UserDto {
 
     private String favoriteSports;
     private String preferredTimeSlots;
+    private String authProvider;
+    private String avatarUrl;
 }

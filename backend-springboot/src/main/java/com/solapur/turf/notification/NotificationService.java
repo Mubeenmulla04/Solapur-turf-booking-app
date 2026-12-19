@@ -192,4 +192,21 @@ public class NotificationService {
             log.error("Failed to send OTP email to {}: {}", masked, e.getMessage());
         }
     }
+
+    @Async
+    public void sendLoginOtpEmail(String to, String otp) {
+        String masked = ValidationUtil.maskEmail(to);
+        try {
+            SimpleMailMessage message = new SimpleMailMessage();
+            message.setTo(to);
+            message.setSubject("Solapur Turf - Your Sign-In Verification Code");
+            message.setText("Your 6-digit Solapur Turf sign-in code is: " + otp +
+                "\n\nThis OTP expires in 10 minutes. Never share this code with anyone.");
+
+            mailSender.send(message);
+            log.info("Login OTP email sent successfully to {}", masked);
+        } catch (Exception e) {
+            log.error("Failed to send login OTP email to {}: {}", masked, e.getMessage());
+        }
+    }
 }

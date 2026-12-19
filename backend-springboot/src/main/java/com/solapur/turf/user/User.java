@@ -58,4 +58,14 @@ public class User extends BaseEntity {
 
     @Column(name = "fcm_token")
     private String fcmToken;
+
+    @Column(name = "auth_provider", nullable = false, length = 32)
+    @Builder.Default
+    private String authProvider = "LOCAL";
+
+    @Column(name = "google_sub")
+    private String googleSub;
+
+    @Column(name = "avatar_url", length = 512)
+    private String avatarUrl;
 }

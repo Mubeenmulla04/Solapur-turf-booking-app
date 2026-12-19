@@ -162,7 +162,7 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
   }
 
   @override
-  Future<List<BookingModel>> getMyBookings({int page = 1, int limit = 10}) async {
+  Future<List<BookingModel>> getMyBookings({int page = 1, int limit = 50}) async {
     try {
       final response = await _dio.get(
         '/bookings/my-bookings',

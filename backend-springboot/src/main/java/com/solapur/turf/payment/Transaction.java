@@ -35,17 +35,30 @@ public class Transaction extends BaseEntity {
     @Column(name = "transaction_type", nullable = false)
     private TransactionType transactionType;
 
+    @Column(name = "provider", nullable = false, length = 32)
+    @Builder.Default
+    private String provider = "RAZORPAY";
+
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal amount;
 
     @Column(name = "gateway_order_id", nullable = false, unique = true)
     private String gatewayOrderId;
 
+    @Column(name = "payment_session_id")
+    private String paymentSessionId;
+
     @Column(name = "gateway_payment_id", unique = true)
     private String gatewayPaymentId;
 
     @Column(name = "gateway_signature")
     private String gatewaySignature;
+
+    @Column(name = "payment_method_channel", length = 64)
+    private String paymentMethodChannel;
+
+    @Column(name = "provider_reference")
+    private String providerReference;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

@@ -15,13 +15,105 @@ import '../../domain/entities/booking.dart';
 import '../providers/booking_provider.dart';
 import 'user_refunds_screen.dart';
 
-class BookingHistoryScreen extends ConsumerWidget {
+enum _BookingFilter {
+  all('All'),
+  upcoming('Upcoming'),
+  pending('Pending'),
+  completed('Completed'),
+  cancelled('Cancelled');
+
+  final String label;
+  const _BookingFilter(this.label);
+}
+
+enum _BookingSort {
+  activeFirst('Active first'),
+  newestDate('Newest slot'),
+  oldestDate('Oldest slot');
+
+  final String label;
+  const _BookingSort(this.label);
+}
+
+class BookingHistoryScreen extends ConsumerStatefulWidget {
   const BookingHistoryScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<BookingHistoryScreen> createState() =>
+      _BookingHistoryScreenState();
+}
+
+class _BookingHistoryScreenState extends ConsumerState<BookingHistoryScreen> {
+  _BookingFilter _selectedFilter = _BookingFilter.all;
+  _BookingSort _selectedSort = _BookingSort.activeFirst;
+
+  bool _matchesFilter(Booking b, _BookingFilter filter) => switch (filter) {
+        _BookingFilter.all => true,
+        _BookingFilter.upcoming => b.bookingStatus == BookingStatus.confirmed ||
+            b.bookingStatus == BookingStatus.inProgress,
+        _BookingFilter.pending => b.bookingStatus == BookingStatus.pending,
+        _BookingFilter.completed => b.bookingStatus == BookingStatus.completed,
+        _BookingFilter.cancelled =>
+          b.bookingStatus == BookingStatus.cancelled ||
+              b.bookingStatus == BookingStatus.expired ||
+              b.bookingStatus == BookingStatus.noShow,
+      };
+
+  int _statusRank(BookingStatus s) => switch (s) {
+        BookingStatus.inProgress => 0,
+        BookingStatus.confirmed => 1,
+        BookingStatus.pending => 2,
+        BookingStatus.completed => 3,
+        BookingStatus.cancelled ||
+        BookingStatus.expired ||
+        BookingStatus.noShow =>
+          4,
+      };
+
+  DateTime _slotDateTime(Booking b) {
+    try {
+      final t = b.startTime.split(':').length == 2
+          ? '${b.startTime}:00'
+          : b.startTime;
+      return DateTime.parse('${b.bookingDate} $t');
+    } catch (_) {
+      return DateTime(2000);
+    }
+  }
+
+  List<Booking> _arrangeBookings(List<Booking> raw) {
+    final filtered =
+        raw.where((b) => _matchesFilter(b, _selectedFilter)).toList();
+
+    filtered.sort((a, b) {
+      if (_selectedSort == _BookingSort.newestDate) {
+        return _slotDateTime(b).compareTo(_slotDateTime(a));
+      }
+      if (_selectedSort == _BookingSort.oldestDate) {
+        return _slotDateTime(a).compareTo(_slotDateTime(b));
+      }
+
+      // Default: Active/Upcoming & Pending at top; Completed next; Cancelled at bottom.
+      final rankCmp =
+          _statusRank(a.bookingStatus).compareTo(_statusRank(b.bookingStatus));
+      if (rankCmp != 0) return rankCmp;
+
+      final aIsActive = _statusRank(a.bookingStatus) <= 2;
+      if (aIsActive) {
+        // Nearest upcoming/active slot first
+        return _slotDateTime(a).compareTo(_slotDateTime(b));
+      }
+      // Completed / Cancelled: most recent date first
+      return _slotDateTime(b).compareTo(_slotDateTime(a));
+    });
+    return filtered;
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final bookingsAsync = ref.watch(myBookingsProvider);
     final accent = AppColors.accent(context);
+    final hairline = AppColors.hairline(context);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: AppColors.overlayStyle(context),
@@ -43,25 +135,158 @@ class BookingHistoryScreen extends ConsumerWidget {
             message: e is Failure ? e.userMessage : e.toString(),
             onRetry: () => ref.invalidate(myBookingsProvider),
           ),
-          data: (bookings) => bookings.isEmpty
-              ? EmptyStateWidget(
-                  icon: Icons.receipt_long_outlined,
-                  title: 'No bookings found',
-                  subtitle: 'Your turf bookings will appear here.',
-                  actionLabel: 'Book Now',
-                  onAction: () => context.push('/user/browse'),
-                )
-              : RefreshIndicator(
-                  onRefresh: () async => ref.invalidate(myBookingsProvider),
-                  color: accent,
-                  child: ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
-                    itemCount: bookings.length,
-                    separatorBuilder: (_, __) => const Gap(16),
-                    itemBuilder: (_, i) =>
-                        _BookingTicketCard(booking: bookings[i]),
+          data: (bookings) {
+            if (bookings.isEmpty) {
+              return EmptyStateWidget(
+                icon: Icons.receipt_long_outlined,
+                title: 'No bookings found',
+                subtitle: 'Your turf bookings will appear here.',
+                actionLabel: 'Book Now',
+                onAction: () => context.push('/user/browse'),
+              );
+            }
+
+            final arranged = _arrangeBookings(bookings);
+            return RefreshIndicator(
+              onRefresh: () async => ref.invalidate(myBookingsProvider),
+              color: accent,
+              child: Column(
+                children: [
+                  Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: AppColors.canvas(context),
+                      border: Border(
+                        bottom: BorderSide(color: hairline),
+                      ),
+                    ),
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: _BookingFilter.values.map((filter) {
+                              final count = bookings
+                                  .where((b) => _matchesFilter(b, filter))
+                                  .length;
+                              final selected = _selectedFilter == filter;
+                              return Padding(
+                                padding: const EdgeInsets.only(right: 8),
+                                child: ChoiceChip(
+                                  label: Text('${filter.label} ($count)'),
+                                  selected: selected,
+                                  selectedColor: AppColors.accentSoft(context),
+                                  labelStyle: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: selected
+                                        ? FontWeight.w600
+                                        : FontWeight.w400,
+                                    color: selected
+                                        ? accent
+                                        : AppColors.inkSecondary(context),
+                                  ),
+                                  side: BorderSide(
+                                    color: selected ? accent : hairline,
+                                  ),
+                                  onSelected: (_) {
+                                    HapticFeedback.selectionClick();
+                                    setState(() => _selectedFilter = filter);
+                                  },
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                        ),
+                        const Gap(8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Showing ${arranged.length} of ${bookings.length}',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontFeatures: kTabularNums,
+                                  color: AppColors.inkSecondary(context),
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const Gap(8),
+                            PopupMenuButton<_BookingSort>(
+                              initialValue: _selectedSort,
+                              onSelected: (sort) =>
+                                  setState(() => _selectedSort = sort),
+                              itemBuilder: (_) => _BookingSort.values
+                                  .map((s) => PopupMenuItem(
+                                        value: s,
+                                        child: Text(s.label),
+                                      ))
+                                  .toList(),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.cardSurface(context),
+                                  borderRadius:
+                                      BorderRadius.circular(AppRadii.control),
+                                  border: Border.all(color: hairline),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.sort_rounded,
+                                      size: 15,
+                                      color: accent,
+                                    ),
+                                    const Gap(5),
+                                    Text(
+                                      _selectedSort.label,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w500,
+                                        color: AppColors.inkPrimary(context),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                ),
+                  Expanded(
+                    child: arranged.isEmpty
+                        ? EmptyStateWidget(
+                            icon: Icons.filter_list_off_rounded,
+                            title:
+                                'No ${_selectedFilter.label.toLowerCase()} bookings',
+                            subtitle:
+                                'Try switching filters to view other bookings.',
+                            actionLabel: 'Show All',
+                            onAction: () => setState(
+                              () => _selectedFilter = _BookingFilter.all,
+                            ),
+                          )
+                        : ListView.separated(
+                            padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
+                            itemCount: arranged.length,
+                            separatorBuilder: (_, __) => const Gap(16),
+                            itemBuilder: (_, i) =>
+                                _BookingTicketCard(booking: arranged[i]),
+                          ),
+                  ),
+                ],
+              ),
+            );
+          },
         ),
       ),
     );

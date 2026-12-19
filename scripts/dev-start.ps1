@@ -56,9 +56,12 @@ if (-not (Test-Path $EnvFile)) {
 }
 Load-DotEnv $EnvFile
 
-# Guard against live Razorpay keys in local dev
+# Guard against live Razorpay or Production Cashfree keys in local dev
 if ($env:RAZORPAY_KEY_ID -and $env:RAZORPAY_KEY_ID.StartsWith('rzp_live_')) {
     throw 'Refusing to start dev environment with live Razorpay credentials (rzp_live_*).'
+}
+if ($env:CASHFREE_ENVIRONMENT -and ($env:CASHFREE_ENVIRONMENT.ToUpper() -eq 'PRODUCTION' -or $env:CASHFREE_ENVIRONMENT.ToUpper() -eq 'PROD')) {
+    throw 'Refusing to start dev environment with Cashfree PRODUCTION credentials.'
 }
 
 # Start Windows PostgreSQL service if installed and stopped

@@ -11,6 +11,9 @@ import com.solapur.turf.booking.Coupon;
 import com.solapur.turf.booking.CouponRepository;
 import com.solapur.turf.booking.CreateBookingRequest;
 import com.solapur.turf.booking.DiscountType;
+import com.solapur.turf.commission.CommissionCalculationService;
+import com.solapur.turf.commission.CommissionRecord;
+import com.solapur.turf.commission.CommissionRecordRepository;
 import com.solapur.turf.common.ApiException;
 import com.solapur.turf.common.TimeProvider;
 import com.solapur.turf.payment.PaymentExceptionRepository;
@@ -119,6 +122,12 @@ class RefundWalletSettlementPgTest extends AbstractPostgresIntegrationTest {
     @Autowired
     private PaymentExceptionRepository paymentExceptionRepository;
 
+    @Autowired
+    private CommissionCalculationService commissionCalculationService;
+
+    @Autowired
+    private CommissionRecordRepository commissionRecordRepository;
+
     private record SetupContext(User customer, User ownerUser, TurfOwner owner, TurfListing turf) {}
 
     private SetupContext createSetup(String tag) {
@@ -182,6 +191,7 @@ class RefundWalletSettlementPgTest extends AbstractPostgresIntegrationTest {
                 .startTime(start)
                 .endTime(end)
                 .paymentMethod(PaymentMethod.FULL_ONLINE)
+                .paymentProvider("RAZORPAY")
                 .build(), null);
 
         int paise = created.getFinalAmount().movePointRight(2).intValueExact();
@@ -270,29 +280,44 @@ class RefundWalletSettlementPgTest extends AbstractPostgresIntegrationTest {
         assertEquals(new BigDecimal("200.00"), walletService.getWalletByUserId(ctx.customer().getId()).getBalance());
         assertTrue(walletService.verifyWalletLedgerIntegrity(ctx.customer().getId()));
 
+        // Verify immutable 3% commission snapshot created at booking time
+        CommissionRecord snapshot = commissionRecordRepository.findByBookingId(bookingId).orElseThrow();
+        assertEquals(new BigDecimal("3.00"), snapshot.getCommissionPercentage());
+        assertEquals(new BigDecimal("30.00"), snapshot.getCommissionAmount());
+        assertEquals(new BigDecimal("970.00"), snapshot.getOwnerAmount());
+
         // Clear any auto-triggered empty period settlement from completeBooking & run explicit settlement generation
         Booking bookingEntity = bookingRepository.findById(bookingId).orElseThrow();
         bookingEntity.setSettlementId(null);
         bookingRepository.saveAndFlush(bookingEntity);
 
-        LocalDate pStart = date.minusDays(1);
-        LocalDate pEnd = date.plusDays(1);
-        SettlementDto settlement = settlementService.generateSettlementForOwner(ctx.owner(), pStart, pEnd);
-        assertNotNull(settlement);
+        // Admin raises global commission to 10% AFTER booking — settlement MUST still honor locked 3% snapshot
+        commissionCalculationService.updateGlobalCommission(
+                new BigDecimal("10.00"), null, ctx.customer().getId(), "admin@test", "Temporary raise check");
+        SettlementDto settlement;
+        try {
+            LocalDate pStart = date.minusDays(1);
+            LocalDate pEnd = date.plusDays(1);
+            settlement = settlementService.generateSettlementForOwner(ctx.owner(), pStart, pEnd);
+            assertNotNull(settlement);
 
-        // Net revenue = 1000 - 200 refund = 800; commission 10% = 80; gateway fee 2% = 16 -> net payout = 704
-        assertEquals(new BigDecimal("1000.00"), settlement.getTotalRevenue());
-        assertEquals(new BigDecimal("200.00"), settlement.getTotalRefunds());
-        assertEquals(new BigDecimal("80.00"), settlement.getCommissionAmount());
-        assertEquals(new BigDecimal("16.00"), settlement.getGatewayFee());
-        assertEquals(new BigDecimal("704.00"), settlement.getSettlementAmount());
-        assertEquals("SIMULATED_DEV", settlement.getPayoutMode());
-        assertTrue(settlementItemRepository.existsByBookingId(bookingId));
+            // Net revenue = 1000 - 200 refund = 800; locked commission 3% = 24; gateway fee 2% = 16 -> net payout = 760
+            assertEquals(new BigDecimal("1000.00"), settlement.getTotalRevenue());
+            assertEquals(new BigDecimal("200.00"), settlement.getTotalRefunds());
+            assertEquals(new BigDecimal("24.00"), settlement.getCommissionAmount());
+            assertEquals(new BigDecimal("16.00"), settlement.getGatewayFee());
+            assertEquals(new BigDecimal("760.00"), settlement.getSettlementAmount());
+            assertEquals("SIMULATED_DEV", settlement.getPayoutMode());
+            assertTrue(settlementItemRepository.existsByBookingId(bookingId));
 
-        // Double-settlement prevention for same booking across another date window
-        SettlementDto duplicateWindow = settlementService.generateSettlementForOwner(
-                ctx.owner(), pStart.minusDays(1), pEnd.plusDays(1));
-        assertNull(duplicateWindow, "Already settled booking must never be settled twice");
+            // Double-settlement prevention for same booking across another date window
+            SettlementDto duplicateWindow = settlementService.generateSettlementForOwner(
+                    ctx.owner(), pStart.minusDays(1), pEnd.plusDays(1));
+            assertNull(duplicateWindow, "Already settled booking must never be settled twice");
+        } finally {
+            commissionCalculationService.updateGlobalCommission(
+                    new BigDecimal("3.00"), null, ctx.customer().getId(), "admin@test", "Restore 3% default");
+        }
 
         // Mark simulated payout complete
         SettlementDto paidOut = settlementService.markAsProcessed(
@@ -429,6 +454,7 @@ class RefundWalletSettlementPgTest extends AbstractPostgresIntegrationTest {
                 .startTime(LocalTime.of(10, 0))
                 .endTime(LocalTime.of(11, 0))
                 .paymentMethod(PaymentMethod.FULL_ONLINE)
+                .paymentProvider("RAZORPAY")
                 .couponCode(coupon.getCode())
                 .build(), null);
         assertEquals(0, new BigDecimal("800.00").compareTo(discounted.getFinalAmount()));
@@ -465,6 +491,7 @@ class RefundWalletSettlementPgTest extends AbstractPostgresIntegrationTest {
                 .startTime(LocalTime.of(12, 0))
                 .endTime(LocalTime.of(13, 0))
                 .paymentMethod(PaymentMethod.FULL_ONLINE)
+                .paymentProvider("RAZORPAY")
                 .build(), null);
         Booking lateEntity = bookingRepository.findById(UUID.fromString(lateBooking.getBookingId())).orElseThrow();
         lateEntity.setReservedUntil(timeProvider.nowDateTime().minusMinutes(5));

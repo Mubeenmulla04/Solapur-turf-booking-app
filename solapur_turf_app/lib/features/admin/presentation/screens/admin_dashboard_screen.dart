@@ -299,6 +299,14 @@ class AdminDashboardScreen extends ConsumerWidget {
                       ),
                       const Gap(12),
                       _AdminActionTile(
+                        title: 'Cashfree Payments & Commission',
+                        subtitle:
+                            'Configure 3% commission, Easy Split vendors & UPI orders',
+                        icon: Icons.account_balance_wallet_outlined,
+                        onTap: () => context.push('/admin/payments'),
+                      ),
+                      const Gap(12),
+                      _AdminActionTile(
                         title: 'Owner Payouts',
                         subtitle: 'Process pending settlement queues',
                         icon: Icons.payments_outlined,

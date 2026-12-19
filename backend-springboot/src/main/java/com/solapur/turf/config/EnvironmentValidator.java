@@ -26,6 +26,21 @@ public class EnvironmentValidator {
     @Value("${razorpay.webhook.secret:}")
     private String razorpayWebhookSecret;
 
+    @Value("${cashfree.app-id:}")
+    private String cashfreeAppId;
+
+    @Value("${cashfree.secret-key:}")
+    private String cashfreeSecretKey;
+
+    @Value("${cashfree.webhook-secret:}")
+    private String cashfreeWebhookSecret;
+
+    @Value("${cashfree.environment:SANDBOX}")
+    private String cashfreeEnvironment;
+
+    @Value("${app.payment.provider:CASHFREE}")
+    private String activePaymentProvider;
+
     @Value("${spring.mail.username:}")
     private String mailUsername;
 
@@ -93,6 +108,24 @@ public class EnvironmentValidator {
                 errors.add("RAZORPAY_KEY_ID is a TEST key — active non-dev/test profile requires live keys (rzp_live_...)");
             } else if (!isTest) {
                 warnings.add("Using Razorpay TEST keys — do not use live payment credentials in dev/demo");
+            }
+        }
+
+        if ("CASHFREE".equalsIgnoreCase(activePaymentProvider)) {
+            if (CashfreeConfig.isBlankOrPlaceholder(cashfreeAppId) || CashfreeConfig.isBlankOrPlaceholder(cashfreeSecretKey)) {
+                if (strictValidation) {
+                    errors.add("CASHFREE_APP_ID and CASHFREE_SECRET_KEY must be configured with non-placeholder values outside dev/test profiles");
+                } else if (!isTest) {
+                    warnings.add("Cashfree Sandbox credentials not configured yet — running local deterministic Sandbox simulation mode");
+                }
+            }
+            if (strictValidation && !"PRODUCTION".equalsIgnoreCase(cashfreeEnvironment) && !"PROD".equalsIgnoreCase(cashfreeEnvironment)) {
+                errors.add("CASHFREE_ENVIRONMENT must be PRODUCTION outside dev/test profiles");
+            } else if (!strictValidation && !isTest && ("PRODUCTION".equalsIgnoreCase(cashfreeEnvironment) || "PROD".equalsIgnoreCase(cashfreeEnvironment))) {
+                errors.add("CASHFREE_ENVIRONMENT=PRODUCTION is forbidden in dev profile");
+            }
+            if (strictValidation && CashfreeConfig.isBlankOrPlaceholder(cashfreeWebhookSecret) && CashfreeConfig.isBlankOrPlaceholder(cashfreeSecretKey)) {
+                errors.add("CASHFREE_WEBHOOK_SECRET or CASHFREE_SECRET_KEY is required outside dev/test profiles");
             }
         }
 

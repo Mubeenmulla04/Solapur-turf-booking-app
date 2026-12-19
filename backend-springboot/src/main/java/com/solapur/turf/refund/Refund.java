@@ -79,6 +79,16 @@ public class Refund extends BaseEntity {
     @Column(name = "gateway_status", length = 32)
     private String gatewayStatus;
 
+    @Column(name = "provider", nullable = false, length = 32)
+    @Builder.Default
+    private String provider = "RAZORPAY";
+
+    @Column(name = "split_reversal_status", length = 32)
+    private String splitReversalStatus;
+
+    @Column(name = "split_adjustment_reference")
+    private String splitAdjustmentReference;
+
     @Column(name = "idempotency_key", length = 128)
     private String idempotencyKey;
 

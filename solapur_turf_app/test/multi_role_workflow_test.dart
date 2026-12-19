@@ -110,6 +110,11 @@ void registerMultiRoleWorkflowTests() {
         ),
       );
       await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(TextFormField), findsOneWidget);
+      expect(find.text('Send OTP'), findsOneWidget);
+      expect(find.text('Continue with Google'), findsOneWidget);
+      await tester.tap(find.text('Password'));
+      await tester.pumpAndSettle();
       expect(find.byType(TextFormField), findsNWidgets(2));
 
       await tester.pumpWidget(

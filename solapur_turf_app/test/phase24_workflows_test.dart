@@ -851,7 +851,7 @@ void main() {
     );
 
     testWidgets(
-      'SplashScreen and LoginScreen render framed circular emblem, progress indicator, and actions cleanly under AppTheme',
+      'SplashScreen and LoginScreen render modern stadium crest, OTP/Google login, and actions cleanly under AppTheme',
       (tester) async {
         tester.view.physicalSize = const Size(360, 720);
         tester.view.devicePixelRatio = 1.0;
@@ -890,10 +890,11 @@ void main() {
         );
 
         await tester.pump();
-        await tester.pump(const Duration(milliseconds: 450));
+        await tester.pump(const Duration(milliseconds: 520));
         expect(find.byType(SplashScreen), findsOneWidget);
-        expect(find.byType(ClipOval), findsOneWidget);
+        expect(find.byType(ClipRRect), findsWidgets);
         expect(find.byType(LinearProgressIndicator), findsOneWidget);
+        expect(find.text('Solapur Matchday Pass'), findsOneWidget);
         expect(find.text('Solapur Turf'), findsOneWidget);
         expect(find.text('Verified pitches across Solapur'), findsOneWidget);
 
@@ -902,10 +903,19 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(LoginScreen), findsOneWidget);
-        expect(find.byType(ClipOval), findsOneWidget);
-        expect(find.text('Sign in'), findsOneWidget);
+        expect(find.text('Sign in or sign up'), findsOneWidget);
+        expect(find.text('Quick OTP'), findsOneWidget);
+        expect(find.text('Password'), findsOneWidget);
+        expect(find.text('Send OTP'), findsOneWidget);
+        expect(find.text('Continue with Google'), findsOneWidget);
+        expect(
+          find.text('Create an account (Player or Turf Owner)'),
+          findsOneWidget,
+        );
+
+        await tester.tap(find.text('Password'));
+        await tester.pumpAndSettle();
         expect(find.text('Sign In'), findsOneWidget);
-        expect(find.text('Create an account'), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );

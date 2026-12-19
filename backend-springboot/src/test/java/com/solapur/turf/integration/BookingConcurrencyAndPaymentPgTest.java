@@ -297,6 +297,7 @@ class BookingConcurrencyAndPaymentPgTest extends AbstractPostgresIntegrationTest
                 .startTime(LocalTime.of(14, 0))
                 .endTime(LocalTime.of(15, 0))
                 .paymentMethod(PaymentMethod.FULL_ONLINE)
+                .paymentProvider("RAZORPAY")
                 .build(), null);
 
         // Simulate 11 minutes passing by moving reservedUntil into the past
@@ -364,6 +365,7 @@ class BookingConcurrencyAndPaymentPgTest extends AbstractPostgresIntegrationTest
                 .startTime(LocalTime.of(17, 0))
                 .endTime(LocalTime.of(18, 0))
                 .paymentMethod(PaymentMethod.FULL_ONLINE)
+                .paymentProvider("RAZORPAY")
                 .build(), null);
         UUID bookingId = UUID.fromString(created.getBookingId());
 
@@ -462,6 +464,7 @@ class BookingConcurrencyAndPaymentPgTest extends AbstractPostgresIntegrationTest
                 .startTime(LocalTime.of(10, 0))
                 .endTime(LocalTime.of(11, 0))
                 .paymentMethod(PaymentMethod.FULL_ONLINE)
+                .paymentProvider("RAZORPAY")
                 .build(), null);
         String payId = "pay_resch_" + tag;
         stubCapturedPayment(b1.getRazorpayOrderId(), payId, 100000);
@@ -550,5 +553,67 @@ class BookingConcurrencyAndPaymentPgTest extends AbstractPostgresIntegrationTest
                 .paymentMethod(PaymentMethod.FULL_ONLINE)
                 .build(), null);
         assertEquals(BookingStatus.PENDING, rebookOriginal.getBookingStatus());
+    }
+
+    @Test
+    void customerBookingsArrangeActiveBeforeCancelled() {
+        String tag = UUID.randomUUID().toString().substring(0, 8);
+        TurfListing turf = createTestTurf(tag);
+        User c = createCustomer(tag + "_ord");
+        LocalDate futureCancelledDate = timeProvider.today().plusDays(12);
+        LocalDate completedDate = timeProvider.today().plusDays(6);
+        LocalDate activeDate = timeProvider.today().plusDays(8);
+
+        // 1. Future CANCELLED booking
+        BookingDto cancelledDto = bookingService.createBooking(c.getId(), CreateBookingRequest.builder()
+                .turfId(turf.getId())
+                .bookingDate(futureCancelledDate)
+                .startTime(LocalTime.of(18, 0))
+                .endTime(LocalTime.of(19, 0))
+                .paymentMethod(PaymentMethod.FULL_ONLINE)
+                .build(), null);
+        Booking cancelled = bookingRepository.findById(UUID.fromString(cancelledDto.getBookingId())).orElseThrow();
+        cancelled.setBookingStatus(BookingStatus.CANCELLED);
+        bookingRepository.saveAndFlush(cancelled);
+
+        // 2. COMPLETED booking
+        BookingDto completedDto = bookingService.createBooking(c.getId(), CreateBookingRequest.builder()
+                .turfId(turf.getId())
+                .bookingDate(completedDate)
+                .startTime(LocalTime.of(8, 0))
+                .endTime(LocalTime.of(9, 0))
+                .paymentMethod(PaymentMethod.FULL_ONLINE)
+                .build(), null);
+        Booking completed = bookingRepository.findById(UUID.fromString(completedDto.getBookingId())).orElseThrow();
+        completed.setBookingStatus(BookingStatus.COMPLETED);
+        bookingRepository.saveAndFlush(completed);
+
+        // 3. CONFIRMED booking
+        BookingDto confirmedDto = bookingService.createBooking(c.getId(), CreateBookingRequest.builder()
+                .turfId(turf.getId())
+                .bookingDate(activeDate)
+                .startTime(LocalTime.of(10, 0))
+                .endTime(LocalTime.of(11, 0))
+                .paymentMethod(PaymentMethod.FULL_ONLINE)
+                .build(), null);
+        Booking confirmed = bookingRepository.findById(UUID.fromString(confirmedDto.getBookingId())).orElseThrow();
+        confirmed.setBookingStatus(BookingStatus.CONFIRMED);
+        bookingRepository.saveAndFlush(confirmed);
+
+        // 4. PENDING booking
+        BookingDto pendingDto = bookingService.createBooking(c.getId(), CreateBookingRequest.builder()
+                .turfId(turf.getId())
+                .bookingDate(activeDate)
+                .startTime(LocalTime.of(11, 0))
+                .endTime(LocalTime.of(12, 0))
+                .paymentMethod(PaymentMethod.FULL_ONLINE)
+                .build(), null);
+
+        var page = bookingService.getUserBookings(c.getId(), 1, 50);
+        assertEquals(4, page.getContent().size());
+        assertEquals(confirmedDto.getBookingId(), page.getContent().get(0).getBookingId());
+        assertEquals(pendingDto.getBookingId(), page.getContent().get(1).getBookingId());
+        assertEquals(completedDto.getBookingId(), page.getContent().get(2).getBookingId());
+        assertEquals(cancelledDto.getBookingId(), page.getContent().get(3).getBookingId());
     }
 }

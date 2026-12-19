@@ -29,6 +29,8 @@ public class BookingDto {
     private BigDecimal    baseAmount;
     private BigDecimal    discountAmount;
     private BigDecimal    finalAmount;
+    private BigDecimal    platformCommission;
+    private BigDecimal    ownerShare;
     private BigDecimal    advanceAmount;
     private BigDecimal    cashAmount;
     private BigDecimal    refundAmount;
@@ -36,6 +38,10 @@ public class BookingDto {
     private PaymentMethod paymentMethod;
     private PaymentStatus paymentStatus;
     private BookingStatus bookingStatus;
+    private String        paymentProvider;
+    private String        paymentOrderId;
+    private String        paymentSessionId;
+    private String        cashfreeEnvironment;
 
     private LocalDateTime reservedUntil;
     private LocalDateTime expiredAt;

@@ -31,4 +31,7 @@ public class RefundDto {
     private String transactionId;
     private String gatewayRefundId;
     private String gatewayStatus;
+    private String provider;
+    private String splitReversalStatus;
+    private String splitAdjustmentReference;
 }

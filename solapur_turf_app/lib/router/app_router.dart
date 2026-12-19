@@ -5,6 +5,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../features/auth/presentation/providers/auth_provider.dart';
 import '../features/auth/presentation/screens/login_screen.dart';
+import '../features/auth/presentation/screens/otp_login_screen.dart';
 import '../features/auth/presentation/screens/register_screen.dart';
 import '../features/auth/presentation/screens/splash_screen.dart';
 import '../features/auth/presentation/screens/forgot_password_email_screen.dart';
@@ -28,6 +29,9 @@ import '../features/owner/presentation/screens/owner_profile_screen.dart';
 import '../features/owner/presentation/screens/owner_create_turf_screen.dart';
 import '../features/owner/presentation/screens/owner_manage_turfs_screen.dart';
 import '../features/owner/presentation/screens/owner_slots_screen.dart';
+import '../features/owner/presentation/screens/owner_vendor_onboarding_screen.dart';
+import '../features/payment/presentation/screens/payment_history_screen.dart';
+import '../features/admin/presentation/screens/admin_commission_payments_screen.dart';
 import '../features/tournaments/presentation/screens/create_tournament_screen.dart';
 import '../features/admin/presentation/screens/admin_dashboard_screen.dart';
 import '../features/admin/presentation/screens/admin_bookings_screen.dart';
@@ -127,6 +131,17 @@ GoRouter appRouter(Ref ref) {
         path: '/auth/login',
         name: 'login',
         builder: (_, __) => const LoginScreen(),
+      ),
+      GoRoute(
+        path: '/auth/otp-login',
+        name: 'otpLogin',
+        builder: (_, state) {
+          final extra = state.extra;
+          if (extra is OtpAuthFlowArgs) {
+            return OtpLoginScreen(args: extra);
+          }
+          return const LoginScreen();
+        },
       ),
       GoRoute(
         path: '/auth/register',
@@ -241,6 +256,11 @@ GoRouter appRouter(Ref ref) {
             builder: (_, __) => const UserWalletScreen(),
           ),
           GoRoute(
+            path: '/user/payment-history',
+            name: 'paymentHistory',
+            builder: (_, __) => const PaymentHistoryScreen(),
+          ),
+          GoRoute(
             path: '/user/refunds',
             name: 'userRefunds',
             builder: (_, __) => const UserRefundsScreen(),
@@ -308,6 +328,11 @@ GoRouter appRouter(Ref ref) {
             name: 'ownerProfile',
             builder: (_, __) => const OwnerProfileScreen(),
           ),
+          GoRoute(
+            path: '/owner/cashfree-onboarding',
+            name: 'ownerCashfreeOnboarding',
+            builder: (_, __) => const OwnerVendorOnboardingScreen(),
+          ),
         ],
       ),
 
@@ -320,6 +345,11 @@ GoRouter appRouter(Ref ref) {
             path: '/admin/dashboard',
             name: 'adminDashboard',
             builder: (_, __) => const AdminDashboardScreen(),
+          ),
+          GoRoute(
+            path: '/admin/payments',
+            name: 'adminPayments',
+            builder: (_, __) => const AdminCommissionPaymentsScreen(),
           ),
           GoRoute(
             path: '/admin/bookings',

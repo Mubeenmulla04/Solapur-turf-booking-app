@@ -3,10 +3,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gap/gap.dart';
+import '../../../../core/errors/failures.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/validators.dart';
 import '../providers/auth_provider.dart';
 import 'auth_widgets.dart';
+import 'otp_login_screen.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key});
@@ -40,6 +42,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
   final _panCtrl = TextEditingController();
 
   int _step = 1;
+  bool _googleLoading = false;
   late AnimationController _animCtrl;
   late Animation<double> _fadeAnim;
   late Animation<Offset> _slideAnim;
@@ -120,6 +123,35 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
   String? _v(TextEditingController c) =>
       c.text.trim().isEmpty ? null : c.text.trim();
 
+  Future<void> _signUpWithGoogle() async {
+    HapticFeedback.lightImpact();
+    setState(() => _googleLoading = true);
+    final result =
+        await ref.read(authNotifierProvider.notifier).signInWithGoogle();
+    if (!mounted) return;
+    setState(() => _googleLoading = false);
+
+    result.fold(
+      (failure) {
+        HapticFeedback.vibrate();
+        _showErrorSnack(failure.userMessage);
+      },
+      (response) {
+        if (response == null) return;
+        HapticFeedback.heavyImpact();
+        if (response.needsProfileCompletion) {
+          context.push(
+            '/auth/otp-login',
+            extra: OtpAuthFlowArgs(
+              identifier: response.verifiedIdentifier ?? '',
+              completionChallenge: response,
+            ),
+          );
+        }
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.listen(authNotifierProvider, (_, next) {
@@ -142,7 +174,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
     });
 
     final authState = ref.watch(authNotifierProvider);
-    final isLoading = authState.isLoading;
+    final isLoading = authState.isLoading || _googleLoading;
     final size = MediaQuery.of(context).size;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -241,7 +273,49 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
                   height: 1.45,
                 ),
               ),
-              const Gap(24),
+              const Gap(20),
+
+              if (_selectedRole == 'USER') ...[
+                GoogleContinueButton(
+                  label: 'Sign up with Google',
+                  isLoading: _googleLoading,
+                  onPressed: isLoading ? null : _signUpWithGoogle,
+                ),
+                const Gap(10),
+                OutlinedButton.icon(
+                  onPressed: isLoading
+                      ? null
+                      : () {
+                          HapticFeedback.selectionClick();
+                          context.go('/auth/login');
+                        },
+                  icon: Icon(Icons.sms_outlined, size: 18, color: accent),
+                  label: const Text('Quick sign up with Mobile / Email OTP'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 46),
+                  ),
+                ),
+                const Gap(18),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Divider(color: AppColors.hairline(context)),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Text(
+                        'or fill details below',
+                        style: TextStyle(color: inkMuted, fontSize: 12),
+                      ),
+                    ),
+                    Expanded(
+                      child: Divider(color: AppColors.hairline(context)),
+                    ),
+                  ],
+                ),
+                const Gap(18),
+              ] else
+                const Gap(4),
 
               AuthGlassCard(
                 child: Form(
@@ -324,8 +398,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
               ),
               const Gap(20),
 
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+              Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
                     'Already registered? ',

@@ -27,6 +27,16 @@ public class WebhookEvent extends BaseEntity {
     @Column(name = "event_type", nullable = false, length = 64)
     private String eventType;
 
+    @Column(name = "provider", nullable = false, length = 32)
+    @Builder.Default
+    private String provider = "RAZORPAY";
+
+    @Column(name = "event_timestamp", length = 64)
+    private String eventTimestamp;
+
+    @Column(name = "received_at")
+    private LocalDateTime receivedAt;
+
     @Column(name = "gateway_order_id")
     private String gatewayOrderId;
 

@@ -22,9 +22,15 @@ public interface OtpCodeRepository extends JpaRepository<OtpCode, UUID> {
     @Query("SELECT o FROM OtpCode o WHERE o.email = :email AND o.isUsed = false ORDER BY o.createdAt DESC")
     List<OtpCode> findActiveByEmailForUpdate(@Param("email") String email);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT o FROM OtpCode o WHERE o.email = :email AND o.purpose = :purpose AND o.isUsed = false ORDER BY o.createdAt DESC")
+    List<OtpCode> findActiveByEmailAndPurposeForUpdate(@Param("email") String email, @Param("purpose") String purpose);
+
     Optional<OtpCode> findTopByEmailAndCodeAndIsUsedFalseOrderByCreatedAtDesc(String email, String code);
 
     void deleteByEmail(String email);
+
+    void deleteByEmailAndPurpose(String email, String purpose);
 
     @Modifying
     @Query("DELETE FROM OtpCode o WHERE o.expiry < :cutoff")

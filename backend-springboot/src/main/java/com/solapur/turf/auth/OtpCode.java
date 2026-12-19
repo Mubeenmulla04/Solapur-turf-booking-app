@@ -39,6 +39,14 @@ public class OtpCode extends BaseEntity {
     @Builder.Default
     private int attempts = 0;
 
+    @Column(nullable = false, length = 32)
+    @Builder.Default
+    private String purpose = "PASSWORD_RESET";
+
+    @Column(name = "target_channel", nullable = false, length = 16)
+    @Builder.Default
+    private String targetChannel = "EMAIL";
+
     public boolean isExpired(LocalDateTime now) {
         return now.isAfter(expiry);
     }

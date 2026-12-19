@@ -38,7 +38,7 @@ class _AdminPlatformSettingsScreenState
   void _populateFromData(Map<String, dynamic> data) {
     if (_loaded) return;
     _loaded = true;
-    _commissionCtrl.text = (data['commissionPercent'] ?? 10).toString();
+    _commissionCtrl.text = (data['commissionPercent'] ?? 3).toString();
     _maxBookingsCtrl.text = (data['maxBookingsPerUser'] ?? 5).toString();
     _platformNameCtrl.text =
         (data['platformName'] ?? 'Solapur Turf').toString();
@@ -106,14 +106,16 @@ class _AdminPlatformSettingsScreenState
                 _SettingField(
                   controller: _commissionCtrl,
                   label: 'Platform commission (%)',
-                  hint: 'e.g. 10',
+                  hint: 'e.g. 3',
                   icon: Icons.percent_rounded,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                  ],
                   validator: (v) {
-                    final n = int.tryParse(v ?? '');
-                    if (n == null || n < 0 || n > 100) {
-                      return 'Enter a value between 0 and 100';
+                    final n = double.tryParse(v ?? '');
+                    if (n == null || n < 0 || n > 50) {
+                      return 'Enter a value between 0 and 50';
                     }
                     return null;
                   },
@@ -280,12 +282,17 @@ class _AdminPlatformSettingsScreenState
 
     try {
       final dio = ref.read(apiClientProvider);
+      final parsedCommission = double.tryParse(_commissionCtrl.text.trim()) ?? 3.0;
       await dio.put('/admin/settings', data: {
-        'commissionPercent': int.tryParse(_commissionCtrl.text) ?? 10,
+        'commissionPercent': parsedCommission,
         'maxBookingsPerUser': int.tryParse(_maxBookingsCtrl.text) ?? 5,
         'platformName': _platformNameCtrl.text.trim(),
         'supportEmail': _supportEmailCtrl.text.trim(),
         'maintenanceMode': _maintenanceMode,
+      });
+      await dio.put('/admin/commission-settings', data: {
+        'commissionPercentage': parsedCommission,
+        'notes': 'Updated from Platform Settings',
       });
 
       ref.invalidate(adminSettingsProvider);

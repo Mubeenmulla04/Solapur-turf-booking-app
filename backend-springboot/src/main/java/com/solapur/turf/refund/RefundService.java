@@ -9,6 +9,8 @@ import com.solapur.turf.booking.BookingStatus;
 import com.solapur.turf.common.ApiException;
 import com.solapur.turf.common.PageResponse;
 import com.solapur.turf.common.TimeProvider;
+import com.solapur.turf.payment.CashfreeApiClient;
+import com.solapur.turf.payment.CashfreeEasySplitService;
 import com.solapur.turf.payment.PaymentService;
 import com.solapur.turf.payment.PaymentStatus;
 import com.solapur.turf.payment.Transaction;
@@ -53,6 +55,8 @@ public class RefundService {
     private final WalletService walletService;
     private final AuditLogService auditLogService;
     private final RazorpayClient razorpayClient;
+    private final CashfreeApiClient cashfreeApiClient;
+    private final CashfreeEasySplitService cashfreeEasySplitService;
     private final TimeProvider timeProvider;
 
     @Value("${razorpay.key.id:}")
@@ -173,6 +177,7 @@ public class RefundService {
                 .approvedAmount(normalizedAmount)
                 .refundMethod(method)
                 .refundType(refundType)
+                .provider(capturedTx.map(Transaction::getProvider).orElse("RAZORPAY"))
                 .status(RefundStatus.APPROVED)
                 .reason(reason != null ? reason : "Booking cancelled")
                 .requestedAt(timeProvider.nowDateTime())
@@ -225,6 +230,7 @@ public class RefundService {
                 .approvedAmount(refundAmount)
                 .refundMethod(method)
                 .refundType(refundType)
+                .provider(capturedTx.map(Transaction::getProvider).orElse("RAZORPAY"))
                 .status(RefundStatus.APPROVED)
                 .reason(reason != null && !reason.isBlank() ? reason : "Admin initiated refund")
                 .requestedAt(timeProvider.nowDateTime())
@@ -332,6 +338,7 @@ public class RefundService {
                 .requestedAmount(requestedAmount)
                 .refundMethod(method)
                 .refundType(refundType)
+                .provider(findCapturedBookingTransaction(booking.getId()).map(Transaction::getProvider).orElse("RAZORPAY"))
                 .status(RefundStatus.REQUESTED)
                 .reason(request.getReason())
                 .requestedAt(timeProvider.nowDateTime())
@@ -417,6 +424,39 @@ public class RefundService {
                 || refund.getGatewayRefundId() == null || refund.getGatewayRefundId().isBlank()) {
             return mapToDto(refund);
         }
+        if ("CASHFREE".equalsIgnoreCase(refund.getProvider())) {
+            Optional<Transaction> captured = findCapturedBookingTransaction(refund.getBooking().getId());
+            if (captured.isEmpty()) {
+                return mapToDto(refund);
+            }
+            try {
+                CashfreeApiClient.GatewayRefundResult gwRefund = cashfreeApiClient.fetchRefund(
+                        captured.get().getGatewayOrderId(), refund.getGatewayRefundId());
+                refund.setGatewayStatus(gwRefund.refundStatus());
+                if ("SUCCESS".equalsIgnoreCase(gwRefund.refundStatus())) {
+                    refund.setStatus(RefundStatus.PROCESSED);
+                    if (refund.getProcessedAt() == null) {
+                        refund.setProcessedAt(timeProvider.nowDateTime());
+                    }
+                    String splitState = cashfreeEasySplitService.markSplitAdjustedOnRefund(
+                            refund.getBooking(),
+                            safeAmount(refund.getApprovedAmount()),
+                            refund.getTransactionId());
+                    refund.setSplitReversalStatus(splitState);
+                } else if ("CANCELLED".equalsIgnoreCase(gwRefund.refundStatus())
+                        || "FAILED".equalsIgnoreCase(gwRefund.refundStatus())) {
+                    refund.setStatus(RefundStatus.FAILED);
+                    refund.setRejectionReason(gwRefund.statusDescription());
+                } else {
+                    refund.setStatus(RefundStatus.PENDING);
+                }
+                return mapToDto(refundRepository.save(refund));
+            } catch (Exception ex) {
+                log.warn("Could not reconcile Cashfree refund {}: {}", refund.getGatewayRefundId(), ex.getMessage());
+                throw new ApiException("Failed to fetch Cashfree refund status", HttpStatus.BAD_GATEWAY);
+            }
+        }
+
         if (isDummyGatewayMode() || refund.getGatewayRefundId().startsWith("rfnd_test_local_")) {
             refund.setGatewayStatus("processed");
             refund.setStatus(RefundStatus.PROCESSED);
@@ -580,6 +620,49 @@ public class RefundService {
             throw new ApiException("Missing captured gateway payment for refund", HttpStatus.CONFLICT);
         }
 
+        if ("CASHFREE".equalsIgnoreCase(capturedTx.getProvider())) {
+            String cfOrderId = capturedTx.getGatewayOrderId();
+            String merchantRefundId = "cf_ref_" + refund.getId().toString().replace("-", "").substring(0, 20);
+            List<CashfreeApiClient.SplitInstruction> refundSplits =
+                    cashfreeEasySplitService.computeRefundSplits(refund.getBooking(), amount);
+            refund.setProvider("CASHFREE");
+            try {
+                CashfreeApiClient.GatewayRefundResult gwRes = cashfreeApiClient.createRefund(
+                        cfOrderId, merchantRefundId, amount, refund.getReason(), refundSplits, "ref-" + refund.getId());
+                String gwRefundId = gwRes.cfRefundId() != null && !gwRes.cfRefundId().isBlank()
+                        ? gwRes.cfRefundId() : merchantRefundId;
+                refund.setGatewayRefundId(merchantRefundId);
+                refund.setTransactionId(gwRefundId);
+                refund.setGatewayStatus(gwRes.refundStatus());
+                if ("SUCCESS".equalsIgnoreCase(gwRes.refundStatus())) {
+                    refund.setStatus(RefundStatus.PROCESSED);
+                    refund.setProcessedAt(timeProvider.nowDateTime());
+                    if (!refundSplits.isEmpty()) {
+                        String splitState = cashfreeEasySplitService.markSplitAdjustedOnRefund(
+                                refund.getBooking(), amount, gwRefundId);
+                        refund.setSplitReversalStatus(splitState);
+                        refund.setSplitAdjustmentReference(gwRefundId);
+                    } else {
+                        refund.setSplitReversalStatus("NOT_APPLICABLE");
+                    }
+                } else if ("CANCELLED".equalsIgnoreCase(gwRes.refundStatus())
+                        || "FAILED".equalsIgnoreCase(gwRes.refundStatus())) {
+                    refund.setStatus(RefundStatus.FAILED);
+                    refund.setRejectionReason(gwRes.statusDescription());
+                    refund.setSplitReversalStatus("FAILED");
+                } else {
+                    refund.setStatus(RefundStatus.PENDING);
+                    refund.setSplitReversalStatus(refundSplits.isEmpty() ? "NOT_APPLICABLE" : "PENDING");
+                }
+            } catch (Exception ex) {
+                log.error("Cashfree refund call failed for refund {}: {}", refund.getId(), ex.getMessage());
+                refund.setStatus(RefundStatus.FAILED);
+                refund.setGatewayStatus("gateway_error");
+                refund.setRejectionReason(ex.getMessage());
+            }
+            return;
+        }
+
         if (isDummyGatewayMode() || capturedTx.getGatewayPaymentId().startsWith("pay_test_local_")) {
             String syntheticRefundId = "rfnd_test_local_" + refund.getId().toString().substring(0, 8);
             refund.setGatewayRefundId(syntheticRefundId);
@@ -724,6 +807,9 @@ public class RefundService {
                 .transactionId(refund.getTransactionId())
                 .gatewayRefundId(refund.getGatewayRefundId())
                 .gatewayStatus(refund.getGatewayStatus())
+                .provider(refund.getProvider())
+                .splitReversalStatus(refund.getSplitReversalStatus())
+                .splitAdjustmentReference(refund.getSplitAdjustmentReference())
                 .build();
     }
 }

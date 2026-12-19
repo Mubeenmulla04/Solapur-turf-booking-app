@@ -139,13 +139,13 @@ class AdminNotificationSecurityPgTest extends AbstractPostgresIntegrationTest {
                             .header("Authorization", "Bearer " + adminJwt))
                     .andExpect(status().isOk());
         } finally {
-            // Always reset maintenanceMode back to false so subsequent tests aren't affected
+            // Always reset maintenanceMode back to false and default 3% commission so subsequent tests aren't affected
             mockMvc.perform(put("/api/admin/settings")
                             .header("Authorization", "Bearer " + adminJwt)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(objectMapper.writeValueAsString(Map.of(
                                     "platformName", "Solapur Turf",
-                                    "commissionPercent", 10,
+                                    "commissionPercent", 3,
                                     "partialAdvanceAmount", 0,
                                     "minimumCancellationHours", 2,
                                     "maximumAdvanceBookingDays", 30,

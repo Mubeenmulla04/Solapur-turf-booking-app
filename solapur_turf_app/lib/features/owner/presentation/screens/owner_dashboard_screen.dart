@@ -482,6 +482,16 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
                                   ),
                                 ),
                               ),
+                              Divider(height: 1, indent: 64, color: hairline),
+                              _QuickActionTile(
+                                icon: Icons.verified_user_outlined,
+                                title: 'Easy Split & Earnings',
+                                subtitle:
+                                    'Cashfree vendor KYC, commission & net share',
+                                iconColor: accent,
+                                onTap: () =>
+                                    context.push('/owner/cashfree-onboarding'),
+                              ),
                             ],
                           ),
                         ),

@@ -110,7 +110,7 @@ class BookingRepositoryImpl implements BookingRepository {
   @override
   Future<Either<Failure, List<Booking>>> getMyBookings({
     int page = 1,
-    int limit = 10,
+    int limit = 50,
   }) async {
     try {
       final models = await _remote.getMyBookings(page: page, limit: limit);

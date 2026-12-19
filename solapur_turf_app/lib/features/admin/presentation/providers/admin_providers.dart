@@ -64,7 +64,7 @@ final adminSettingsProvider =
     return {};
   } on DioException {
     return {
-      'commissionPercent': 10,
+      'commissionPercent': 3,
       'maxBookingsPerUser': 5,
       'maintenanceMode': false,
       'platformName': 'Solapur Turf',

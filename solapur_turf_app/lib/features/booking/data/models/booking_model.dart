@@ -23,9 +23,13 @@ class BookingModel with _$BookingModel {
     String? razorpayPaymentId,
     String? couponId,
     dynamic discountAmount,
-    dynamic commissionAmount,
+    @JsonKey(name: 'platformCommission') dynamic commissionAmount,
+    dynamic ownerShare,
     dynamic refundAmount,
     String? reservedUntil,
+    String? paymentProvider,
+    String? paymentOrderId,
+    String? paymentSessionId,
     Map<String, dynamic>? turf,
   }) = _BookingModel;
 
@@ -38,6 +42,12 @@ class CreateBookingResponseModel with _$CreateBookingResponseModel {
   const factory CreateBookingResponseModel({
     required String bookingId,
     String? razorpayOrderId,
+    String? paymentProvider,
+    String? paymentOrderId,
+    String? paymentSessionId,
+    String? cashfreeEnvironment,
+    dynamic platformCommission,
+    dynamic ownerShare,
     @JsonKey(name: 'advanceAmount') required dynamic onlineAmount,
     @JsonKey(defaultValue: 'INR') required String currency,
     String? reservedUntil,
@@ -71,8 +81,12 @@ extension BookingModelX on BookingModel {
         couponId: couponId,
         discountAmount: discountAmount != null ? _d(discountAmount) : null,
         commissionAmount: commissionAmount != null ? _d(commissionAmount) : null,
+        ownerShare: ownerShare != null ? _d(ownerShare) : null,
         refundAmount: refundAmount != null ? _d(refundAmount) : null,
         reservedUntil: reservedUntil,
+        paymentProvider: paymentProvider,
+        paymentOrderId: paymentOrderId,
+        paymentSessionId: paymentSessionId,
       );
 
   double _d(dynamic v) => double.tryParse(v.toString()) ?? 0;
@@ -82,6 +96,15 @@ extension CreateBookingResponseModelX on CreateBookingResponseModel {
   CreateBookingResult toDomain() => CreateBookingResult(
         bookingId: bookingId,
         razorpayOrderId: razorpayOrderId ?? '',
+        paymentProvider: paymentProvider,
+        paymentOrderId: paymentOrderId,
+        paymentSessionId: paymentSessionId,
+        cashfreeEnvironment: cashfreeEnvironment,
+        platformCommission: platformCommission != null
+            ? double.tryParse(platformCommission.toString())
+            : null,
+        ownerShare:
+            ownerShare != null ? double.tryParse(ownerShare.toString()) : null,
         onlineAmount: double.tryParse(onlineAmount.toString()) ?? 0,
         currency: currency,
         reservedUntil: reservedUntil,

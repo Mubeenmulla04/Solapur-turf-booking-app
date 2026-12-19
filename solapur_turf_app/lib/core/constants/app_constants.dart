@@ -4,12 +4,18 @@ class AppConstants {
   AppConstants._();
 
   static const String _dartDefineApiUrl = String.fromEnvironment('API_BASE_URL');
+  static const String _dartDefinePaymentProvider =
+      String.fromEnvironment('PAYMENT_PROVIDER', defaultValue: 'CASHFREE');
+  static const String _dartDefineCashfreeEnv =
+      String.fromEnvironment('CASHFREE_ENV', defaultValue: 'SANDBOX');
   static const String _dartDefineRazorpayKey = String.fromEnvironment('RAZORPAY_KEY_ID');
   static const String _dartDefineLogging = String.fromEnvironment('ENABLE_LOGGING');
   static const String _dartDefineCompactLogging =
       String.fromEnvironment('COMPACT_LOGGING');
   static const String _dartDefineConnectTimeout = String.fromEnvironment('CONNECT_TIMEOUT');
   static const String _dartDefineReceiveTimeout = String.fromEnvironment('RECEIVE_TIMEOUT');
+  static const String _dartDefineGoogleServerClientId =
+      String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');
 
   /// Normalizes any base host or /api URL so callers can safely pass either
   /// https://xyz.trycloudflare.com or https://xyz.trycloudflare.com/api.
@@ -48,10 +54,36 @@ class AppConstants {
   // ── API Endpoints ──────────────────────────────────────────────────────────
   static const String endpointLogin = '/auth/login';
   static const String endpointRegister = '/auth/register';
+  static const String endpointAuthOtpRequest = '/auth/otp/request';
+  static const String endpointAuthOtpVerify = '/auth/otp/verify';
+  static const String endpointAuthGoogle = '/auth/google';
+  static const String endpointAuthCompleteSignup = '/auth/complete-signup';
   static const String endpointRefresh = '/auth/refresh';
   static const String endpointMyBookings = '/bookings/my-bookings';
   static const String endpointTurfs = '/turfs';
   static const String endpointHealth = '/health';
+
+  static String get googleServerClientId => _dartDefineGoogleServerClientId.trim();
+
+  // ── Payment Providers (Cashfree Default + Razorpay Legacy) ─────────────────
+  static String get paymentProvider => _dartDefinePaymentProvider.isNotEmpty
+      ? _dartDefinePaymentProvider.toUpperCase()
+      : 'CASHFREE';
+  static String get cashfreeEnvironment => _dartDefineCashfreeEnv.isNotEmpty
+      ? _dartDefineCashfreeEnv.toUpperCase()
+      : 'SANDBOX';
+  static const String endpointCashfreeCreateOrder = '/payments/cashfree/create-order';
+  static const String endpointCashfreeVerify = '/payments/cashfree/verify';
+  static const String endpointCashfreeStatus = '/payments/cashfree';
+  static const String endpointOwnerCashfreeOnboard = '/owners/cashfree/onboard';
+  static const String endpointOwnerCashfreeStatus = '/owners/cashfree/status';
+  static const String endpointOwnerEarnings = '/owners/earnings';
+  static const String endpointOwnerSettlements = '/owners/settlements';
+  static const String endpointAdminCommissionSettings = '/admin/commission-settings';
+  static const String endpointAdminPayments = '/admin/payments';
+  static const String endpointAdminSettlements = '/admin/settlements';
+  static const String endpointAdminVendors = '/admin/vendors';
+  static const String endpointAdminCommissions = '/admin/commissions';
 
   // ── Razorpay Test / Config Key ─────────────────────────────────────────────
   static String get razorpayKeyId => _dartDefineRazorpayKey.isNotEmpty
@@ -73,7 +105,7 @@ class AppConstants {
   }
 
   // ── Business Logic ─────────────────────────────────────────────────────────
-  static const double platformCommissionRate = 0.10;
+  static const double platformCommissionRate = 0.03;
   static const double tournamentCommissionPerTeam = 50.0;
   static const int maxTeamMembers = 25;
   static const int teamCodeLength = 8;

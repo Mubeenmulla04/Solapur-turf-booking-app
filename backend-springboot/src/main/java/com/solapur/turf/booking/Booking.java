@@ -83,6 +83,10 @@ public class Booking extends BaseEntity {
     @Column(name = "payment_method", nullable = false)
     private PaymentMethod paymentMethod;
 
+    @Column(name = "payment_provider", nullable = false, length = 32)
+    @Builder.Default
+    private String paymentProvider = "RAZORPAY";
+
     @Column(name = "advance_amount", nullable = false, precision = 10, scale = 2)
     @Builder.Default
     private BigDecimal advanceAmount = BigDecimal.ZERO;

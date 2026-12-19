@@ -13,6 +13,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../../profile/presentation/providers/profile_provider.dart';
+import '../../../payment/presentation/screens/payment_screen.dart';
 import '../../../turf/domain/entities/turf_listing.dart';
 import '../../../turf/presentation/providers/turf_provider.dart';
 import '../../domain/entities/booking.dart';
@@ -97,6 +98,44 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
     });
   }
 
+  void _launchPaymentCheckout(CreateBookingResult result) {
+    final provider =
+        (result.paymentProvider ?? AppConstants.paymentProvider).toUpperCase();
+    if (provider == 'CASHFREE' &&
+        result.paymentOrderId != null &&
+        result.paymentOrderId!.isNotEmpty &&
+        result.paymentSessionId != null &&
+        result.paymentSessionId!.isNotEmpty) {
+      _pendingBookingId = result.bookingId;
+      _pendingOrderId = result.paymentOrderId;
+      _startReservationCountdown(result);
+      final turfName =
+          ref.read(turfDetailProvider(widget.turfId)).valueOrNull?.turfName ??
+              'Solapur Turf';
+      final timeRange = _selectedSlots.isNotEmpty
+          ? '${_selectedSlots.first.startTime} - ${_selectedSlots.last.endTime}'
+          : 'Selected Slot';
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => PaymentScreen(
+            args: CashfreePaymentArgs(
+              bookingId: result.bookingId,
+              turfName: turfName,
+              bookingDate: _dateString,
+              timeRange: timeRange,
+              amount: result.onlineAmount,
+              orderId: result.paymentOrderId,
+              paymentSessionId: result.paymentSessionId,
+              environment: result.cashfreeEnvironment,
+            ),
+          ),
+        ),
+      );
+      return;
+    }
+    _openRazorpay(result);
+  }
+
   void _openRazorpay(CreateBookingResult result) {
     _pendingBookingId = result.bookingId;
     _pendingOrderId = result.razorpayOrderId;
@@ -151,7 +190,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
     if (_pendingResult != null &&
         _pendingBookingId != null &&
         _remainingHold > Duration.zero) {
-      _openRazorpay(_pendingResult!);
+      _launchPaymentCheckout(_pendingResult!);
       return;
     }
 
@@ -199,7 +238,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
   Widget build(BuildContext context) {
     ref.listen(bookingNotifierProvider, (_, next) {
       next.mapOrNull(
-        awaitingPayment: (s) => _openRazorpay(s.result),
+        awaitingPayment: (s) => _launchPaymentCheckout(s.result),
         success: (s) {
           ref.invalidate(myBookingsProvider);
           ref.invalidate(userProfileProvider);
@@ -909,7 +948,7 @@ class _PaymentMethodSelector extends StatelessWidget {
                 const Gap(4),
                 Text(
                   totalAmount > 0
-                      ? 'Pay ${AppFormatters.formatCurrency(totalAmount)} via Razorpay. Unpaid holds expire after 10 minutes.'
+                      ? 'Pay ${AppFormatters.formatCurrency(totalAmount)} via UPI / Cashfree Online Checkout. Unpaid holds expire after 10 minutes.'
                       : 'Select slots above to calculate exact pricing.',
                   style: TextStyle(
                     fontSize: 13,

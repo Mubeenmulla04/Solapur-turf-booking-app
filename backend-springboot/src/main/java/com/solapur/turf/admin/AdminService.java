@@ -7,6 +7,7 @@ import com.solapur.turf.user.User;
 import com.solapur.turf.turf.VerificationStatus;
 import com.solapur.turf.common.ApiException;
 import com.solapur.turf.booking.BookingRepository;
+import com.solapur.turf.commission.CommissionCalculationService;
 import com.solapur.turf.turf.TurfListingRepository;
 import com.solapur.turf.turf.TurfOwnerRepository;
 import com.solapur.turf.user.UserRepository;
@@ -33,6 +34,7 @@ public class AdminService {
     private final PlatformSettingsRepository settingsRepository;
     private final AuditLogRepository auditLogRepository;
     private final NotificationService notificationService;
+    private final CommissionCalculationService commissionCalculationService;
 
     // ── Platform Stats ────────────────────────────────────────────────────────
 
@@ -163,7 +165,10 @@ public class AdminService {
         PlatformSettings existing = settingsRepository.getSettings();
 
         if (updates.getPlatformName() != null) existing.setPlatformName(updates.getPlatformName());
-        if (updates.getPlatformFeePercentage() != null) existing.setPlatformFeePercentage(updates.getPlatformFeePercentage());
+        if (updates.getPlatformFeePercentage() != null) {
+            existing.setPlatformFeePercentage(updates.getPlatformFeePercentage());
+            commissionCalculationService.syncFromPlatformSettings(updates.getPlatformFeePercentage(), "ADMIN");
+        }
         if (updates.getPartialAdvanceAmount() != null) existing.setPartialAdvanceAmount(updates.getPartialAdvanceAmount());
         if (updates.getSupportEmail() != null) existing.setSupportEmail(updates.getSupportEmail());
         if (updates.getSupportContact() != null) existing.setSupportContact(updates.getSupportContact());

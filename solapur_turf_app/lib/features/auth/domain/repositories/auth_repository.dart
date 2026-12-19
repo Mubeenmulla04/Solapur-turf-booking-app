@@ -28,6 +28,26 @@ abstract class AuthRepository {
     String? panNumber,
   });
 
+  Future<Either<Failure, OtpChallenge>> requestAuthOtp({
+    required String identifier,
+  });
+
+  Future<Either<Failure, AuthResponse>> verifyAuthOtp({
+    required String identifier,
+    required String otp,
+  });
+
+  Future<Either<Failure, AuthResponse>> googleSignIn({
+    required String idToken,
+  });
+
+  Future<Either<Failure, AuthResponse>> completeSignup({
+    required String signupToken,
+    required String fullName,
+    String? email,
+    String? phone,
+  });
+
   Future<Either<Failure, String>> refreshToken(String refreshToken);
 
   Future<void> saveSession(AuthResponse response);

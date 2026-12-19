@@ -4,6 +4,7 @@ import com.solapur.turf.auth.CustomUserDetailsService;
 import com.solapur.turf.auth.JwtAuthenticationFilter;
 import com.solapur.turf.auth.RateLimitingFilter;
 import com.solapur.turf.auth.SecurityHeadersFilter;
+import com.solapur.turf.payment.CashfreeWebhookFilter;
 import com.solapur.turf.payment.RazorpayWebhookFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -40,6 +41,7 @@ public class SecurityConfig {
     private final RateLimitingFilter rateLimitingFilter;
     private final SecurityHeadersFilter securityHeadersFilter;
     private final RazorpayWebhookFilter razorpayWebhookFilter;
+    private final CashfreeWebhookFilter cashfreeWebhookFilter;
 
     @Value("${spring.web.cors.allowed-origins:http://localhost:3000,http://localhost:8080}")
     private String allowedOrigins;
@@ -68,6 +70,9 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/auth/register").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/owner-documents").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/auth/otp/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/auth/google").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/auth/complete-signup").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/refresh").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/forgot-password/**").permitAll()
                 // Authenticated auth endpoints
@@ -82,8 +87,9 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/reviews/**").permitAll()
                 .requestMatchers("/api/health", "/actuator/health", "/actuator/info").permitAll()
                 .requestMatchers("/api/public/**").permitAll()
-                // Webhook endpoint (authenticated by mandatory HMAC signature)
+                // Webhook endpoints (authenticated by mandatory HMAC signatures)
                 .requestMatchers(HttpMethod.POST, "/api/payments/webhook").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/payments/cashfree/webhook").permitAll()
                 // File access: turf & avatar images public; verification documents restricted
                 .requestMatchers(HttpMethod.GET, "/api/files/turfs/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/files/avatars/**").permitAll()
@@ -115,7 +121,8 @@ public class SecurityConfig {
             .addFilterBefore(rateLimitingFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(securityHeadersFilter, RateLimitingFilter.class)
-            .addFilterBefore(razorpayWebhookFilter, SecurityHeadersFilter.class);
+            .addFilterBefore(razorpayWebhookFilter, SecurityHeadersFilter.class)
+            .addFilterBefore(cashfreeWebhookFilter, SecurityHeadersFilter.class);
 
         return http.build();
     }
@@ -142,7 +149,9 @@ public class SecurityConfig {
                 "X-Requested-With",
                 "Cache-Control",
                 "Idempotency-Key",
-                "X-Request-Id"
+                "X-Request-Id",
+                "x-webhook-signature",
+                "x-webhook-timestamp"
         ));
         configuration.setExposedHeaders(Arrays.asList("Authorization", "Content-Type", "X-Request-Id"));
         configuration.setAllowCredentials(true);

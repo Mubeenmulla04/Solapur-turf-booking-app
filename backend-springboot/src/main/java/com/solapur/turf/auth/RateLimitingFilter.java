@@ -41,6 +41,10 @@ public class RateLimitingFilter extends OncePerRequestFilter {
     private int authCapacity = 10;
     private static final Duration AUTH_REFILL_DURATION = Duration.ofMinutes(1);
 
+    @Value("${app.rate-limit.otp-per-15m:15}")
+    private int otpRequestCapacity = 15;
+    private static final Duration OTP_REQUEST_REFILL_DURATION = Duration.ofMinutes(15);
+
     // Password reset request: 5 requests per hour; OTP submit verification: 15 requests per 15 minutes
     private static final int PASSWORD_RESET_REQUEST_CAPACITY = 5;
     private static final Duration PASSWORD_RESET_REQUEST_DURATION = Duration.ofHours(1);
@@ -79,9 +83,14 @@ public class RateLimitingFilter extends OncePerRequestFilter {
      */
     private Bucket resolveBucket(String clientIp, String requestUri) {
         String category = requestUri.contains("/api/auth/forgot-password/request") ? "reset_request"
+                : requestUri.contains("/api/auth/otp/request") ? "otp_request"
                 : requestUri.contains("/api/auth/forgot-password/reset") ? "reset_submit"
                 : requestUri.contains("/api/auth/forgot-password") ? "reset"
-                : (requestUri.contains("/api/auth/login") || requestUri.contains("/api/auth/register")) ? "auth" : "general";
+                : (requestUri.contains("/api/auth/login")
+                        || requestUri.contains("/api/auth/register")
+                        || requestUri.contains("/api/auth/otp/verify")
+                        || requestUri.contains("/api/auth/google")
+                        || requestUri.contains("/api/auth/complete-signup")) ? "auth" : "general";
         String key = clientIp + ":" + category;
         return cache.get(key, k -> createBucket(category));
     }
@@ -90,6 +99,8 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         Bandwidth limit;
         if ("auth".equals(category)) {
             limit = Bandwidth.builder().capacity(authCapacity).refillIntervally(authCapacity, AUTH_REFILL_DURATION).build();
+        } else if ("otp_request".equals(category)) {
+            limit = Bandwidth.builder().capacity(otpRequestCapacity).refillIntervally(otpRequestCapacity, OTP_REQUEST_REFILL_DURATION).build();
         } else if ("reset_request".equals(category) || "reset".equals(category)) {
             limit = Bandwidth.builder().capacity(PASSWORD_RESET_REQUEST_CAPACITY).refillIntervally(PASSWORD_RESET_REQUEST_CAPACITY, PASSWORD_RESET_REQUEST_DURATION).build();
         } else if ("reset_submit".equals(category)) {

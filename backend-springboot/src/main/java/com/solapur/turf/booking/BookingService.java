@@ -2,6 +2,7 @@ package com.solapur.turf.booking;
 
 import com.solapur.turf.admin.PlatformSettings;
 import com.solapur.turf.admin.PlatformSettingsRepository;
+import com.solapur.turf.commission.CommissionCalculationService;
 import com.solapur.turf.common.BookingAlreadyExistsException;
 import com.solapur.turf.common.InvalidRequestException;
 import com.solapur.turf.common.PageResponse;
@@ -9,9 +10,17 @@ import com.solapur.turf.common.ResourceNotFoundException;
 import com.solapur.turf.common.TimeProvider;
 import com.solapur.turf.notification.EmailService;
 import com.solapur.turf.payment.PaymentMethod;
+import com.solapur.turf.payment.PaymentOrder;
+import com.solapur.turf.payment.PaymentOrderRepository;
 import com.solapur.turf.payment.PaymentOrderRequest;
 import com.solapur.turf.payment.PaymentOrderResponse;
+import com.solapur.turf.payment.PaymentOrderStatus;
+import com.solapur.turf.payment.PaymentProviderService;
 import com.solapur.turf.payment.PaymentService;
+import com.solapur.turf.payment.PaymentGatewayProvider;
+import com.solapur.turf.payment.CashfreeOrderRequest;
+import com.solapur.turf.payment.CashfreeOrderResponse;
+import com.solapur.turf.payment.CashfreePaymentService;
 import com.solapur.turf.payment.PaymentStatus;
 import com.solapur.turf.payment.Transaction;
 import com.solapur.turf.payment.TransactionRepository;
@@ -76,6 +85,10 @@ public class BookingService {
     private final CouponRepository couponRepository;
     private final EmailService emailService;
     private final PlatformSettingsRepository settingsRepository;
+    private final CommissionCalculationService commissionCalculationService;
+    private final PaymentProviderService paymentProviderService;
+    private final CashfreePaymentService cashfreePaymentService;
+    private final PaymentOrderRepository paymentOrderRepository;
     private final TimeProvider timeProvider;
 
     @Value("${booking.reservation.expiry-minutes:10}")
@@ -85,7 +98,10 @@ public class BookingService {
 
     @Transactional(readOnly = true)
     public PageResponse<BookingDto> getUserBookings(UUID userId, int page, int limit) {
-        return new PageResponse<>(bookingRepository.findByUserId(userId, paged(page, limit)).map(this::mapToDto));
+        Pageable customerPageable = PageRequest.of(Math.max(0, page - 1), Math.max(1, limit));
+        return new PageResponse<>(
+                bookingRepository.findByUserIdOrderedForCustomer(userId, customerPageable)
+                        .map(this::mapToDto));
     }
 
     @Transactional(readOnly = true)
@@ -277,12 +293,10 @@ public class BookingService {
 
         BigDecimal finalAmount = totalBeforeDiscount.subtract(discountAmount).max(BigDecimal.ONE).setScale(2, RoundingMode.HALF_UP);
 
-        BigDecimal commissionPct = (settings != null && settings.getPlatformFeePercentage() != null)
-                ? settings.getPlatformFeePercentage()
-                : BigDecimal.TEN;
-        BigDecimal platformCommission = finalAmount.multiply(commissionPct)
-                .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
-        BigDecimal ownerShare = finalAmount.subtract(platformCommission).setScale(2, RoundingMode.HALF_UP);
+        CommissionCalculationService.CommissionBreakdown commissionBreakdown =
+                commissionCalculationService.calculateBreakdown(finalAmount, turf.getOwner(), now);
+        BigDecimal platformCommission = commissionBreakdown.commissionAmount();
+        BigDecimal ownerShare = commissionBreakdown.ownerAmount();
 
         Booking booking = Booking.builder()
                 .user(user)
@@ -307,6 +321,9 @@ public class BookingService {
                 .idempotencyKey(idempotencyKey)
                 .build();
 
+        PaymentGatewayProvider activeProvider = paymentProviderService.resolveProvider(request.getPaymentProvider());
+        booking.setPaymentProvider(activeProvider.name());
+
         Booking saved;
         try {
             saved = bookingRepository.saveAndFlush(booking);
@@ -314,16 +331,37 @@ public class BookingService {
             throw new BookingAlreadyExistsException("Slot overlaps an existing booking or reservation");
         }
 
-        BookingDto dto = mapToDto(saved);
-        PaymentOrderRequest orderReq = PaymentOrderRequest.builder()
-                .amount(finalAmount)
-                .currency("INR")
-                .bookingId(saved.getId())
-                .transactionType("BOOKING_PAYMENT")
-                .build();
+        commissionCalculationService.getOrCreateSnapshotForBooking(saved);
 
-        PaymentOrderResponse orderRes = paymentService.createOrder(orderReq, userId);
-        dto.setRazorpayOrderId(orderRes.getId());
+        BookingDto dto = mapToDto(saved);
+        if (activeProvider == PaymentGatewayProvider.CASHFREE) {
+            CashfreeOrderResponse cfOrder = cashfreePaymentService.createOrder(
+                    CashfreeOrderRequest.builder()
+                            .bookingId(saved.getId())
+                            .transactionType("BOOKING_PAYMENT")
+                            .currency("INR")
+                            .build(),
+                    userId,
+                    idempotencyKey != null ? "bk-" + saved.getId() : null);
+            dto.setPaymentProvider(PaymentGatewayProvider.CASHFREE.name());
+            dto.setPaymentOrderId(cfOrder.getOrderId());
+            dto.setPaymentSessionId(cfOrder.getPaymentSessionId());
+            dto.setCashfreeEnvironment(cfOrder.getEnvironment());
+            dto.setPlatformCommission(cfOrder.getCommissionAmount());
+            dto.setOwnerShare(cfOrder.getOwnerAmount());
+        } else {
+            PaymentOrderRequest orderReq = PaymentOrderRequest.builder()
+                    .amount(finalAmount)
+                    .currency("INR")
+                    .bookingId(saved.getId())
+                    .transactionType("BOOKING_PAYMENT")
+                    .build();
+
+            PaymentOrderResponse orderRes = paymentService.createOrder(orderReq, userId);
+            dto.setPaymentProvider(PaymentGatewayProvider.RAZORPAY.name());
+            dto.setPaymentOrderId(orderRes.getId());
+            dto.setRazorpayOrderId(orderRes.getId());
+        }
         return dto;
     }
 
@@ -586,6 +624,7 @@ public class BookingService {
             }
             booking.setAdditionalAmount(priceDifference);
             booking.setFinalAmount(newBreakdown.finalAmount());
+            commissionCalculationService.recalculateUnpaidBookingCommission(booking);
         } else if (priceDifference.compareTo(BigDecimal.ZERO) < 0 && booking.getPaymentStatus() == PaymentStatus.PAID) {
             BigDecimal diffRefund = priceDifference.abs().setScale(2, RoundingMode.HALF_UP);
             booking.setFinalAmount(newBreakdown.finalAmount());
@@ -594,6 +633,9 @@ public class BookingService {
                     booking, diffRefund, "WALLET", "Reschedule price difference", userId.toString());
         } else {
             booking.setFinalAmount(newBreakdown.finalAmount());
+            if (booking.getPaymentStatus() != PaymentStatus.PAID) {
+                commissionCalculationService.recalculateUnpaidBookingCommission(booking);
+            }
         }
 
         try {
@@ -774,10 +816,23 @@ public class BookingService {
 
     private void attachExistingOrderId(Booking booking, BookingDto dto) {
         if (booking.getBookingStatus() == BookingStatus.PENDING) {
+            Optional<PaymentOrder> cfOrder = paymentOrderRepository
+                    .findFirstByBookingIdAndProviderAndPaymentStatusInOrderByCreatedAtDesc(
+                            booking.getId(),
+                            PaymentGatewayProvider.CASHFREE,
+                            List.of(PaymentOrderStatus.CREATED, PaymentOrderStatus.PENDING));
+            if (cfOrder.isPresent()) {
+                dto.setPaymentProvider(PaymentGatewayProvider.CASHFREE.name());
+                dto.setPaymentOrderId(cfOrder.get().getProviderOrderId());
+                dto.setPaymentSessionId(cfOrder.get().getPaymentSessionId());
+                return;
+            }
             transactionRepository.findFirstByBookingIdAndTransactionTypeOrderByCreatedAtDesc(
                     booking.getId(), TransactionType.BOOKING_PAYMENT)
-                    .map(Transaction::getGatewayOrderId)
-                    .ifPresent(dto::setRazorpayOrderId);
+                    .ifPresent(tx -> {
+                        dto.setPaymentOrderId(tx.getGatewayOrderId());
+                        dto.setRazorpayOrderId(tx.getGatewayOrderId());
+                    });
         }
     }
 
@@ -928,12 +983,15 @@ public class BookingService {
                 .baseAmount(booking.getBaseAmount())
                 .discountAmount(booking.getDiscountAmount())
                 .finalAmount(booking.getFinalAmount())
+                .platformCommission(booking.getPlatformCommission())
+                .ownerShare(booking.getOwnerShare())
                 .advanceAmount(booking.getAdvanceAmount())
                 .cashAmount(booking.getCashAmount())
                 .refundAmount(booking.getRefundAmount())
                 .paymentMethod(booking.getPaymentMethod())
                 .paymentStatus(booking.getPaymentStatus())
                 .bookingStatus(booking.getBookingStatus())
+                .paymentProvider(booking.getPaymentProvider())
                 .reservedUntil(booking.getReservedUntil())
                 .expiredAt(booking.getExpiredAt())
                 .cancellationReason(booking.getCancellationReason())

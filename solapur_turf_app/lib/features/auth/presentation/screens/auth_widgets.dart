@@ -41,10 +41,12 @@ class AuthTextField extends StatelessWidget {
   final bool obscureText;
   final TextInputType? keyboardType;
   final IconData prefixIcon;
+  final String? prefixText;
   final Widget? suffixIcon;
   final bool enabled;
   final TextInputAction? textInputAction;
   final TextCapitalization textCapitalization;
+  final ValueChanged<String>? onChanged;
 
   const AuthTextField({
     super.key,
@@ -55,10 +57,12 @@ class AuthTextField extends StatelessWidget {
     this.obscureText = false,
     this.keyboardType,
     required this.prefixIcon,
+    this.prefixText,
     this.suffixIcon,
     this.enabled = true,
     this.textInputAction,
     this.textCapitalization = TextCapitalization.none,
+    this.onChanged,
   });
 
   @override
@@ -89,6 +93,7 @@ class AuthTextField extends StatelessWidget {
           obscureText: obscureText,
           keyboardType: keyboardType,
           enabled: enabled,
+          onChanged: onChanged,
           textInputAction: textInputAction,
           textCapitalization: textCapitalization,
           style: TextStyle(
@@ -107,6 +112,12 @@ class AuthTextField extends StatelessWidget {
               prefixIcon,
               color: AppColors.inkSecondary(context),
               size: 18,
+            ),
+            prefixText: prefixText,
+            prefixStyle: TextStyle(
+              color: AppColors.inkPrimary(context),
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
             ),
             suffixIcon: suffixIcon,
             filled: true,
@@ -177,21 +188,218 @@ class AuthGreenButton extends StatelessWidget {
                     width: 20,
                     child: CircularProgressIndicator(color: fg, strokeWidth: 2),
                   )
+                : Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: fg,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        if (showArrow) ...[
+                          const Gap(8),
+                          Icon(Icons.arrow_forward_rounded, color: fg, size: 18),
+                        ],
+                      ],
+                    ),
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Subtle architectural stadium pitch geometry lines for hero headers and splash.
+class PitchWatermarkPainter extends CustomPainter {
+  final Color lineColor;
+
+  const PitchWatermarkPainter({required this.lineColor});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = lineColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.1;
+
+    final center = Offset(size.width * 0.5, size.height * 0.44);
+    final circleRadius = size.shortestSide * 0.24;
+
+    canvas.drawCircle(center, circleRadius, paint);
+    canvas.drawCircle(center, 3.5, paint..style = PaintingStyle.fill);
+    paint.style = PaintingStyle.stroke;
+
+    canvas.drawLine(
+      Offset(0, center.dy),
+      Offset(size.width, center.dy),
+      paint,
+    );
+
+    final boxWidth = size.width * 0.52;
+    final boxHeight = size.height * 0.14;
+    canvas.drawRect(
+      Rect.fromLTWH((size.width - boxWidth) / 2, 0, boxWidth, boxHeight),
+      paint,
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(
+        (size.width - boxWidth) / 2,
+        size.height - boxHeight,
+        boxWidth,
+        boxHeight,
+      ),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant PitchWatermarkPainter oldDelegate) =>
+      oldDelegate.lineColor != lineColor;
+}
+
+class AuthModeSegmentedSwitch extends StatelessWidget {
+  final List<String> labels;
+  final int selectedIndex;
+  final ValueChanged<int>? onChanged;
+
+  const AuthModeSegmentedSwitch({
+    super.key,
+    required this.labels,
+    required this.selectedIndex,
+    this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
+    final trackColor =
+        isDark ? AppColors.surfaceVariantDark : const Color(0xFFEDF1EC);
+    final thumbColor = AppColors.cardSurface(context);
+    final inkPrimary = AppColors.inkPrimary(context);
+    final inkSecondary = AppColors.inkSecondary(context);
+
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: trackColor,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.hairline(context)),
+      ),
+      child: Row(
+        children: List.generate(labels.length, (i) {
+          final selected = i == selectedIndex;
+          return Expanded(
+            child: GestureDetector(
+              onTap: onChanged == null ? null : () => onChanged!(i),
+              child: AnimatedContainer(
+                duration: AppMotion.fast,
+                curve: AppMotion.curve,
+                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                decoration: BoxDecoration(
+                  color: selected ? thumbColor : Colors.transparent,
+                  borderRadius: BorderRadius.circular(10),
+                  boxShadow: selected
+                      ? const [
+                          BoxShadow(
+                            color: Color(0x12000000),
+                            blurRadius: 6,
+                            offset: Offset(0, 2),
+                          ),
+                        ]
+                      : null,
+                ),
+                child: Text(
+                  labels[i],
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                    color: selected ? inkPrimary : inkSecondary,
+                  ),
+                ),
+              ),
+            ),
+          );
+        }),
+      ),
+    );
+  }
+}
+
+class GoogleContinueButton extends StatelessWidget {
+  final String label;
+  final bool isLoading;
+  final VoidCallback? onPressed;
+
+  const GoogleContinueButton({
+    super.key,
+    this.label = 'Continue with Google',
+    this.isLoading = false,
+    this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final surface = AppColors.cardSurface(context);
+    final hairline = AppColors.hairline(context);
+    final inkPrimary = AppColors.inkPrimary(context);
+
+    return Material(
+      color: surface,
+      borderRadius: BorderRadius.circular(AppRadii.control),
+      child: InkWell(
+        onTap: isLoading ? null : onPressed,
+        borderRadius: BorderRadius.circular(AppRadii.control),
+        child: Container(
+          height: 50,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadii.control),
+            border: Border.all(color: hairline, width: 1.2),
+          ),
+          child: Center(
+            child: isLoading
+                ? SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.accent(context),
+                    ),
+                  )
                 : Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        label,
-                        style: TextStyle(
-                          color: fg,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
+                      const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CustomPaint(painter: _GoogleGLogoPainter()),
+                      ),
+                      const Gap(12),
+                      Flexible(
+                        child: Text(
+                          label,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: inkPrimary,
+                          ),
                         ),
                       ),
-                      if (showArrow) ...[
-                        const Gap(8),
-                        Icon(Icons.arrow_forward_rounded, color: fg, size: 18),
-                      ],
                     ],
                   ),
           ),
@@ -200,3 +408,44 @@ class AuthGreenButton extends StatelessWidget {
     );
   }
 }
+
+class _GoogleGLogoPainter extends CustomPainter {
+  const _GoogleGLogoPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final center = Offset(size.width / 2, size.height / 2);
+    final stroke = size.width * 0.20;
+    final arcRect = Rect.fromCircle(center: center, radius: size.width * 0.39);
+
+    Paint arcPaint(Color color) => Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.butt;
+
+    // Google G color segments cleanly drawn offline without external SVG assets
+    canvas.drawArc(arcRect, -0.55, 1.55, false, arcPaint(const Color(0xFF4285F4)));
+    canvas.drawArc(arcRect, 1.00, 1.25, false, arcPaint(const Color(0xFF34A853)));
+    canvas.drawArc(arcRect, 2.25, 1.05, false, arcPaint(const Color(0xFFFBBC05)));
+    canvas.drawArc(arcRect, 3.30, 1.95, false, arcPaint(const Color(0xFFEA4335)));
+
+    final barPaint = Paint()
+      ..color = const Color(0xFF4285F4)
+      ..style = PaintingStyle.fill;
+    canvas.drawRect(
+      Rect.fromLTWH(
+        center.dx - stroke * 0.05,
+        center.dy - stroke * 0.5,
+        rect.width * 0.45,
+        stroke,
+      ),
+      barPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+

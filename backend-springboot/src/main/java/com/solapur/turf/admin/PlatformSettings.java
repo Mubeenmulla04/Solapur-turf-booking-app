@@ -34,7 +34,7 @@ public class PlatformSettings extends BaseEntity {
     @Column(nullable = false)
     @Builder.Default
     @JsonProperty("commissionPercent")
-    private BigDecimal platformFeePercentage = BigDecimal.valueOf(10.0);
+    private BigDecimal platformFeePercentage = new BigDecimal("3.00");
 
     @NotNull(message = "Partial advance amount is required")
     @DecimalMin(value = "0.0", message = "Partial advance amount cannot be negative")

@@ -122,4 +122,50 @@ public class AuthController {
         authService.resetPasswordWithOtp(request);
         return ResponseEntity.ok(ApiResponse.success(null, "Password reset successfully"));
     }
+
+    @PostMapping("/otp/request")
+    public ResponseEntity<ApiResponse<OtpRequestResponse>> requestAuthOtp(
+            @Valid @RequestBody OtpAuthRequest request) {
+        OtpRequestResponse response = authService.requestAuthOtp(request);
+        return ResponseEntity.ok(ApiResponse.success(response, response.getMessage()));
+    }
+
+    @PostMapping("/otp/verify")
+    public ResponseEntity<ApiResponse<AuthResponse>> verifyAuthOtp(
+            @Valid @RequestBody OtpVerifyRequest request,
+            HttpServletRequest httpRequest) {
+        String clientIp = trustedIpResolver.resolveClientIp(httpRequest);
+        String identifier = ValidationUtil.sanitizeInput(request.getIdentifier());
+
+        if (securityAuditService.isAccountLocked(identifier, clientIp)) {
+            return ResponseEntity
+                    .status(HttpStatus.TOO_MANY_REQUESTS)
+                    .body(ApiResponse.error("Too many invalid attempts. Please try again later."));
+        }
+
+        try {
+            AuthResponse authResponse = authService.verifyAuthOtp(request);
+            securityAuditService.resetFailedLogins(identifier, clientIp);
+            return ResponseEntity.ok(ApiResponse.success(authResponse, authResponse.getMessage()));
+        } catch (Exception e) {
+            securityAuditService.recordFailedLogin(identifier, clientIp);
+            throw e;
+        }
+    }
+
+    @PostMapping("/google")
+    public ResponseEntity<ApiResponse<AuthResponse>> googleSignIn(
+            @Valid @RequestBody GoogleAuthRequest request) {
+        AuthResponse authResponse = authService.authenticateWithGoogle(request);
+        return ResponseEntity.ok(ApiResponse.success(authResponse, authResponse.getMessage()));
+    }
+
+    @PostMapping("/complete-signup")
+    public ResponseEntity<ApiResponse<AuthResponse>> completeSignup(
+            @Valid @RequestBody CompleteSignupRequest request) {
+        AuthResponse authResponse = authService.completeSignup(request);
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(ApiResponse.created(authResponse, authResponse.getMessage()));
+    }
 }

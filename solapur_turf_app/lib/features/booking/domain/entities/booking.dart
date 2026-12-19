@@ -89,8 +89,12 @@ class Booking with _$Booking {
     String? couponId,
     double? discountAmount,
     double? commissionAmount,
+    double? ownerShare,
     double? refundAmount,
     String? reservedUntil,
+    String? paymentProvider,
+    String? paymentOrderId,
+    String? paymentSessionId,
   }) = _Booking;
 }
 
@@ -99,6 +103,12 @@ class CreateBookingResult with _$CreateBookingResult {
   const factory CreateBookingResult({
     required String bookingId,
     required String razorpayOrderId,
+    String? paymentProvider,
+    String? paymentOrderId,
+    String? paymentSessionId,
+    String? cashfreeEnvironment,
+    double? platformCommission,
+    double? ownerShare,
     required double onlineAmount,
     required String currency,
     String? reservedUntil,

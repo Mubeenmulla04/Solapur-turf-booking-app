@@ -8,6 +8,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../providers/profile_provider.dart';
 import '../providers/wallet_provider.dart';
+import '../../../payment/presentation/providers/cashfree_payment_provider.dart';
 
 class UserWalletScreen extends ConsumerStatefulWidget {
   const UserWalletScreen({super.key});
@@ -147,7 +148,35 @@ class _UserWalletScreenState extends ConsumerState<UserWalletScreen> {
         await ref.read(walletTopUpProvider.notifier).createOrder(amount: amount);
     if (result == null || !mounted) return;
 
-    final orderId = (result['id'] ?? '').toString();
+    final provider =
+        (result['provider'] ?? AppConstants.paymentProvider).toString().toUpperCase();
+    final sessionId = (result['paymentSessionId'] ?? '').toString();
+    final orderId = (result['orderId'] ?? result['id'] ?? '').toString();
+
+    if (provider == 'CASHFREE' && orderId.isNotEmpty && sessionId.isNotEmpty) {
+      await ref.read(cashfreePaymentServiceProvider).startCheckout(
+            orderId: orderId,
+            paymentSessionId: sessionId,
+            environment: result['environment']?.toString(),
+            onGatewayReturned: (returnedOrderId) {
+              if (!mounted) return;
+              ref.read(walletTopUpProvider.notifier).verifyCashfreePayment(
+                    orderId: returnedOrderId,
+                  );
+            },
+            onGatewayError: (msg, _) {
+              if (!mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('UPI top-up failed: $msg'),
+                  backgroundColor: AppColors.negative(context),
+                ),
+              );
+            },
+          );
+      return;
+    }
+
     final rawAmount = result['amount'];
     final paise = rawAmount is num
         ? rawAmount.toInt()

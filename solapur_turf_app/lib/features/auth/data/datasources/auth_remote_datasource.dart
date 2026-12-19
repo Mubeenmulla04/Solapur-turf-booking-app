@@ -29,6 +29,26 @@ abstract class AuthRemoteDataSource {
     String? panNumber,
   });
 
+  Future<OtpRequestResponseModel> requestAuthOtp({
+    required String identifier,
+  });
+
+  Future<AuthResponseModel> verifyAuthOtp({
+    required String identifier,
+    required String otp,
+  });
+
+  Future<AuthResponseModel> googleSignIn({
+    required String idToken,
+  });
+
+  Future<AuthResponseModel> completeSignup({
+    required String signupToken,
+    required String fullName,
+    String? email,
+    String? phone,
+  });
+
   Future<String> refreshToken(String refreshToken);
   Future<void> logout();
 }
@@ -115,6 +135,76 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       if (panNumber         != null) body['panNumber']         = panNumber;
 
       final response = await _dio.post(AppConstants.endpointRegister, data: body);
+      return _unwrap(response, AuthResponseModel.fromJson);
+    } on DioException catch (e) {
+      throw AppException.fromDioException(e);
+    }
+  }
+
+  @override
+  Future<OtpRequestResponseModel> requestAuthOtp({
+    required String identifier,
+  }) async {
+    try {
+      final response = await _dio.post(
+        AppConstants.endpointAuthOtpRequest,
+        data: {'identifier': identifier},
+      );
+      return _unwrap(response, OtpRequestResponseModel.fromJson);
+    } on DioException catch (e) {
+      throw AppException.fromDioException(e);
+    }
+  }
+
+  @override
+  Future<AuthResponseModel> verifyAuthOtp({
+    required String identifier,
+    required String otp,
+  }) async {
+    try {
+      final response = await _dio.post(
+        AppConstants.endpointAuthOtpVerify,
+        data: {'identifier': identifier, 'otp': otp},
+      );
+      return _unwrap(response, AuthResponseModel.fromJson);
+    } on DioException catch (e) {
+      throw AppException.fromDioException(e);
+    }
+  }
+
+  @override
+  Future<AuthResponseModel> googleSignIn({
+    required String idToken,
+  }) async {
+    try {
+      final response = await _dio.post(
+        AppConstants.endpointAuthGoogle,
+        data: {'idToken': idToken},
+      );
+      return _unwrap(response, AuthResponseModel.fromJson);
+    } on DioException catch (e) {
+      throw AppException.fromDioException(e);
+    }
+  }
+
+  @override
+  Future<AuthResponseModel> completeSignup({
+    required String signupToken,
+    required String fullName,
+    String? email,
+    String? phone,
+  }) async {
+    try {
+      final data = <String, dynamic>{
+        'signupToken': signupToken,
+        'fullName': fullName,
+      };
+      if (email != null && email.trim().isNotEmpty) data['email'] = email.trim();
+      if (phone != null && phone.trim().isNotEmpty) data['phone'] = phone.trim();
+      final response = await _dio.post(
+        AppConstants.endpointAuthCompleteSignup,
+        data: data,
+      );
       return _unwrap(response, AuthResponseModel.fromJson);
     } on DioException catch (e) {
       throw AppException.fromDioException(e);

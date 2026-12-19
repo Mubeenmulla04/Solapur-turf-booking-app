@@ -1,11 +1,14 @@
+import 'package:dartz/dartz.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import '../../../../core/errors/exceptions.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/errors/failures.dart';
 import '../../../../core/network/token_storage.dart';
 import '../../data/datasources/auth_remote_datasource.dart';
 import '../../data/repositories/auth_repository_impl.dart';
+import '../../data/services/google_auth_service.dart';
 import '../../domain/entities/user.dart';
 import '../../../../core/services/notification_service.dart';
 import '../../domain/repositories/auth_repository.dart';
@@ -92,8 +95,15 @@ class AuthNotifier extends _$AuthNotifier {
         (failure) => state =
             AsyncValue.data(AuthState.error(message: failure.userMessage)),
         (response) {
+          final user = response.user;
+          if (user == null) {
+            state = const AsyncValue.data(
+              AuthState.error(message: 'Unexpected empty user response.'),
+            );
+            return;
+          }
           ref.read(notificationServiceProvider).updateFcmToken();
-          state = AsyncValue.data(AuthState.authenticated(user: response.user));
+          state = AsyncValue.data(AuthState.authenticated(user: user));
         },
       );
     } catch (e) {
@@ -147,14 +157,21 @@ class AuthNotifier extends _$AuthNotifier {
         (failure) => state =
             AsyncValue.data(AuthState.error(message: failure.userMessage)),
         (response) {
+          final user = response.user;
+          if (user == null) {
+            state = const AsyncValue.data(
+              AuthState.error(message: 'Unexpected empty user response.'),
+            );
+            return;
+          }
           if (role == 'OWNER') {
             // OWNER accounts have no token — pending admin approval.
             // Emit pendingApproval (NOT authenticated) so GoRouter never
             // auto-redirects to /owner/dashboard.
-            state = AsyncValue.data(AuthState.pendingApproval(user: response.user));
+            state = AsyncValue.data(AuthState.pendingApproval(user: user));
           } else {
             ref.read(notificationServiceProvider).updateFcmToken();
-            state = AsyncValue.data(AuthState.authenticated(user: response.user));
+            state = AsyncValue.data(AuthState.authenticated(user: user));
           }
         },
       );
@@ -163,7 +180,91 @@ class AuthNotifier extends _$AuthNotifier {
     }
   }
 
+  Future<Either<Failure, OtpChallenge>> requestAuthOtp({
+    required String identifier,
+  }) {
+    return ref
+        .read(authRepositoryProvider)
+        .requestAuthOtp(identifier: identifier);
+  }
+
+  Future<Either<Failure, AuthResponse>> verifyAuthOtp({
+    required String identifier,
+    required String otp,
+  }) async {
+    final result = await ref
+        .read(authRepositoryProvider)
+        .verifyAuthOtp(identifier: identifier, otp: otp);
+
+    result.fold(
+      (_) {},
+      (response) {
+        if (!response.needsProfileCompletion && response.user != null) {
+          ref.read(notificationServiceProvider).updateFcmToken();
+          state = AsyncValue.data(AuthState.authenticated(user: response.user!));
+        }
+      },
+    );
+    return result;
+  }
+
+  Future<Either<Failure, AuthResponse?>> signInWithGoogle() async {
+    try {
+      final idToken =
+          await ref.read(googleAuthServiceProvider).requestGoogleIdToken();
+      if (idToken == null || idToken.trim().isEmpty) {
+        return const Right(null);
+      }
+
+      final result =
+          await ref.read(authRepositoryProvider).googleSignIn(idToken: idToken);
+
+      result.fold(
+        (_) {},
+        (response) {
+          if (!response.needsProfileCompletion && response.user != null) {
+            ref.read(notificationServiceProvider).updateFcmToken();
+            state = AsyncValue.data(
+              AuthState.authenticated(user: response.user!),
+            );
+          }
+        },
+      );
+      return result;
+    } on AppException catch (e) {
+      return Left(e.toFailure());
+    } catch (e) {
+      return Left(Failure.unknown(message: e.toString()));
+    }
+  }
+
+  Future<Either<Failure, AuthResponse>> completeSocialOrOtpSignup({
+    required String signupToken,
+    required String fullName,
+    String? email,
+    String? phone,
+  }) async {
+    final result = await ref.read(authRepositoryProvider).completeSignup(
+          signupToken: signupToken,
+          fullName: fullName,
+          email: email,
+          phone: phone,
+        );
+
+    result.fold(
+      (_) {},
+      (response) {
+        if (response.user != null) {
+          ref.read(notificationServiceProvider).updateFcmToken();
+          state = AsyncValue.data(AuthState.authenticated(user: response.user!));
+        }
+      },
+    );
+    return result;
+  }
+
   Future<void> logout() async {
+    await ref.read(googleAuthServiceProvider).signOut();
     await ref.read(authRepositoryProvider).clearSession();
     state = const AsyncValue.data(AuthState.unauthenticated());
   }
