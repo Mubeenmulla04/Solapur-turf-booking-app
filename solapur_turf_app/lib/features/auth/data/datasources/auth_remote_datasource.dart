@@ -29,7 +29,28 @@ abstract class AuthRemoteDataSource {
     String? panNumber,
   });
 
+  Future<OtpRequestResponseModel> requestAuthOtp({
+    required String identifier,
+  });
+
+  Future<AuthResponseModel> verifyAuthOtp({
+    required String identifier,
+    required String otp,
+  });
+
+  Future<AuthResponseModel> googleSignIn({
+    required String idToken,
+  });
+
+  Future<AuthResponseModel> completeSignup({
+    required String signupToken,
+    required String fullName,
+    String? email,
+    String? phone,
+  });
+
   Future<String> refreshToken(String refreshToken);
+  Future<void> logout();
 }
 
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
@@ -37,7 +58,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
   AuthRemoteDataSourceImpl(this._dio);
 
-  /// Unwraps the standard ApiResponse<T> envelope from the backend.
+  /// Unwraps the standard `ApiResponse<T>` envelope from the backend.
   /// Backend now returns: { success, message, data: {...}, timestamp }
   /// We extract the 'data' field and pass it to fromJson.
   T _unwrap<T>(
@@ -121,6 +142,76 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   }
 
   @override
+  Future<OtpRequestResponseModel> requestAuthOtp({
+    required String identifier,
+  }) async {
+    try {
+      final response = await _dio.post(
+        AppConstants.endpointAuthOtpRequest,
+        data: {'identifier': identifier},
+      );
+      return _unwrap(response, OtpRequestResponseModel.fromJson);
+    } on DioException catch (e) {
+      throw AppException.fromDioException(e);
+    }
+  }
+
+  @override
+  Future<AuthResponseModel> verifyAuthOtp({
+    required String identifier,
+    required String otp,
+  }) async {
+    try {
+      final response = await _dio.post(
+        AppConstants.endpointAuthOtpVerify,
+        data: {'identifier': identifier, 'otp': otp},
+      );
+      return _unwrap(response, AuthResponseModel.fromJson);
+    } on DioException catch (e) {
+      throw AppException.fromDioException(e);
+    }
+  }
+
+  @override
+  Future<AuthResponseModel> googleSignIn({
+    required String idToken,
+  }) async {
+    try {
+      final response = await _dio.post(
+        AppConstants.endpointAuthGoogle,
+        data: {'idToken': idToken},
+      );
+      return _unwrap(response, AuthResponseModel.fromJson);
+    } on DioException catch (e) {
+      throw AppException.fromDioException(e);
+    }
+  }
+
+  @override
+  Future<AuthResponseModel> completeSignup({
+    required String signupToken,
+    required String fullName,
+    String? email,
+    String? phone,
+  }) async {
+    try {
+      final data = <String, dynamic>{
+        'signupToken': signupToken,
+        'fullName': fullName,
+      };
+      if (email != null && email.trim().isNotEmpty) data['email'] = email.trim();
+      if (phone != null && phone.trim().isNotEmpty) data['phone'] = phone.trim();
+      final response = await _dio.post(
+        AppConstants.endpointAuthCompleteSignup,
+        data: data,
+      );
+      return _unwrap(response, AuthResponseModel.fromJson);
+    } on DioException catch (e) {
+      throw AppException.fromDioException(e);
+    }
+  }
+
+  @override
   Future<String> refreshToken(String refreshToken) async {
     try {
       final response = await _dio.post(
@@ -133,6 +224,15 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
           (throw const ServerException('No access token in refresh response'));
     } on DioException catch (e) {
       throw AppException.fromDioException(e);
+    }
+  }
+
+  @override
+  Future<void> logout() async {
+    try {
+      await _dio.post('/auth/logout');
+    } catch (_) {
+      // Token may already be expired; ignore network errors on logout.
     }
   }
 }

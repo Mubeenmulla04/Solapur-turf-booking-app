@@ -20,18 +20,17 @@ class _AdminPushNotificationScreenState
   final _messageCtrl = TextEditingController();
   String _audience = 'ALL';
   bool _sending = false;
-  bool _sent = false;
 
   static const _audiences = ['ALL', 'USERS', 'OWNERS'];
   static const _audienceLabels = {
-    'ALL': 'All Users',
-    'USERS': 'Players Only',
-    'OWNERS': 'Turf Owners Only',
+    'ALL': 'All users',
+    'USERS': 'Players only',
+    'OWNERS': 'Turf owners',
   };
   static const _audienceIcons = {
     'ALL': Icons.public_rounded,
     'USERS': Icons.sports_soccer_rounded,
-    'OWNERS': Icons.storefront_rounded,
+    'OWNERS': Icons.storefront_outlined,
   };
 
   @override
@@ -44,15 +43,24 @@ class _AdminPushNotificationScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
+      backgroundColor: AppColors.canvas(context),
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Push Notifications',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+          style: TextStyle(
+            fontWeight: FontWeight.w500,
+            fontSize: 18,
+            color: AppColors.inkPrimary(context),
+          ),
         ),
-        backgroundColor: const Color(0xFF8B5CF6),
-        foregroundColor: Colors.white,
+        backgroundColor: AppColors.canvas(context),
+        foregroundColor: AppColors.inkPrimary(context),
         elevation: 0,
+        scrolledUnderElevation: 0,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(height: 1, color: AppColors.hairline(context)),
+        ),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
@@ -61,46 +69,39 @@ class _AdminPushNotificationScreenState
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // ── Broadcast Header ──
               Container(
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF8B5CF6), Color(0xFF6D28D9)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(20),
+                  color: AppColors.surfaceDark,
+                  borderRadius: BorderRadius.circular(AppRadii.card),
                 ),
-                child: Row(
+                child: const Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.2),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: const Icon(
-                        Icons.notifications_active_rounded,
-                        color: Colors.white,
-                        size: 28,
-                      ),
+                    Icon(
+                      Icons.notifications_active_outlined,
+                      color: AppColors.primaryLight,
+                      size: 24,
                     ),
-                    const Gap(16),
-                    const Expanded(
+                    Gap(12),
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Broadcast Message',
-                              style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 16)),
-                          Gap(4),
                           Text(
-                            'Send a push notification to your selected audience',
+                            'Broadcast notification',
                             style: TextStyle(
-                                color: Colors.white70, fontSize: 12),
+                              color: AppColors.textPrimaryDark,
+                              fontWeight: FontWeight.w500,
+                              fontSize: 15,
+                            ),
+                          ),
+                          Gap(2),
+                          Text(
+                            'Send an alert to your selected audience',
+                            style: TextStyle(
+                              color: AppColors.textSecondaryDark,
+                              fontSize: 12,
+                            ),
                           ),
                         ],
                       ),
@@ -109,15 +110,13 @@ class _AdminPushNotificationScreenState
                 ),
               ),
               const Gap(24),
-
-              // ── Audience Selector ──
-              const Text(
-                'TARGET AUDIENCE',
+              Text(
+                'Target audience',
                 style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textSecondaryLight,
-                    letterSpacing: 1.5),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.inkSecondary(context),
+                ),
               ),
               const Gap(12),
               Row(
@@ -125,25 +124,26 @@ class _AdminPushNotificationScreenState
                   final selected = _audience == a;
                   return Expanded(
                     child: Padding(
-                      padding: EdgeInsets.only(
-                          right: a != 'OWNERS' ? 10 : 0),
+                      padding: EdgeInsets.only(right: a != 'OWNERS' ? 8 : 0),
                       child: GestureDetector(
                         onTap: () {
                           HapticFeedback.selectionClick();
                           setState(() => _audience = a);
                         },
                         child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
+                          duration: AppMotion.menu,
+                          curve: AppMotion.curve,
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           decoration: BoxDecoration(
                             color: selected
-                                ? const Color(0xFF8B5CF6)
-                                : AppColors.surfaceLight,
-                            borderRadius: BorderRadius.circular(14),
+                                ? AppColors.accent(context)
+                                : AppColors.cardSurface(context),
+                            borderRadius:
+                                BorderRadius.circular(AppRadii.control),
                             border: Border.all(
                               color: selected
-                                  ? const Color(0xFF8B5CF6)
-                                  : AppColors.dividerLight,
+                                  ? AppColors.accent(context)
+                                  : AppColors.hairline(context),
                             ),
                           ),
                           child: Column(
@@ -152,19 +152,20 @@ class _AdminPushNotificationScreenState
                                 _audienceIcons[a]!,
                                 color: selected
                                     ? Colors.white
-                                    : AppColors.textSecondaryLight,
-                                size: 22,
+                                    : AppColors.inkSecondary(context),
+                                size: 20,
                               ),
                               const Gap(6),
                               Text(
                                 _audienceLabels[a]!,
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    color: selected
-                                        ? Colors.white
-                                        : AppColors.textSecondaryLight),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                  color: selected
+                                      ? Colors.white
+                                      : AppColors.inkSecondary(context),
+                                ),
                               ),
                             ],
                           ),
@@ -175,68 +176,75 @@ class _AdminPushNotificationScreenState
                 }).toList(),
               ),
               const Gap(24),
-
-              // ── Title Field ──
-              const Text(
-                'NOTIFICATION TITLE',
+              Text(
+                'Notification title',
                 style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textSecondaryLight,
-                    letterSpacing: 1.5),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.inkSecondary(context),
+                ),
               ),
-              const Gap(10),
+              const Gap(8),
               TextFormField(
                 controller: _titleCtrl,
-                decoration: _inputDec(
-                    hint: 'e.g. New Weekend Offer 🎉',
-                    icon: Icons.title_rounded),
+                onChanged: (_) => setState(() {}),
+                style: TextStyle(
+                  fontSize: 14,
+                  color: AppColors.inkPrimary(context),
+                ),
+                decoration: const InputDecoration(
+                  hintText: 'e.g. Weekend slot schedule update',
+                  prefixIcon: Icon(Icons.title_rounded, size: 18),
+                ),
                 validator: (v) =>
                     v == null || v.trim().isEmpty ? 'Title is required' : null,
                 maxLength: 60,
               ),
-              const Gap(20),
-
-              // ── Message Body ──
-              const Text(
-                'MESSAGE BODY',
+              const Gap(16),
+              Text(
+                'Message body',
                 style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textSecondaryLight,
-                    letterSpacing: 1.5),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.inkSecondary(context),
+                ),
               ),
-              const Gap(10),
+              const Gap(8),
               TextFormField(
                 controller: _messageCtrl,
-                decoration:
-                    _inputDec(hint: 'Write your message here…', icon: Icons.message_rounded),
+                onChanged: (_) => setState(() {}),
+                style: TextStyle(
+                  fontSize: 14,
+                  color: AppColors.inkPrimary(context),
+                ),
+                decoration: const InputDecoration(
+                  hintText: 'Write the announcement details',
+                  prefixIcon: Icon(Icons.message_outlined, size: 18),
+                ),
                 maxLines: 4,
                 maxLength: 200,
-                validator: (v) =>
-                    v == null || v.trim().isEmpty ? 'Message is required' : null,
+                validator: (v) => v == null || v.trim().isEmpty
+                    ? 'Message is required'
+                    : null,
               ),
-              const Gap(28),
-
-              // ── Preview ──
-              if (_titleCtrl.text.isNotEmpty || _messageCtrl.text.isNotEmpty) ...[
-                const Text(
-                  'PREVIEW',
+              const Gap(20),
+              if (_titleCtrl.text.isNotEmpty ||
+                  _messageCtrl.text.isNotEmpty) ...[
+                Text(
+                  'Preview',
                   style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textSecondaryLight,
-                      letterSpacing: 1.5),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.inkSecondary(context),
+                  ),
                 ),
-                const Gap(10),
+                const Gap(8),
                 _NotificationPreview(
                   title: _titleCtrl.text,
                   message: _messageCtrl.text,
                 ),
                 const Gap(20),
               ],
-
-              // ── Send Button ──
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
@@ -246,22 +254,26 @@ class _AdminPushNotificationScreenState
                           width: 18,
                           height: 18,
                           child: CircularProgressIndicator(
-                              strokeWidth: 2, color: Colors.white))
-                      : const Icon(Icons.send_rounded, size: 20),
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.send_rounded, size: 18),
                   label: Text(
-                    _sending ? 'Sending…' : 'Send Broadcast',
+                    _sending ? 'Sending broadcast' : 'Send broadcast',
                     style: const TextStyle(
-                        fontWeight: FontWeight.bold, fontSize: 15),
+                      fontWeight: FontWeight.w500,
+                      fontSize: 15,
+                    ),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF8B5CF6),
+                    backgroundColor: AppColors.accent(context),
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16)),
+                      borderRadius: BorderRadius.circular(AppRadii.control),
+                    ),
                     elevation: 0,
-                    disabledBackgroundColor:
-                        const Color(0xFF8B5CF6).withOpacity(0.5),
                   ),
                 ),
               ),
@@ -272,30 +284,9 @@ class _AdminPushNotificationScreenState
     );
   }
 
-  InputDecoration _inputDec({required String hint, required IconData icon}) {
-    return InputDecoration(
-      hintText: hint,
-      prefixIcon: Icon(icon, color: AppColors.textSecondaryLight, size: 20),
-      filled: true,
-      fillColor: AppColors.surfaceLight,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppColors.dividerLight),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppColors.dividerLight),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFF8B5CF6), width: 1.5),
-      ),
-    );
-  }
-
   Future<void> _sendBroadcast() async {
     if (!_formKey.currentState!.validate()) return;
-    HapticFeedback.heavyImpact();
+    HapticFeedback.mediumImpact();
     setState(() => _sending = true);
 
     try {
@@ -307,40 +298,36 @@ class _AdminPushNotificationScreenState
       });
 
       if (mounted) {
-        setState(() {
-          _sending = false;
-          _sent = true;
-        });
+        setState(() => _sending = false);
         _titleCtrl.clear();
         _messageCtrl.clear();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: const Row(
               children: [
-                Icon(Icons.check_circle_rounded, color: Colors.white),
-                Gap(10),
-                Text('Broadcast sent successfully!'),
+                Icon(Icons.check_circle_outline_rounded,
+                    color: Colors.white, size: 18),
+                Gap(8),
+                Text('Broadcast sent'),
               ],
             ),
-            backgroundColor: const Color(0xFF8B5CF6),
+            backgroundColor: AppColors.positive(context),
             behavior: SnackBarBehavior.floating,
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             margin: const EdgeInsets.all(16),
           ),
         );
       }
-    } catch (e) {
+    } catch (_) {
       setState(() => _sending = false);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: const Text('Failed to send broadcast'),
-          backgroundColor: AppColors.error,
-          behavior: SnackBarBehavior.floating,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          margin: const EdgeInsets.all(16),
-        ));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Failed to send broadcast'),
+            backgroundColor: AppColors.negative(context),
+            behavior: SnackBarBehavior.floating,
+            margin: const EdgeInsets.all(16),
+          ),
+        );
       }
     }
   }
@@ -356,15 +343,9 @@ class _NotificationPreview extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surfaceLight,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFF8B5CF6).withOpacity(0.3)),
-        boxShadow: [
-          BoxShadow(
-              color: const Color(0xFF8B5CF6).withOpacity(0.1),
-              blurRadius: 12,
-              offset: const Offset(0, 4)),
-        ],
+        color: AppColors.cardSurface(context),
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        border: Border.all(color: AppColors.hairline(context)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -372,11 +353,14 @@ class _NotificationPreview extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: const Color(0xFF8B5CF6).withOpacity(0.1),
-              borderRadius: BorderRadius.circular(12),
+              color: AppColors.accentSoft(context),
+              borderRadius: BorderRadius.circular(AppRadii.control),
             ),
-            child: const Icon(Icons.notifications_rounded,
-                color: Color(0xFF8B5CF6), size: 20),
+            child: Icon(
+              Icons.notifications_outlined,
+              color: AppColors.accent(context),
+              size: 18,
+            ),
           ),
           const Gap(12),
           Expanded(
@@ -384,17 +368,20 @@ class _NotificationPreview extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  title.isEmpty ? 'Notification Title' : title,
-                  style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
-                      color: AppColors.textPrimaryLight),
+                  title.isEmpty ? 'Notification title' : title,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w500,
+                    fontSize: 14,
+                    color: AppColors.inkPrimary(context),
+                  ),
                 ),
                 const Gap(4),
                 Text(
-                  message.isEmpty ? 'Your message will appear here…' : message,
-                  style: const TextStyle(
-                      fontSize: 12, color: AppColors.textSecondaryLight),
+                  message.isEmpty ? 'Your message preview' : message,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.inkSecondary(context),
+                  ),
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
                 ),

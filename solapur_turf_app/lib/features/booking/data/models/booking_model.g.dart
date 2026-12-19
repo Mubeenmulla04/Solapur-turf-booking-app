@@ -10,6 +10,7 @@ _$BookingModelImpl _$$BookingModelImplFromJson(Map<String, dynamic> json) =>
     _$BookingModelImpl(
       bookingId: json['bookingId'] as String,
       turfId: json['turfId'] as String,
+      turfName: json['turfName'] as String?,
       bookingDate: json['bookingDate'] as String,
       startTime: json['startTime'] as String,
       endTime: json['endTime'] as String,
@@ -23,7 +24,13 @@ _$BookingModelImpl _$$BookingModelImplFromJson(Map<String, dynamic> json) =>
       razorpayPaymentId: json['razorpayPaymentId'] as String?,
       couponId: json['couponId'] as String?,
       discountAmount: json['discountAmount'],
-      commissionAmount: json['commissionAmount'],
+      commissionAmount: json['platformCommission'],
+      ownerShare: json['ownerShare'],
+      refundAmount: json['refundAmount'],
+      reservedUntil: json['reservedUntil'] as String?,
+      paymentProvider: json['paymentProvider'] as String?,
+      paymentOrderId: json['paymentOrderId'] as String?,
+      paymentSessionId: json['paymentSessionId'] as String?,
       turf: json['turf'] as Map<String, dynamic>?,
     );
 
@@ -31,6 +38,7 @@ Map<String, dynamic> _$$BookingModelImplToJson(_$BookingModelImpl instance) =>
     <String, dynamic>{
       'bookingId': instance.bookingId,
       'turfId': instance.turfId,
+      'turfName': instance.turfName,
       'bookingDate': instance.bookingDate,
       'startTime': instance.startTime,
       'endTime': instance.endTime,
@@ -44,7 +52,13 @@ Map<String, dynamic> _$$BookingModelImplToJson(_$BookingModelImpl instance) =>
       'razorpayPaymentId': instance.razorpayPaymentId,
       'couponId': instance.couponId,
       'discountAmount': instance.discountAmount,
-      'commissionAmount': instance.commissionAmount,
+      'platformCommission': instance.commissionAmount,
+      'ownerShare': instance.ownerShare,
+      'refundAmount': instance.refundAmount,
+      'reservedUntil': instance.reservedUntil,
+      'paymentProvider': instance.paymentProvider,
+      'paymentOrderId': instance.paymentOrderId,
+      'paymentSessionId': instance.paymentSessionId,
       'turf': instance.turf,
     };
 
@@ -53,8 +67,15 @@ _$CreateBookingResponseModelImpl _$$CreateBookingResponseModelImplFromJson(
     _$CreateBookingResponseModelImpl(
       bookingId: json['bookingId'] as String,
       razorpayOrderId: json['razorpayOrderId'] as String?,
+      paymentProvider: json['paymentProvider'] as String?,
+      paymentOrderId: json['paymentOrderId'] as String?,
+      paymentSessionId: json['paymentSessionId'] as String?,
+      cashfreeEnvironment: json['cashfreeEnvironment'] as String?,
+      platformCommission: json['platformCommission'],
+      ownerShare: json['ownerShare'],
       onlineAmount: json['advanceAmount'],
       currency: json['currency'] as String? ?? 'INR',
+      reservedUntil: json['reservedUntil'] as String?,
     );
 
 Map<String, dynamic> _$$CreateBookingResponseModelImplToJson(
@@ -62,6 +83,13 @@ Map<String, dynamic> _$$CreateBookingResponseModelImplToJson(
     <String, dynamic>{
       'bookingId': instance.bookingId,
       'razorpayOrderId': instance.razorpayOrderId,
+      'paymentProvider': instance.paymentProvider,
+      'paymentOrderId': instance.paymentOrderId,
+      'paymentSessionId': instance.paymentSessionId,
+      'cashfreeEnvironment': instance.cashfreeEnvironment,
+      'platformCommission': instance.platformCommission,
+      'ownerShare': instance.ownerShare,
       'advanceAmount': instance.onlineAmount,
       'currency': instance.currency,
+      'reservedUntil': instance.reservedUntil,
     };

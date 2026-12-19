@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:gap/gap.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_widgets.dart';
@@ -31,26 +31,32 @@ class _JoinTeamScreenState extends ConsumerState<JoinTeamScreen> {
     HapticFeedback.lightImpact();
     setState(() => _isLoading = true);
     try {
-      final team = await ref.read(teamMutationProvider.notifier)
+      final team = await ref
+          .read(teamMutationProvider.notifier)
           .joinTeam(_codeCtrl.text.trim().toUpperCase());
       if (team != null && mounted) {
         HapticFeedback.heavyImpact();
         ref.invalidate(myTeamsProvider);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Joined squad successfully! 🎉'),
-            backgroundColor: AppColors.success,
+          SnackBar(
+            content: const Text('Joined squad'),
+            backgroundColor: AppColors.positive(context),
             behavior: SnackBarBehavior.floating,
           ),
         );
-        context.go('/user/teams');
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go('/user/teams');
+        }
       } else if (mounted) {
-        final errMsg = ref.read(teamMutationProvider).error?.toString() ?? 'Invalid team code';
+        final errMsg = ref.read(teamMutationProvider).error?.toString() ??
+            'Invalid team code';
         HapticFeedback.vibrate();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(errMsg),
-            backgroundColor: AppColors.error,
+            backgroundColor: AppColors.negative(context),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -62,103 +68,84 @@ class _JoinTeamScreenState extends ConsumerState<JoinTeamScreen> {
 
   @override
   Widget build(BuildContext context) {
-    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark);
-    return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
-      appBar: AppBar(
-        elevation: 0,
-        backgroundColor: AppColors.backgroundLight,
-        iconTheme: const IconThemeData(color: AppColors.textPrimaryLight),
-        centerTitle: true,
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // ── Header Graphic ──
-                Center(
-                  child: Container(
-                    padding: const EdgeInsets.all(24),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceVariantLight.withOpacity(0.5),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(Icons.hub_outlined, size: 64, color: AppColors.textPrimaryLight),
-                  ),
-                ),
-                const Gap(32),
+    final accent = AppColors.accent(context);
+    final inkPrimary = AppColors.inkPrimary(context);
+    final inkSecondary = AppColors.inkSecondary(context);
 
-                // ── Titles ──
-                const Center(
-                  child: Text(
-                    'Link Up',
-                    style: TextStyle(
-                      fontSize: 32,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimaryLight,
-                      letterSpacing: -1,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: AppColors.overlayStyle(context),
+      child: Scaffold(
+        backgroundColor: AppColors.canvas(context),
+        appBar: AppBar(title: const Text('Join squad')),
+        body: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 64,
+                      height: 64,
+                      decoration: BoxDecoration(
+                        color: AppColors.accentSoft(context),
+                        borderRadius: BorderRadius.circular(AppRadii.card),
+                        border:
+                            Border.all(color: accent.withValues(alpha: 0.25)),
+                      ),
+                      child:
+                          Icon(Icons.group_add_outlined, size: 28, color: accent),
                     ),
                   ),
-                ),
-                const Gap(8),
-                const Center(
-                  child: Text(
-                    'Enter the 8-character squad code\nshared by your captain.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 15,
-                      color: AppColors.textSecondaryLight,
-                      height: 1.5,
+                  const Gap(20),
+                  Center(
+                    child: Text(
+                      'Join with invite code',
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w500,
+                        color: inkPrimary,
+                      ),
                     ),
                   ),
-                ),
-                const Gap(48),
-
-                // ── Input ──
-                AppTextField(
-                  label: 'Squad Code',
-                  hint: 'e.g. ABCD1234',
-                  controller: _codeCtrl,
-                  validator: AppValidators.teamCode,
-                  prefixIcon: const Icon(Icons.key_rounded, color: AppColors.primary),
-                  enabled: !_isLoading,
-                  textCapitalization: TextCapitalization.characters,
-                ),
-                const Gap(32),
-
-                // ── Action CTA ──
-                ElevatedButton(
-                  onPressed: _isLoading ? null : _submit,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.textPrimaryLight,
-                    disabledBackgroundColor: AppColors.textPrimaryLight.withOpacity(0.5),
-                    padding: const EdgeInsets.symmetric(vertical: 18),
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  const Gap(8),
+                  Center(
+                    child: Text(
+                      'Enter the 8-character squad code shared by your captain.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: inkSecondary,
+                        height: 1.45,
+                      ),
+                    ),
                   ),
-                  child: _isLoading
-                      ? const SizedBox(
-                          height: 24,
-                          width: 24,
-                          child: CircularProgressIndicator(color: AppColors.backgroundLight, strokeWidth: 2),
-                        )
-                      : const Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              'Join Squad',
-                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.backgroundLight),
-                            ),
-                            Gap(8),
-                            Icon(Icons.login_rounded, color: AppColors.backgroundLight, size: 20),
-                          ],
-                        ),
-                ),
-              ],
+                  const Gap(32),
+                  AppTextField(
+                    label: 'Squad code',
+                    hint: 'ABCD1234',
+                    controller: _codeCtrl,
+                    validator: AppValidators.teamCode,
+                    prefixIcon: const Icon(Icons.key_outlined, size: 18),
+                    enabled: !_isLoading,
+                    textCapitalization: TextCapitalization.characters,
+                  ),
+                  const Gap(24),
+                  ElevatedButton(
+                    onPressed: _isLoading ? null : _submit,
+                    child: _isLoading
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                                color: Colors.white, strokeWidth: 2),
+                          )
+                        : const Text('Join Squad'),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

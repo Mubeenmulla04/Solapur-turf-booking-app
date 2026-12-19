@@ -19,6 +19,13 @@ class AppValidators {
   static String? password(String? value) {
     if (value == null || value.isEmpty) return 'Password is required';
     if (value.length < 8) return 'Password must be at least 8 characters';
+    final hasUpper = RegExp(r'[A-Z]').hasMatch(value);
+    final hasLower = RegExp(r'[a-z]').hasMatch(value);
+    final hasDigit = RegExp(r'\d').hasMatch(value);
+    final hasSpecial = RegExp(r'[^A-Za-z0-9\s]').hasMatch(value);
+    if (!hasUpper || !hasLower || !hasDigit || !hasSpecial) {
+      return 'Include uppercase, lowercase, number, and special character';
+    }
     return null;
   }
 

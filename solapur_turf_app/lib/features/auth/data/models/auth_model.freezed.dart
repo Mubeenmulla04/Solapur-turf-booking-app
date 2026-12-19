@@ -22,7 +22,14 @@ AuthResponseModel _$AuthResponseModelFromJson(Map<String, dynamic> json) {
 mixin _$AuthResponseModel {
   String get accessToken => throw _privateConstructorUsedError;
   String get refreshToken => throw _privateConstructorUsedError;
-  UserModel get user => throw _privateConstructorUsedError;
+  UserModel? get user => throw _privateConstructorUsedError;
+  bool get needsProfileCompletion => throw _privateConstructorUsedError;
+  String? get signupToken => throw _privateConstructorUsedError;
+  String? get verifiedChannel => throw _privateConstructorUsedError;
+  String? get verifiedIdentifier => throw _privateConstructorUsedError;
+  String? get prefilledName => throw _privateConstructorUsedError;
+  String? get prefilledEmail => throw _privateConstructorUsedError;
+  String? get message => throw _privateConstructorUsedError;
 
   /// Serializes this AuthResponseModel to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -40,9 +47,19 @@ abstract class $AuthResponseModelCopyWith<$Res> {
           AuthResponseModel value, $Res Function(AuthResponseModel) then) =
       _$AuthResponseModelCopyWithImpl<$Res, AuthResponseModel>;
   @useResult
-  $Res call({String accessToken, String refreshToken, UserModel user});
+  $Res call(
+      {String accessToken,
+      String refreshToken,
+      UserModel? user,
+      bool needsProfileCompletion,
+      String? signupToken,
+      String? verifiedChannel,
+      String? verifiedIdentifier,
+      String? prefilledName,
+      String? prefilledEmail,
+      String? message});
 
-  $UserModelCopyWith<$Res> get user;
+  $UserModelCopyWith<$Res>? get user;
 }
 
 /// @nodoc
@@ -62,7 +79,14 @@ class _$AuthResponseModelCopyWithImpl<$Res, $Val extends AuthResponseModel>
   $Res call({
     Object? accessToken = null,
     Object? refreshToken = null,
-    Object? user = null,
+    Object? user = freezed,
+    Object? needsProfileCompletion = null,
+    Object? signupToken = freezed,
+    Object? verifiedChannel = freezed,
+    Object? verifiedIdentifier = freezed,
+    Object? prefilledName = freezed,
+    Object? prefilledEmail = freezed,
+    Object? message = freezed,
   }) {
     return _then(_value.copyWith(
       accessToken: null == accessToken
@@ -73,10 +97,38 @@ class _$AuthResponseModelCopyWithImpl<$Res, $Val extends AuthResponseModel>
           ? _value.refreshToken
           : refreshToken // ignore: cast_nullable_to_non_nullable
               as String,
-      user: null == user
+      user: freezed == user
           ? _value.user
           : user // ignore: cast_nullable_to_non_nullable
-              as UserModel,
+              as UserModel?,
+      needsProfileCompletion: null == needsProfileCompletion
+          ? _value.needsProfileCompletion
+          : needsProfileCompletion // ignore: cast_nullable_to_non_nullable
+              as bool,
+      signupToken: freezed == signupToken
+          ? _value.signupToken
+          : signupToken // ignore: cast_nullable_to_non_nullable
+              as String?,
+      verifiedChannel: freezed == verifiedChannel
+          ? _value.verifiedChannel
+          : verifiedChannel // ignore: cast_nullable_to_non_nullable
+              as String?,
+      verifiedIdentifier: freezed == verifiedIdentifier
+          ? _value.verifiedIdentifier
+          : verifiedIdentifier // ignore: cast_nullable_to_non_nullable
+              as String?,
+      prefilledName: freezed == prefilledName
+          ? _value.prefilledName
+          : prefilledName // ignore: cast_nullable_to_non_nullable
+              as String?,
+      prefilledEmail: freezed == prefilledEmail
+          ? _value.prefilledEmail
+          : prefilledEmail // ignore: cast_nullable_to_non_nullable
+              as String?,
+      message: freezed == message
+          ? _value.message
+          : message // ignore: cast_nullable_to_non_nullable
+              as String?,
     ) as $Val);
   }
 
@@ -84,8 +136,12 @@ class _$AuthResponseModelCopyWithImpl<$Res, $Val extends AuthResponseModel>
   /// with the given fields replaced by the non-null parameter values.
   @override
   @pragma('vm:prefer-inline')
-  $UserModelCopyWith<$Res> get user {
-    return $UserModelCopyWith<$Res>(_value.user, (value) {
+  $UserModelCopyWith<$Res>? get user {
+    if (_value.user == null) {
+      return null;
+    }
+
+    return $UserModelCopyWith<$Res>(_value.user!, (value) {
       return _then(_value.copyWith(user: value) as $Val);
     });
   }
@@ -99,10 +155,20 @@ abstract class _$$AuthResponseModelImplCopyWith<$Res>
       __$$AuthResponseModelImplCopyWithImpl<$Res>;
   @override
   @useResult
-  $Res call({String accessToken, String refreshToken, UserModel user});
+  $Res call(
+      {String accessToken,
+      String refreshToken,
+      UserModel? user,
+      bool needsProfileCompletion,
+      String? signupToken,
+      String? verifiedChannel,
+      String? verifiedIdentifier,
+      String? prefilledName,
+      String? prefilledEmail,
+      String? message});
 
   @override
-  $UserModelCopyWith<$Res> get user;
+  $UserModelCopyWith<$Res>? get user;
 }
 
 /// @nodoc
@@ -120,7 +186,14 @@ class __$$AuthResponseModelImplCopyWithImpl<$Res>
   $Res call({
     Object? accessToken = null,
     Object? refreshToken = null,
-    Object? user = null,
+    Object? user = freezed,
+    Object? needsProfileCompletion = null,
+    Object? signupToken = freezed,
+    Object? verifiedChannel = freezed,
+    Object? verifiedIdentifier = freezed,
+    Object? prefilledName = freezed,
+    Object? prefilledEmail = freezed,
+    Object? message = freezed,
   }) {
     return _then(_$AuthResponseModelImpl(
       accessToken: null == accessToken
@@ -131,10 +204,38 @@ class __$$AuthResponseModelImplCopyWithImpl<$Res>
           ? _value.refreshToken
           : refreshToken // ignore: cast_nullable_to_non_nullable
               as String,
-      user: null == user
+      user: freezed == user
           ? _value.user
           : user // ignore: cast_nullable_to_non_nullable
-              as UserModel,
+              as UserModel?,
+      needsProfileCompletion: null == needsProfileCompletion
+          ? _value.needsProfileCompletion
+          : needsProfileCompletion // ignore: cast_nullable_to_non_nullable
+              as bool,
+      signupToken: freezed == signupToken
+          ? _value.signupToken
+          : signupToken // ignore: cast_nullable_to_non_nullable
+              as String?,
+      verifiedChannel: freezed == verifiedChannel
+          ? _value.verifiedChannel
+          : verifiedChannel // ignore: cast_nullable_to_non_nullable
+              as String?,
+      verifiedIdentifier: freezed == verifiedIdentifier
+          ? _value.verifiedIdentifier
+          : verifiedIdentifier // ignore: cast_nullable_to_non_nullable
+              as String?,
+      prefilledName: freezed == prefilledName
+          ? _value.prefilledName
+          : prefilledName // ignore: cast_nullable_to_non_nullable
+              as String?,
+      prefilledEmail: freezed == prefilledEmail
+          ? _value.prefilledEmail
+          : prefilledEmail // ignore: cast_nullable_to_non_nullable
+              as String?,
+      message: freezed == message
+          ? _value.message
+          : message // ignore: cast_nullable_to_non_nullable
+              as String?,
     ));
   }
 }
@@ -143,23 +244,47 @@ class __$$AuthResponseModelImplCopyWithImpl<$Res>
 @JsonSerializable()
 class _$AuthResponseModelImpl implements _AuthResponseModel {
   const _$AuthResponseModelImpl(
-      {required this.accessToken,
-      required this.refreshToken,
-      required this.user});
+      {this.accessToken = '',
+      this.refreshToken = '',
+      this.user,
+      this.needsProfileCompletion = false,
+      this.signupToken,
+      this.verifiedChannel,
+      this.verifiedIdentifier,
+      this.prefilledName,
+      this.prefilledEmail,
+      this.message});
 
   factory _$AuthResponseModelImpl.fromJson(Map<String, dynamic> json) =>
       _$$AuthResponseModelImplFromJson(json);
 
   @override
+  @JsonKey()
   final String accessToken;
   @override
+  @JsonKey()
   final String refreshToken;
   @override
-  final UserModel user;
+  final UserModel? user;
+  @override
+  @JsonKey()
+  final bool needsProfileCompletion;
+  @override
+  final String? signupToken;
+  @override
+  final String? verifiedChannel;
+  @override
+  final String? verifiedIdentifier;
+  @override
+  final String? prefilledName;
+  @override
+  final String? prefilledEmail;
+  @override
+  final String? message;
 
   @override
   String toString() {
-    return 'AuthResponseModel(accessToken: $accessToken, refreshToken: $refreshToken, user: $user)';
+    return 'AuthResponseModel(accessToken: $accessToken, refreshToken: $refreshToken, user: $user, needsProfileCompletion: $needsProfileCompletion, signupToken: $signupToken, verifiedChannel: $verifiedChannel, verifiedIdentifier: $verifiedIdentifier, prefilledName: $prefilledName, prefilledEmail: $prefilledEmail, message: $message)';
   }
 
   @override
@@ -171,12 +296,36 @@ class _$AuthResponseModelImpl implements _AuthResponseModel {
                 other.accessToken == accessToken) &&
             (identical(other.refreshToken, refreshToken) ||
                 other.refreshToken == refreshToken) &&
-            (identical(other.user, user) || other.user == user));
+            (identical(other.user, user) || other.user == user) &&
+            (identical(other.needsProfileCompletion, needsProfileCompletion) ||
+                other.needsProfileCompletion == needsProfileCompletion) &&
+            (identical(other.signupToken, signupToken) ||
+                other.signupToken == signupToken) &&
+            (identical(other.verifiedChannel, verifiedChannel) ||
+                other.verifiedChannel == verifiedChannel) &&
+            (identical(other.verifiedIdentifier, verifiedIdentifier) ||
+                other.verifiedIdentifier == verifiedIdentifier) &&
+            (identical(other.prefilledName, prefilledName) ||
+                other.prefilledName == prefilledName) &&
+            (identical(other.prefilledEmail, prefilledEmail) ||
+                other.prefilledEmail == prefilledEmail) &&
+            (identical(other.message, message) || other.message == message));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(runtimeType, accessToken, refreshToken, user);
+  int get hashCode => Object.hash(
+      runtimeType,
+      accessToken,
+      refreshToken,
+      user,
+      needsProfileCompletion,
+      signupToken,
+      verifiedChannel,
+      verifiedIdentifier,
+      prefilledName,
+      prefilledEmail,
+      message);
 
   /// Create a copy of AuthResponseModel
   /// with the given fields replaced by the non-null parameter values.
@@ -197,9 +346,16 @@ class _$AuthResponseModelImpl implements _AuthResponseModel {
 
 abstract class _AuthResponseModel implements AuthResponseModel {
   const factory _AuthResponseModel(
-      {required final String accessToken,
-      required final String refreshToken,
-      required final UserModel user}) = _$AuthResponseModelImpl;
+      {final String accessToken,
+      final String refreshToken,
+      final UserModel? user,
+      final bool needsProfileCompletion,
+      final String? signupToken,
+      final String? verifiedChannel,
+      final String? verifiedIdentifier,
+      final String? prefilledName,
+      final String? prefilledEmail,
+      final String? message}) = _$AuthResponseModelImpl;
 
   factory _AuthResponseModel.fromJson(Map<String, dynamic> json) =
       _$AuthResponseModelImpl.fromJson;
@@ -209,7 +365,21 @@ abstract class _AuthResponseModel implements AuthResponseModel {
   @override
   String get refreshToken;
   @override
-  UserModel get user;
+  UserModel? get user;
+  @override
+  bool get needsProfileCompletion;
+  @override
+  String? get signupToken;
+  @override
+  String? get verifiedChannel;
+  @override
+  String? get verifiedIdentifier;
+  @override
+  String? get prefilledName;
+  @override
+  String? get prefilledEmail;
+  @override
+  String? get message;
 
   /// Create a copy of AuthResponseModel
   /// with the given fields replaced by the non-null parameter values.
@@ -217,6 +387,275 @@ abstract class _AuthResponseModel implements AuthResponseModel {
   @JsonKey(includeFromJson: false, includeToJson: false)
   _$$AuthResponseModelImplCopyWith<_$AuthResponseModelImpl> get copyWith =>
       throw _privateConstructorUsedError;
+}
+
+OtpRequestResponseModel _$OtpRequestResponseModelFromJson(
+    Map<String, dynamic> json) {
+  return _OtpRequestResponseModel.fromJson(json);
+}
+
+/// @nodoc
+mixin _$OtpRequestResponseModel {
+  String get channel => throw _privateConstructorUsedError;
+  String get maskedTarget => throw _privateConstructorUsedError;
+  int get expiresInSeconds => throw _privateConstructorUsedError;
+  int get resendCooldownSeconds => throw _privateConstructorUsedError;
+  String get message => throw _privateConstructorUsedError;
+  String? get devOtpHint => throw _privateConstructorUsedError;
+
+  /// Serializes this OtpRequestResponseModel to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of OtpRequestResponseModel
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $OtpRequestResponseModelCopyWith<OtpRequestResponseModel> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $OtpRequestResponseModelCopyWith<$Res> {
+  factory $OtpRequestResponseModelCopyWith(OtpRequestResponseModel value,
+          $Res Function(OtpRequestResponseModel) then) =
+      _$OtpRequestResponseModelCopyWithImpl<$Res, OtpRequestResponseModel>;
+  @useResult
+  $Res call(
+      {String channel,
+      String maskedTarget,
+      int expiresInSeconds,
+      int resendCooldownSeconds,
+      String message,
+      String? devOtpHint});
+}
+
+/// @nodoc
+class _$OtpRequestResponseModelCopyWithImpl<$Res,
+        $Val extends OtpRequestResponseModel>
+    implements $OtpRequestResponseModelCopyWith<$Res> {
+  _$OtpRequestResponseModelCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of OtpRequestResponseModel
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? channel = null,
+    Object? maskedTarget = null,
+    Object? expiresInSeconds = null,
+    Object? resendCooldownSeconds = null,
+    Object? message = null,
+    Object? devOtpHint = freezed,
+  }) {
+    return _then(_value.copyWith(
+      channel: null == channel
+          ? _value.channel
+          : channel // ignore: cast_nullable_to_non_nullable
+              as String,
+      maskedTarget: null == maskedTarget
+          ? _value.maskedTarget
+          : maskedTarget // ignore: cast_nullable_to_non_nullable
+              as String,
+      expiresInSeconds: null == expiresInSeconds
+          ? _value.expiresInSeconds
+          : expiresInSeconds // ignore: cast_nullable_to_non_nullable
+              as int,
+      resendCooldownSeconds: null == resendCooldownSeconds
+          ? _value.resendCooldownSeconds
+          : resendCooldownSeconds // ignore: cast_nullable_to_non_nullable
+              as int,
+      message: null == message
+          ? _value.message
+          : message // ignore: cast_nullable_to_non_nullable
+              as String,
+      devOtpHint: freezed == devOtpHint
+          ? _value.devOtpHint
+          : devOtpHint // ignore: cast_nullable_to_non_nullable
+              as String?,
+    ) as $Val);
+  }
+}
+
+/// @nodoc
+abstract class _$$OtpRequestResponseModelImplCopyWith<$Res>
+    implements $OtpRequestResponseModelCopyWith<$Res> {
+  factory _$$OtpRequestResponseModelImplCopyWith(
+          _$OtpRequestResponseModelImpl value,
+          $Res Function(_$OtpRequestResponseModelImpl) then) =
+      __$$OtpRequestResponseModelImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call(
+      {String channel,
+      String maskedTarget,
+      int expiresInSeconds,
+      int resendCooldownSeconds,
+      String message,
+      String? devOtpHint});
+}
+
+/// @nodoc
+class __$$OtpRequestResponseModelImplCopyWithImpl<$Res>
+    extends _$OtpRequestResponseModelCopyWithImpl<$Res,
+        _$OtpRequestResponseModelImpl>
+    implements _$$OtpRequestResponseModelImplCopyWith<$Res> {
+  __$$OtpRequestResponseModelImplCopyWithImpl(
+      _$OtpRequestResponseModelImpl _value,
+      $Res Function(_$OtpRequestResponseModelImpl) _then)
+      : super(_value, _then);
+
+  /// Create a copy of OtpRequestResponseModel
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? channel = null,
+    Object? maskedTarget = null,
+    Object? expiresInSeconds = null,
+    Object? resendCooldownSeconds = null,
+    Object? message = null,
+    Object? devOtpHint = freezed,
+  }) {
+    return _then(_$OtpRequestResponseModelImpl(
+      channel: null == channel
+          ? _value.channel
+          : channel // ignore: cast_nullable_to_non_nullable
+              as String,
+      maskedTarget: null == maskedTarget
+          ? _value.maskedTarget
+          : maskedTarget // ignore: cast_nullable_to_non_nullable
+              as String,
+      expiresInSeconds: null == expiresInSeconds
+          ? _value.expiresInSeconds
+          : expiresInSeconds // ignore: cast_nullable_to_non_nullable
+              as int,
+      resendCooldownSeconds: null == resendCooldownSeconds
+          ? _value.resendCooldownSeconds
+          : resendCooldownSeconds // ignore: cast_nullable_to_non_nullable
+              as int,
+      message: null == message
+          ? _value.message
+          : message // ignore: cast_nullable_to_non_nullable
+              as String,
+      devOtpHint: freezed == devOtpHint
+          ? _value.devOtpHint
+          : devOtpHint // ignore: cast_nullable_to_non_nullable
+              as String?,
+    ));
+  }
+}
+
+/// @nodoc
+@JsonSerializable()
+class _$OtpRequestResponseModelImpl implements _OtpRequestResponseModel {
+  const _$OtpRequestResponseModelImpl(
+      {this.channel = 'EMAIL',
+      this.maskedTarget = '',
+      this.expiresInSeconds = 600,
+      this.resendCooldownSeconds = 30,
+      this.message = 'Verification code sent',
+      this.devOtpHint});
+
+  factory _$OtpRequestResponseModelImpl.fromJson(Map<String, dynamic> json) =>
+      _$$OtpRequestResponseModelImplFromJson(json);
+
+  @override
+  @JsonKey()
+  final String channel;
+  @override
+  @JsonKey()
+  final String maskedTarget;
+  @override
+  @JsonKey()
+  final int expiresInSeconds;
+  @override
+  @JsonKey()
+  final int resendCooldownSeconds;
+  @override
+  @JsonKey()
+  final String message;
+  @override
+  final String? devOtpHint;
+
+  @override
+  String toString() {
+    return 'OtpRequestResponseModel(channel: $channel, maskedTarget: $maskedTarget, expiresInSeconds: $expiresInSeconds, resendCooldownSeconds: $resendCooldownSeconds, message: $message, devOtpHint: $devOtpHint)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$OtpRequestResponseModelImpl &&
+            (identical(other.channel, channel) || other.channel == channel) &&
+            (identical(other.maskedTarget, maskedTarget) ||
+                other.maskedTarget == maskedTarget) &&
+            (identical(other.expiresInSeconds, expiresInSeconds) ||
+                other.expiresInSeconds == expiresInSeconds) &&
+            (identical(other.resendCooldownSeconds, resendCooldownSeconds) ||
+                other.resendCooldownSeconds == resendCooldownSeconds) &&
+            (identical(other.message, message) || other.message == message) &&
+            (identical(other.devOtpHint, devOtpHint) ||
+                other.devOtpHint == devOtpHint));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode => Object.hash(runtimeType, channel, maskedTarget,
+      expiresInSeconds, resendCooldownSeconds, message, devOtpHint);
+
+  /// Create a copy of OtpRequestResponseModel
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$OtpRequestResponseModelImplCopyWith<_$OtpRequestResponseModelImpl>
+      get copyWith => __$$OtpRequestResponseModelImplCopyWithImpl<
+          _$OtpRequestResponseModelImpl>(this, _$identity);
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$OtpRequestResponseModelImplToJson(
+      this,
+    );
+  }
+}
+
+abstract class _OtpRequestResponseModel implements OtpRequestResponseModel {
+  const factory _OtpRequestResponseModel(
+      {final String channel,
+      final String maskedTarget,
+      final int expiresInSeconds,
+      final int resendCooldownSeconds,
+      final String message,
+      final String? devOtpHint}) = _$OtpRequestResponseModelImpl;
+
+  factory _OtpRequestResponseModel.fromJson(Map<String, dynamic> json) =
+      _$OtpRequestResponseModelImpl.fromJson;
+
+  @override
+  String get channel;
+  @override
+  String get maskedTarget;
+  @override
+  int get expiresInSeconds;
+  @override
+  int get resendCooldownSeconds;
+  @override
+  String get message;
+  @override
+  String? get devOtpHint;
+
+  /// Create a copy of OtpRequestResponseModel
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$OtpRequestResponseModelImplCopyWith<_$OtpRequestResponseModelImpl>
+      get copyWith => throw _privateConstructorUsedError;
 }
 
 UserModel _$UserModelFromJson(Map<String, dynamic> json) {
@@ -234,6 +673,8 @@ mixin _$UserModel {
   int get loyaltyPoints => throw _privateConstructorUsedError;
   String? get favoriteSports => throw _privateConstructorUsedError;
   String? get preferredTimeSlots => throw _privateConstructorUsedError;
+  String? get authProvider => throw _privateConstructorUsedError;
+  String? get avatarUrl => throw _privateConstructorUsedError;
 
   /// Serializes this UserModel to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -259,7 +700,9 @@ abstract class $UserModelCopyWith<$Res> {
       double walletBalance,
       int loyaltyPoints,
       String? favoriteSports,
-      String? preferredTimeSlots});
+      String? preferredTimeSlots,
+      String? authProvider,
+      String? avatarUrl});
 }
 
 /// @nodoc
@@ -286,6 +729,8 @@ class _$UserModelCopyWithImpl<$Res, $Val extends UserModel>
     Object? loyaltyPoints = null,
     Object? favoriteSports = freezed,
     Object? preferredTimeSlots = freezed,
+    Object? authProvider = freezed,
+    Object? avatarUrl = freezed,
   }) {
     return _then(_value.copyWith(
       userId: null == userId
@@ -324,6 +769,14 @@ class _$UserModelCopyWithImpl<$Res, $Val extends UserModel>
           ? _value.preferredTimeSlots
           : preferredTimeSlots // ignore: cast_nullable_to_non_nullable
               as String?,
+      authProvider: freezed == authProvider
+          ? _value.authProvider
+          : authProvider // ignore: cast_nullable_to_non_nullable
+              as String?,
+      avatarUrl: freezed == avatarUrl
+          ? _value.avatarUrl
+          : avatarUrl // ignore: cast_nullable_to_non_nullable
+              as String?,
     ) as $Val);
   }
 }
@@ -345,7 +798,9 @@ abstract class _$$UserModelImplCopyWith<$Res>
       double walletBalance,
       int loyaltyPoints,
       String? favoriteSports,
-      String? preferredTimeSlots});
+      String? preferredTimeSlots,
+      String? authProvider,
+      String? avatarUrl});
 }
 
 /// @nodoc
@@ -370,6 +825,8 @@ class __$$UserModelImplCopyWithImpl<$Res>
     Object? loyaltyPoints = null,
     Object? favoriteSports = freezed,
     Object? preferredTimeSlots = freezed,
+    Object? authProvider = freezed,
+    Object? avatarUrl = freezed,
   }) {
     return _then(_$UserModelImpl(
       userId: null == userId
@@ -408,6 +865,14 @@ class __$$UserModelImplCopyWithImpl<$Res>
           ? _value.preferredTimeSlots
           : preferredTimeSlots // ignore: cast_nullable_to_non_nullable
               as String?,
+      authProvider: freezed == authProvider
+          ? _value.authProvider
+          : authProvider // ignore: cast_nullable_to_non_nullable
+              as String?,
+      avatarUrl: freezed == avatarUrl
+          ? _value.avatarUrl
+          : avatarUrl // ignore: cast_nullable_to_non_nullable
+              as String?,
     ));
   }
 }
@@ -424,7 +889,9 @@ class _$UserModelImpl implements _UserModel {
       this.walletBalance = 0.0,
       this.loyaltyPoints = 0,
       this.favoriteSports,
-      this.preferredTimeSlots});
+      this.preferredTimeSlots,
+      this.authProvider,
+      this.avatarUrl});
 
   factory _$UserModelImpl.fromJson(Map<String, dynamic> json) =>
       _$$UserModelImplFromJson(json);
@@ -449,10 +916,14 @@ class _$UserModelImpl implements _UserModel {
   final String? favoriteSports;
   @override
   final String? preferredTimeSlots;
+  @override
+  final String? authProvider;
+  @override
+  final String? avatarUrl;
 
   @override
   String toString() {
-    return 'UserModel(userId: $userId, email: $email, fullName: $fullName, role: $role, phone: $phone, walletBalance: $walletBalance, loyaltyPoints: $loyaltyPoints, favoriteSports: $favoriteSports, preferredTimeSlots: $preferredTimeSlots)';
+    return 'UserModel(userId: $userId, email: $email, fullName: $fullName, role: $role, phone: $phone, walletBalance: $walletBalance, loyaltyPoints: $loyaltyPoints, favoriteSports: $favoriteSports, preferredTimeSlots: $preferredTimeSlots, authProvider: $authProvider, avatarUrl: $avatarUrl)';
   }
 
   @override
@@ -473,13 +944,28 @@ class _$UserModelImpl implements _UserModel {
             (identical(other.favoriteSports, favoriteSports) ||
                 other.favoriteSports == favoriteSports) &&
             (identical(other.preferredTimeSlots, preferredTimeSlots) ||
-                other.preferredTimeSlots == preferredTimeSlots));
+                other.preferredTimeSlots == preferredTimeSlots) &&
+            (identical(other.authProvider, authProvider) ||
+                other.authProvider == authProvider) &&
+            (identical(other.avatarUrl, avatarUrl) ||
+                other.avatarUrl == avatarUrl));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(runtimeType, userId, email, fullName, role,
-      phone, walletBalance, loyaltyPoints, favoriteSports, preferredTimeSlots);
+  int get hashCode => Object.hash(
+      runtimeType,
+      userId,
+      email,
+      fullName,
+      role,
+      phone,
+      walletBalance,
+      loyaltyPoints,
+      favoriteSports,
+      preferredTimeSlots,
+      authProvider,
+      avatarUrl);
 
   /// Create a copy of UserModel
   /// with the given fields replaced by the non-null parameter values.
@@ -507,7 +993,9 @@ abstract class _UserModel implements UserModel {
       final double walletBalance,
       final int loyaltyPoints,
       final String? favoriteSports,
-      final String? preferredTimeSlots}) = _$UserModelImpl;
+      final String? preferredTimeSlots,
+      final String? authProvider,
+      final String? avatarUrl}) = _$UserModelImpl;
 
   factory _UserModel.fromJson(Map<String, dynamic> json) =
       _$UserModelImpl.fromJson;
@@ -530,6 +1018,10 @@ abstract class _UserModel implements UserModel {
   String? get favoriteSports;
   @override
   String? get preferredTimeSlots;
+  @override
+  String? get authProvider;
+  @override
+  String? get avatarUrl;
 
   /// Create a copy of UserModel
   /// with the given fields replaced by the non-null parameter values.

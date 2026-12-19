@@ -27,8 +27,10 @@ class _UpdateScoreModalState extends ConsumerState<UpdateScoreModal> {
   @override
   void initState() {
     super.initState();
-    _scoreAController = TextEditingController(text: (widget.match.scoreA ?? 0).toString());
-    _scoreBController = TextEditingController(text: (widget.match.scoreB ?? 0).toString());
+    _scoreAController =
+        TextEditingController(text: (widget.match.scoreA ?? 0).toString());
+    _scoreBController =
+        TextEditingController(text: (widget.match.scoreB ?? 0).toString());
   }
 
   @override
@@ -45,15 +47,16 @@ class _UpdateScoreModalState extends ConsumerState<UpdateScoreModal> {
     if (sA == null || sB == null) return;
     if (sA == sB) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Knockout matches cannot end in a draw!'))
+        const SnackBar(content: Text('Knockout matches cannot end in a draw')),
       );
       return;
     }
 
     setState(() => _isSubmitting = true);
-    
+
     try {
-      final success = await ref.read(matchScoreProvider(widget.tournamentId).notifier)
+      final success = await ref
+          .read(matchScoreProvider(widget.tournamentId).notifier)
           .updateScore(matchId: widget.match.matchId, scoreA: sA, scoreB: sB);
       if (success && mounted) {
         ref.invalidate(tournamentMatchesProvider(widget.tournamentId));
@@ -62,7 +65,7 @@ class _UpdateScoreModalState extends ConsumerState<UpdateScoreModal> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'))
+          SnackBar(content: Text('Error: $e')),
         );
       }
     } finally {
@@ -79,9 +82,12 @@ class _UpdateScoreModalState extends ConsumerState<UpdateScoreModal> {
         left: 24,
         right: 24,
       ),
-      decoration: const BoxDecoration(
-        color: AppColors.backgroundLight,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+      decoration: BoxDecoration(
+        color: AppColors.canvas(context),
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(AppRadii.panel),
+        ),
+        border: Border(top: BorderSide(color: AppColors.hairline(context))),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -90,14 +96,21 @@ class _UpdateScoreModalState extends ConsumerState<UpdateScoreModal> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Enter Match Result',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              Text(
+                'Enter match result',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.inkPrimary(context),
+                ),
               ),
-              IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
+              IconButton(
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(Icons.close_rounded, size: 20),
+              ),
             ],
           ),
-          const Gap(24),
+          const Gap(20),
           Row(
             children: [
               Expanded(
@@ -106,9 +119,15 @@ class _UpdateScoreModalState extends ConsumerState<UpdateScoreModal> {
                   controller: _scoreAController,
                 ),
               ),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16),
-                child: Text('VS', style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textSecondaryLight)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Text(
+                  'vs',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.inkSecondary(context),
+                  ),
+                ),
               ),
               Expanded(
                 child: _ScoreInput(
@@ -118,17 +137,17 @@ class _UpdateScoreModalState extends ConsumerState<UpdateScoreModal> {
               ),
             ],
           ),
-          const Gap(32),
+          const Gap(24),
           ElevatedButton(
             onPressed: _isSubmitting ? null : _submit,
-            style: ElevatedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              backgroundColor: AppColors.primary,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            ),
-            child: _isSubmitting 
-              ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-              : const Text('Confirm Result', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            child: _isSubmitting
+                ? const SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(
+                        color: Colors.white, strokeWidth: 2),
+                  )
+                : const Text('Confirm Result'),
           ),
         ],
       ),
@@ -146,18 +165,29 @@ class _ScoreInput extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Text(teamName, style: const TextStyle(fontWeight: FontWeight.w600), textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis),
-        const Gap(12),
+        Text(
+          teamName,
+          style: TextStyle(
+            fontWeight: FontWeight.w500,
+            color: AppColors.inkPrimary(context),
+          ),
+          textAlign: TextAlign.center,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        const Gap(8),
         TextField(
           controller: controller,
           keyboardType: TextInputType.number,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
-          decoration: InputDecoration(
-            contentPadding: const EdgeInsets.symmetric(vertical: 20),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
-            filled: true,
-            fillColor: Colors.white,
+          style: TextStyle(
+            fontSize: 28,
+            fontWeight: FontWeight.w500,
+            fontFeatures: kTabularNums,
+            color: AppColors.inkPrimary(context),
+          ),
+          decoration: const InputDecoration(
+            contentPadding: EdgeInsets.symmetric(vertical: 16),
           ),
         ),
       ],

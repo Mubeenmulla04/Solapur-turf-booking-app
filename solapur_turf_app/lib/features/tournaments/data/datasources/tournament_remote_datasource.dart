@@ -8,6 +8,11 @@ class TournamentRemoteDataSource {
   final Dio _dio;
   const TournamentRemoteDataSource(this._dio);
 
+  Map<String, dynamic> _unwrapObject(dynamic raw) {
+    final body = raw as Map<String, dynamic>;
+    return (body['data'] as Map<String, dynamic>?) ?? body;
+  }
+
   Future<List<Tournament>> getTournaments() async {
     try {
       final res = await _dio.get('/tournaments');
@@ -21,10 +26,7 @@ class TournamentRemoteDataSource {
   Future<Tournament> getTournamentById(String tournamentId) async {
     try {
       final res = await _dio.get('/tournaments/$tournamentId');
-      final j = res.data is Map<String, dynamic>
-          ? res.data as Map<String, dynamic>
-          : (res.data['data'] as Map<String, dynamic>);
-      return TournamentModel.fromJson(j);
+      return TournamentModel.fromJson(_unwrapObject(res.data));
     } on DioException catch (e) {
       throw AppException.fromDioException(e);
     }
@@ -37,6 +39,16 @@ class TournamentRemoteDataSource {
       return data
           .map((j) => TournamentModel.matchFromJson(j as Map<String, dynamic>, tournamentId))
           .toList();
+    } on DioException catch (e) {
+      throw AppException.fromDioException(e);
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> getRegisteredTeams(String tournamentId) async {
+    try {
+      final res = await _dio.get('/tournaments/$tournamentId/registrations');
+      final data = (res.data is Map ? (res.data['data'] ?? []) : res.data) as List<dynamic>;
+      return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
     } on DioException catch (e) {
       throw AppException.fromDioException(e);
     }
@@ -70,10 +82,7 @@ class TournamentRemoteDataSource {
           prizePool: prizePool,
         ),
       );
-      final j = res.data is Map<String, dynamic>
-          ? res.data as Map<String, dynamic>
-          : (res.data['data'] as Map<String, dynamic>);
-      return TournamentModel.fromJson(j);
+      return TournamentModel.fromJson(_unwrapObject(res.data));
     } on DioException catch (e) {
       throw AppException.fromDioException(e);
     }

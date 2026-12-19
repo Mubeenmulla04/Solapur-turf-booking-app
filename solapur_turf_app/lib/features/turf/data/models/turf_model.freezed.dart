@@ -41,16 +41,18 @@ mixin _$TurfListingModel {
   dynamic get ratingAverage => throw _privateConstructorUsedError;
   @JsonKey(name: 'reviewCount', defaultValue: 0)
   int get totalReviews => throw _privateConstructorUsedError;
+  @JsonKey(name: 'pitchSize', readValue: _readPitchSize)
   String? get size => throw _privateConstructorUsedError;
-  @JsonKey(name: 'peak_hour_rate')
+  @JsonKey(name: 'peakHourRate', readValue: _readPeakHourRate)
   dynamic get peakHourRate => throw _privateConstructorUsedError;
-  @JsonKey(name: 'peak_hours')
+  @JsonKey(name: 'peakHours', readValue: _readPeakHours)
   List<String>? get peakHours => throw _privateConstructorUsedError;
   List<String>? get amenities => throw _privateConstructorUsedError;
   String? get description => throw _privateConstructorUsedError;
   dynamic get latitude => throw _privateConstructorUsedError;
   dynamic get longitude => throw _privateConstructorUsedError;
-  List<TurfImageModel>? get images => throw _privateConstructorUsedError;
+  @JsonKey(name: 'imageUrls')
+  List<String>? get imageUrls => throw _privateConstructorUsedError;
   @JsonKey(name: 'isFeatured')
   bool get isFeatured => throw _privateConstructorUsedError;
 
@@ -83,14 +85,16 @@ abstract class $TurfListingModelCopyWith<$Res> {
       @JsonKey(name: 'isActive', defaultValue: true) bool isActive,
       @JsonKey(name: 'ratingAverage', defaultValue: 0) dynamic ratingAverage,
       @JsonKey(name: 'reviewCount', defaultValue: 0) int totalReviews,
-      String? size,
-      @JsonKey(name: 'peak_hour_rate') dynamic peakHourRate,
-      @JsonKey(name: 'peak_hours') List<String>? peakHours,
+      @JsonKey(name: 'pitchSize', readValue: _readPitchSize) String? size,
+      @JsonKey(name: 'peakHourRate', readValue: _readPeakHourRate)
+      dynamic peakHourRate,
+      @JsonKey(name: 'peakHours', readValue: _readPeakHours)
+      List<String>? peakHours,
       List<String>? amenities,
       String? description,
       dynamic latitude,
       dynamic longitude,
-      List<TurfImageModel>? images,
+      @JsonKey(name: 'imageUrls') List<String>? imageUrls,
       @JsonKey(name: 'isFeatured') bool isFeatured});
 }
 
@@ -128,7 +132,7 @@ class _$TurfListingModelCopyWithImpl<$Res, $Val extends TurfListingModel>
     Object? description = freezed,
     Object? latitude = freezed,
     Object? longitude = freezed,
-    Object? images = freezed,
+    Object? imageUrls = freezed,
     Object? isFeatured = null,
   }) {
     return _then(_value.copyWith(
@@ -208,10 +212,10 @@ class _$TurfListingModelCopyWithImpl<$Res, $Val extends TurfListingModel>
           ? _value.longitude
           : longitude // ignore: cast_nullable_to_non_nullable
               as dynamic,
-      images: freezed == images
-          ? _value.images
-          : images // ignore: cast_nullable_to_non_nullable
-              as List<TurfImageModel>?,
+      imageUrls: freezed == imageUrls
+          ? _value.imageUrls
+          : imageUrls // ignore: cast_nullable_to_non_nullable
+              as List<String>?,
       isFeatured: null == isFeatured
           ? _value.isFeatured
           : isFeatured // ignore: cast_nullable_to_non_nullable
@@ -241,14 +245,16 @@ abstract class _$$TurfListingModelImplCopyWith<$Res>
       @JsonKey(name: 'isActive', defaultValue: true) bool isActive,
       @JsonKey(name: 'ratingAverage', defaultValue: 0) dynamic ratingAverage,
       @JsonKey(name: 'reviewCount', defaultValue: 0) int totalReviews,
-      String? size,
-      @JsonKey(name: 'peak_hour_rate') dynamic peakHourRate,
-      @JsonKey(name: 'peak_hours') List<String>? peakHours,
+      @JsonKey(name: 'pitchSize', readValue: _readPitchSize) String? size,
+      @JsonKey(name: 'peakHourRate', readValue: _readPeakHourRate)
+      dynamic peakHourRate,
+      @JsonKey(name: 'peakHours', readValue: _readPeakHours)
+      List<String>? peakHours,
       List<String>? amenities,
       String? description,
       dynamic latitude,
       dynamic longitude,
-      List<TurfImageModel>? images,
+      @JsonKey(name: 'imageUrls') List<String>? imageUrls,
       @JsonKey(name: 'isFeatured') bool isFeatured});
 }
 
@@ -284,7 +290,7 @@ class __$$TurfListingModelImplCopyWithImpl<$Res>
     Object? description = freezed,
     Object? latitude = freezed,
     Object? longitude = freezed,
-    Object? images = freezed,
+    Object? imageUrls = freezed,
     Object? isFeatured = null,
   }) {
     return _then(_$TurfListingModelImpl(
@@ -364,10 +370,10 @@ class __$$TurfListingModelImplCopyWithImpl<$Res>
           ? _value.longitude
           : longitude // ignore: cast_nullable_to_non_nullable
               as dynamic,
-      images: freezed == images
-          ? _value._images
-          : images // ignore: cast_nullable_to_non_nullable
-              as List<TurfImageModel>?,
+      imageUrls: freezed == imageUrls
+          ? _value._imageUrls
+          : imageUrls // ignore: cast_nullable_to_non_nullable
+              as List<String>?,
       isFeatured: null == isFeatured
           ? _value.isFeatured
           : isFeatured // ignore: cast_nullable_to_non_nullable
@@ -393,18 +399,20 @@ class _$TurfListingModelImpl implements _TurfListingModel {
       @JsonKey(name: 'ratingAverage', defaultValue: 0)
       required this.ratingAverage,
       @JsonKey(name: 'reviewCount', defaultValue: 0) required this.totalReviews,
-      this.size,
-      @JsonKey(name: 'peak_hour_rate') this.peakHourRate,
-      @JsonKey(name: 'peak_hours') final List<String>? peakHours,
+      @JsonKey(name: 'pitchSize', readValue: _readPitchSize) this.size,
+      @JsonKey(name: 'peakHourRate', readValue: _readPeakHourRate)
+      this.peakHourRate,
+      @JsonKey(name: 'peakHours', readValue: _readPeakHours)
+      final List<String>? peakHours,
       final List<String>? amenities,
       this.description,
       this.latitude,
       this.longitude,
-      final List<TurfImageModel>? images,
+      @JsonKey(name: 'imageUrls') final List<String>? imageUrls,
       @JsonKey(name: 'isFeatured') this.isFeatured = false})
       : _peakHours = peakHours,
         _amenities = amenities,
-        _images = images;
+        _imageUrls = imageUrls;
 
   factory _$TurfListingModelImpl.fromJson(Map<String, dynamic> json) =>
       _$$TurfListingModelImplFromJson(json);
@@ -443,13 +451,14 @@ class _$TurfListingModelImpl implements _TurfListingModel {
   @JsonKey(name: 'reviewCount', defaultValue: 0)
   final int totalReviews;
   @override
+  @JsonKey(name: 'pitchSize', readValue: _readPitchSize)
   final String? size;
   @override
-  @JsonKey(name: 'peak_hour_rate')
+  @JsonKey(name: 'peakHourRate', readValue: _readPeakHourRate)
   final dynamic peakHourRate;
   final List<String>? _peakHours;
   @override
-  @JsonKey(name: 'peak_hours')
+  @JsonKey(name: 'peakHours', readValue: _readPeakHours)
   List<String>? get peakHours {
     final value = _peakHours;
     if (value == null) return null;
@@ -474,12 +483,13 @@ class _$TurfListingModelImpl implements _TurfListingModel {
   final dynamic latitude;
   @override
   final dynamic longitude;
-  final List<TurfImageModel>? _images;
+  final List<String>? _imageUrls;
   @override
-  List<TurfImageModel>? get images {
-    final value = _images;
+  @JsonKey(name: 'imageUrls')
+  List<String>? get imageUrls {
+    final value = _imageUrls;
     if (value == null) return null;
-    if (_images is EqualUnmodifiableListView) return _images;
+    if (_imageUrls is EqualUnmodifiableListView) return _imageUrls;
     // ignore: implicit_dynamic_type
     return EqualUnmodifiableListView(value);
   }
@@ -490,7 +500,7 @@ class _$TurfListingModelImpl implements _TurfListingModel {
 
   @override
   String toString() {
-    return 'TurfListingModel(turfId: $turfId, turfName: $turfName, address: $address, city: $city, state: $state, pincode: $pincode, sportType: $sportType, surfaceType: $surfaceType, hourlyRate: $hourlyRate, isActive: $isActive, ratingAverage: $ratingAverage, totalReviews: $totalReviews, size: $size, peakHourRate: $peakHourRate, peakHours: $peakHours, amenities: $amenities, description: $description, latitude: $latitude, longitude: $longitude, images: $images, isFeatured: $isFeatured)';
+    return 'TurfListingModel(turfId: $turfId, turfName: $turfName, address: $address, city: $city, state: $state, pincode: $pincode, sportType: $sportType, surfaceType: $surfaceType, hourlyRate: $hourlyRate, isActive: $isActive, ratingAverage: $ratingAverage, totalReviews: $totalReviews, size: $size, peakHourRate: $peakHourRate, peakHours: $peakHours, amenities: $amenities, description: $description, latitude: $latitude, longitude: $longitude, imageUrls: $imageUrls, isFeatured: $isFeatured)';
   }
 
   @override
@@ -528,7 +538,8 @@ class _$TurfListingModelImpl implements _TurfListingModel {
                 other.description == description) &&
             const DeepCollectionEquality().equals(other.latitude, latitude) &&
             const DeepCollectionEquality().equals(other.longitude, longitude) &&
-            const DeepCollectionEquality().equals(other._images, _images) &&
+            const DeepCollectionEquality()
+                .equals(other._imageUrls, _imageUrls) &&
             (identical(other.isFeatured, isFeatured) ||
                 other.isFeatured == isFeatured));
   }
@@ -556,7 +567,7 @@ class _$TurfListingModelImpl implements _TurfListingModel {
         description,
         const DeepCollectionEquality().hash(latitude),
         const DeepCollectionEquality().hash(longitude),
-        const DeepCollectionEquality().hash(_images),
+        const DeepCollectionEquality().hash(_imageUrls),
         isFeatured
       ]);
 
@@ -579,31 +590,33 @@ class _$TurfListingModelImpl implements _TurfListingModel {
 
 abstract class _TurfListingModel implements TurfListingModel {
   const factory _TurfListingModel(
-          {@JsonKey(name: 'turfId') required final String turfId,
-          @JsonKey(name: 'turfName') required final String turfName,
-          required final String address,
-          required final String city,
-          required final String state,
-          @JsonKey(name: 'pinCode') required final String pincode,
-          @JsonKey(name: 'sportType') required final String sportType,
-          @JsonKey(name: 'surfaceType') required final String surfaceType,
-          @JsonKey(name: 'hourlyRate') required final dynamic hourlyRate,
-          @JsonKey(name: 'isActive', defaultValue: true)
-          required final bool isActive,
-          @JsonKey(name: 'ratingAverage', defaultValue: 0)
-          required final dynamic ratingAverage,
-          @JsonKey(name: 'reviewCount', defaultValue: 0)
-          required final int totalReviews,
-          final String? size,
-          @JsonKey(name: 'peak_hour_rate') final dynamic peakHourRate,
-          @JsonKey(name: 'peak_hours') final List<String>? peakHours,
-          final List<String>? amenities,
-          final String? description,
-          final dynamic latitude,
-          final dynamic longitude,
-          final List<TurfImageModel>? images,
-          @JsonKey(name: 'isFeatured') final bool isFeatured}) =
-      _$TurfListingModelImpl;
+      {@JsonKey(name: 'turfId') required final String turfId,
+      @JsonKey(name: 'turfName') required final String turfName,
+      required final String address,
+      required final String city,
+      required final String state,
+      @JsonKey(name: 'pinCode') required final String pincode,
+      @JsonKey(name: 'sportType') required final String sportType,
+      @JsonKey(name: 'surfaceType') required final String surfaceType,
+      @JsonKey(name: 'hourlyRate') required final dynamic hourlyRate,
+      @JsonKey(name: 'isActive', defaultValue: true)
+      required final bool isActive,
+      @JsonKey(name: 'ratingAverage', defaultValue: 0)
+      required final dynamic ratingAverage,
+      @JsonKey(name: 'reviewCount', defaultValue: 0)
+      required final int totalReviews,
+      @JsonKey(name: 'pitchSize', readValue: _readPitchSize) final String? size,
+      @JsonKey(name: 'peakHourRate', readValue: _readPeakHourRate)
+      final dynamic peakHourRate,
+      @JsonKey(name: 'peakHours', readValue: _readPeakHours)
+      final List<String>? peakHours,
+      final List<String>? amenities,
+      final String? description,
+      final dynamic latitude,
+      final dynamic longitude,
+      @JsonKey(name: 'imageUrls') final List<String>? imageUrls,
+      @JsonKey(name: 'isFeatured')
+      final bool isFeatured}) = _$TurfListingModelImpl;
 
   factory _TurfListingModel.fromJson(Map<String, dynamic> json) =
       _$TurfListingModelImpl.fromJson;
@@ -642,12 +655,13 @@ abstract class _TurfListingModel implements TurfListingModel {
   @JsonKey(name: 'reviewCount', defaultValue: 0)
   int get totalReviews;
   @override
+  @JsonKey(name: 'pitchSize', readValue: _readPitchSize)
   String? get size;
   @override
-  @JsonKey(name: 'peak_hour_rate')
+  @JsonKey(name: 'peakHourRate', readValue: _readPeakHourRate)
   dynamic get peakHourRate;
   @override
-  @JsonKey(name: 'peak_hours')
+  @JsonKey(name: 'peakHours', readValue: _readPeakHours)
   List<String>? get peakHours;
   @override
   List<String>? get amenities;
@@ -658,7 +672,8 @@ abstract class _TurfListingModel implements TurfListingModel {
   @override
   dynamic get longitude;
   @override
-  List<TurfImageModel>? get images;
+  @JsonKey(name: 'imageUrls')
+  List<String>? get imageUrls;
   @override
   @JsonKey(name: 'isFeatured')
   bool get isFeatured;
@@ -668,163 +683,6 @@ abstract class _TurfListingModel implements TurfListingModel {
   @override
   @JsonKey(includeFromJson: false, includeToJson: false)
   _$$TurfListingModelImplCopyWith<_$TurfListingModelImpl> get copyWith =>
-      throw _privateConstructorUsedError;
-}
-
-TurfImageModel _$TurfImageModelFromJson(Map<String, dynamic> json) {
-  return _TurfImageModel.fromJson(json);
-}
-
-/// @nodoc
-mixin _$TurfImageModel {
-  @JsonKey(name: 'image_url')
-  String get imageUrl => throw _privateConstructorUsedError;
-
-  /// Serializes this TurfImageModel to a JSON map.
-  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
-
-  /// Create a copy of TurfImageModel
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  $TurfImageModelCopyWith<TurfImageModel> get copyWith =>
-      throw _privateConstructorUsedError;
-}
-
-/// @nodoc
-abstract class $TurfImageModelCopyWith<$Res> {
-  factory $TurfImageModelCopyWith(
-          TurfImageModel value, $Res Function(TurfImageModel) then) =
-      _$TurfImageModelCopyWithImpl<$Res, TurfImageModel>;
-  @useResult
-  $Res call({@JsonKey(name: 'image_url') String imageUrl});
-}
-
-/// @nodoc
-class _$TurfImageModelCopyWithImpl<$Res, $Val extends TurfImageModel>
-    implements $TurfImageModelCopyWith<$Res> {
-  _$TurfImageModelCopyWithImpl(this._value, this._then);
-
-  // ignore: unused_field
-  final $Val _value;
-  // ignore: unused_field
-  final $Res Function($Val) _then;
-
-  /// Create a copy of TurfImageModel
-  /// with the given fields replaced by the non-null parameter values.
-  @pragma('vm:prefer-inline')
-  @override
-  $Res call({
-    Object? imageUrl = null,
-  }) {
-    return _then(_value.copyWith(
-      imageUrl: null == imageUrl
-          ? _value.imageUrl
-          : imageUrl // ignore: cast_nullable_to_non_nullable
-              as String,
-    ) as $Val);
-  }
-}
-
-/// @nodoc
-abstract class _$$TurfImageModelImplCopyWith<$Res>
-    implements $TurfImageModelCopyWith<$Res> {
-  factory _$$TurfImageModelImplCopyWith(_$TurfImageModelImpl value,
-          $Res Function(_$TurfImageModelImpl) then) =
-      __$$TurfImageModelImplCopyWithImpl<$Res>;
-  @override
-  @useResult
-  $Res call({@JsonKey(name: 'image_url') String imageUrl});
-}
-
-/// @nodoc
-class __$$TurfImageModelImplCopyWithImpl<$Res>
-    extends _$TurfImageModelCopyWithImpl<$Res, _$TurfImageModelImpl>
-    implements _$$TurfImageModelImplCopyWith<$Res> {
-  __$$TurfImageModelImplCopyWithImpl(
-      _$TurfImageModelImpl _value, $Res Function(_$TurfImageModelImpl) _then)
-      : super(_value, _then);
-
-  /// Create a copy of TurfImageModel
-  /// with the given fields replaced by the non-null parameter values.
-  @pragma('vm:prefer-inline')
-  @override
-  $Res call({
-    Object? imageUrl = null,
-  }) {
-    return _then(_$TurfImageModelImpl(
-      imageUrl: null == imageUrl
-          ? _value.imageUrl
-          : imageUrl // ignore: cast_nullable_to_non_nullable
-              as String,
-    ));
-  }
-}
-
-/// @nodoc
-@JsonSerializable()
-class _$TurfImageModelImpl implements _TurfImageModel {
-  const _$TurfImageModelImpl(
-      {@JsonKey(name: 'image_url') required this.imageUrl});
-
-  factory _$TurfImageModelImpl.fromJson(Map<String, dynamic> json) =>
-      _$$TurfImageModelImplFromJson(json);
-
-  @override
-  @JsonKey(name: 'image_url')
-  final String imageUrl;
-
-  @override
-  String toString() {
-    return 'TurfImageModel(imageUrl: $imageUrl)';
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return identical(this, other) ||
-        (other.runtimeType == runtimeType &&
-            other is _$TurfImageModelImpl &&
-            (identical(other.imageUrl, imageUrl) ||
-                other.imageUrl == imageUrl));
-  }
-
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  @override
-  int get hashCode => Object.hash(runtimeType, imageUrl);
-
-  /// Create a copy of TurfImageModel
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  @override
-  @pragma('vm:prefer-inline')
-  _$$TurfImageModelImplCopyWith<_$TurfImageModelImpl> get copyWith =>
-      __$$TurfImageModelImplCopyWithImpl<_$TurfImageModelImpl>(
-          this, _$identity);
-
-  @override
-  Map<String, dynamic> toJson() {
-    return _$$TurfImageModelImplToJson(
-      this,
-    );
-  }
-}
-
-abstract class _TurfImageModel implements TurfImageModel {
-  const factory _TurfImageModel(
-          {@JsonKey(name: 'image_url') required final String imageUrl}) =
-      _$TurfImageModelImpl;
-
-  factory _TurfImageModel.fromJson(Map<String, dynamic> json) =
-      _$TurfImageModelImpl.fromJson;
-
-  @override
-  @JsonKey(name: 'image_url')
-  String get imageUrl;
-
-  /// Create a copy of TurfImageModel
-  /// with the given fields replaced by the non-null parameter values.
-  @override
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  _$$TurfImageModelImplCopyWith<_$TurfImageModelImpl> get copyWith =>
       throw _privateConstructorUsedError;
 }
 
@@ -846,6 +704,8 @@ mixin _$AvailabilitySlotModel {
   String get endTime => throw _privateConstructorUsedError;
   @JsonKey(defaultValue: 'AVAILABLE')
   String get status => throw _privateConstructorUsedError;
+  @JsonKey(defaultValue: 0)
+  dynamic get price => throw _privateConstructorUsedError;
 
   /// Serializes this AvailabilitySlotModel to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -869,7 +729,8 @@ abstract class $AvailabilitySlotModelCopyWith<$Res> {
       String date,
       @JsonKey(name: 'startTime') String startTime,
       @JsonKey(name: 'endTime') String endTime,
-      @JsonKey(defaultValue: 'AVAILABLE') String status});
+      @JsonKey(defaultValue: 'AVAILABLE') String status,
+      @JsonKey(defaultValue: 0) dynamic price});
 }
 
 /// @nodoc
@@ -894,6 +755,7 @@ class _$AvailabilitySlotModelCopyWithImpl<$Res,
     Object? startTime = null,
     Object? endTime = null,
     Object? status = null,
+    Object? price = freezed,
   }) {
     return _then(_value.copyWith(
       slotId: null == slotId
@@ -920,6 +782,10 @@ class _$AvailabilitySlotModelCopyWithImpl<$Res,
           ? _value.status
           : status // ignore: cast_nullable_to_non_nullable
               as String,
+      price: freezed == price
+          ? _value.price
+          : price // ignore: cast_nullable_to_non_nullable
+              as dynamic,
     ) as $Val);
   }
 }
@@ -939,7 +805,8 @@ abstract class _$$AvailabilitySlotModelImplCopyWith<$Res>
       String date,
       @JsonKey(name: 'startTime') String startTime,
       @JsonKey(name: 'endTime') String endTime,
-      @JsonKey(defaultValue: 'AVAILABLE') String status});
+      @JsonKey(defaultValue: 'AVAILABLE') String status,
+      @JsonKey(defaultValue: 0) dynamic price});
 }
 
 /// @nodoc
@@ -962,6 +829,7 @@ class __$$AvailabilitySlotModelImplCopyWithImpl<$Res>
     Object? startTime = null,
     Object? endTime = null,
     Object? status = null,
+    Object? price = freezed,
   }) {
     return _then(_$AvailabilitySlotModelImpl(
       slotId: null == slotId
@@ -988,6 +856,10 @@ class __$$AvailabilitySlotModelImplCopyWithImpl<$Res>
           ? _value.status
           : status // ignore: cast_nullable_to_non_nullable
               as String,
+      price: freezed == price
+          ? _value.price
+          : price // ignore: cast_nullable_to_non_nullable
+              as dynamic,
     ));
   }
 }
@@ -1001,7 +873,8 @@ class _$AvailabilitySlotModelImpl implements _AvailabilitySlotModel {
       required this.date,
       @JsonKey(name: 'startTime') required this.startTime,
       @JsonKey(name: 'endTime') required this.endTime,
-      @JsonKey(defaultValue: 'AVAILABLE') required this.status});
+      @JsonKey(defaultValue: 'AVAILABLE') required this.status,
+      @JsonKey(defaultValue: 0) this.price});
 
   factory _$AvailabilitySlotModelImpl.fromJson(Map<String, dynamic> json) =>
       _$$AvailabilitySlotModelImplFromJson(json);
@@ -1023,10 +896,13 @@ class _$AvailabilitySlotModelImpl implements _AvailabilitySlotModel {
   @override
   @JsonKey(defaultValue: 'AVAILABLE')
   final String status;
+  @override
+  @JsonKey(defaultValue: 0)
+  final dynamic price;
 
   @override
   String toString() {
-    return 'AvailabilitySlotModel(slotId: $slotId, turfId: $turfId, date: $date, startTime: $startTime, endTime: $endTime, status: $status)';
+    return 'AvailabilitySlotModel(slotId: $slotId, turfId: $turfId, date: $date, startTime: $startTime, endTime: $endTime, status: $status, price: $price)';
   }
 
   @override
@@ -1040,13 +916,14 @@ class _$AvailabilitySlotModelImpl implements _AvailabilitySlotModel {
             (identical(other.startTime, startTime) ||
                 other.startTime == startTime) &&
             (identical(other.endTime, endTime) || other.endTime == endTime) &&
-            (identical(other.status, status) || other.status == status));
+            (identical(other.status, status) || other.status == status) &&
+            const DeepCollectionEquality().equals(other.price, price));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(
-      runtimeType, slotId, turfId, date, startTime, endTime, status);
+  int get hashCode => Object.hash(runtimeType, slotId, turfId, date, startTime,
+      endTime, status, const DeepCollectionEquality().hash(price));
 
   /// Create a copy of AvailabilitySlotModel
   /// with the given fields replaced by the non-null parameter values.
@@ -1072,7 +949,8 @@ abstract class _AvailabilitySlotModel implements AvailabilitySlotModel {
           required final String date,
           @JsonKey(name: 'startTime') required final String startTime,
           @JsonKey(name: 'endTime') required final String endTime,
-          @JsonKey(defaultValue: 'AVAILABLE') required final String status}) =
+          @JsonKey(defaultValue: 'AVAILABLE') required final String status,
+          @JsonKey(defaultValue: 0) final dynamic price}) =
       _$AvailabilitySlotModelImpl;
 
   factory _AvailabilitySlotModel.fromJson(Map<String, dynamic> json) =
@@ -1095,6 +973,9 @@ abstract class _AvailabilitySlotModel implements AvailabilitySlotModel {
   @override
   @JsonKey(defaultValue: 'AVAILABLE')
   String get status;
+  @override
+  @JsonKey(defaultValue: 0)
+  dynamic get price;
 
   /// Create a copy of AvailabilitySlotModel
   /// with the given fields replaced by the non-null parameter values.

@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pinput/pinput.dart';
-import '../screens/auth_widgets.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../providers/forgot_password_provider.dart';
+import '../screens/auth_widgets.dart';
 
 class ForgotPasswordOtpScreen extends ConsumerStatefulWidget {
   final String email;
@@ -15,10 +15,12 @@ class ForgotPasswordOtpScreen extends ConsumerStatefulWidget {
   });
 
   @override
-  ConsumerState<ForgotPasswordOtpScreen> createState() => _ForgotPasswordOtpScreenState();
+  ConsumerState<ForgotPasswordOtpScreen> createState() =>
+      _ForgotPasswordOtpScreenState();
 }
 
-class _ForgotPasswordOtpScreenState extends ConsumerState<ForgotPasswordOtpScreen> {
+class _ForgotPasswordOtpScreenState
+    extends ConsumerState<ForgotPasswordOtpScreen> {
   final _formKey = GlobalKey<FormState>();
   final _otpController = TextEditingController();
   final _newPasswordController = TextEditingController();
@@ -42,21 +44,23 @@ class _ForgotPasswordOtpScreenState extends ConsumerState<ForgotPasswordOtpScree
 
     try {
       await ref.read(forgotPasswordProvider.notifier).resetPassword(
-        email: widget.email,
-        otp: _otpController.text.trim(),
-        newPassword: _newPasswordController.text,
-      );
+            email: widget.email,
+            otp: _otpController.text.trim(),
+            newPassword: _newPasswordController.text,
+          );
 
       if (mounted) {
         await showDialog(
           context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('Success'),
-            content: const Text('Your password has been reset successfully!'),
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Password updated'),
+            content: const Text(
+              'Your password has been reset. Sign in with your new password.',
+            ),
             actions: [
               TextButton(
                 onPressed: () {
-                  Navigator.pop(context);
+                  Navigator.pop(dialogContext);
                   context.go('/auth/login');
                 },
                 child: const Text('OK'),
@@ -70,7 +74,7 @@ class _ForgotPasswordOtpScreenState extends ConsumerState<ForgotPasswordOtpScree
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(e.toString().replaceAll('Exception: ', '')),
-            backgroundColor: Colors.red,
+            backgroundColor: AppColors.negative(context),
           ),
         );
       }
@@ -84,14 +88,14 @@ class _ForgotPasswordOtpScreenState extends ConsumerState<ForgotPasswordOtpScree
   Future<void> _resendOtp() async {
     try {
       await ref.read(forgotPasswordProvider.notifier).requestOtp(
-        email: widget.email,
-      );
+            email: widget.email,
+          );
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('OTP sent successfully!'),
-            backgroundColor: AppColors.primary,
+          SnackBar(
+            content: const Text('OTP sent'),
+            backgroundColor: AppColors.accent(context),
           ),
         );
       }
@@ -100,7 +104,7 @@ class _ForgotPasswordOtpScreenState extends ConsumerState<ForgotPasswordOtpScree
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(e.toString().replaceAll('Exception: ', '')),
-            backgroundColor: Colors.red,
+            backgroundColor: AppColors.negative(context),
           ),
         );
       }
@@ -109,11 +113,30 @@ class _ForgotPasswordOtpScreenState extends ConsumerState<ForgotPasswordOtpScree
 
   @override
   Widget build(BuildContext context) {
+    final accent = AppColors.accent(context);
+    final hairline = AppColors.hairline(context);
+    final inkPrimary = AppColors.inkPrimary(context);
+    final inkSecondary = AppColors.inkSecondary(context);
+
+    final basePinTheme = PinTheme(
+      height: 48,
+      width: 44,
+      decoration: BoxDecoration(
+        color: AppColors.raised(context),
+        border: Border.all(color: hairline),
+        borderRadius: BorderRadius.circular(AppRadii.control),
+      ),
+      textStyle: TextStyle(
+        fontSize: 20,
+        fontWeight: FontWeight.w500,
+        fontFeatures: kTabularNums,
+        color: inkPrimary,
+      ),
+    );
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Verify OTP'),
-        centerTitle: true,
-        elevation: 0,
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -124,112 +147,84 @@ class _ForgotPasswordOtpScreenState extends ConsumerState<ForgotPasswordOtpScree
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const SizedBox(height: 16),
-                
-                const Icon(
-                  Icons.security_rounded,
-                  size: 80,
-                  color: AppColors.primary,
+                Center(
+                  child: Container(
+                    width: 64,
+                    height: 64,
+                    decoration: BoxDecoration(
+                      color: AppColors.accentSoft(context),
+                      borderRadius: BorderRadius.circular(AppRadii.card),
+                      border: Border.all(color: accent.withValues(alpha: 0.25)),
+                    ),
+                    child: Icon(
+                      Icons.security_rounded,
+                      size: 28,
+                      color: accent,
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 24),
-                
-                const Text(
+                Text(
                   'Enter OTP',
                   style: TextStyle(
                     fontSize: 28,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w500,
+                    color: inkPrimary,
                   ),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 12),
-                
                 Text(
-                  'We\'ve sent a 6-digit OTP to\n${widget.email}',
-                  style: const TextStyle(
-                    fontSize: 15,
-                    color: Color(0xFF64748B),
+                  'Enter the 6-digit code sent to\n${widget.email}',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: inkSecondary,
+                    height: 1.45,
                   ),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 32),
-
-                Pinput(
-                  controller: _otpController,
-                  length: 6,
-                  defaultPinTheme: PinTheme(
-                    height: 56,
-                    width: 48,
-                    decoration: BoxDecoration(
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    textStyle: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
+                Center(
+                  child: Pinput(
+                    controller: _otpController,
+                    length: 6,
+                    defaultPinTheme: basePinTheme,
+                    focusedPinTheme: basePinTheme.copyDecorationWith(
+                      border: Border.all(color: accent, width: 1.5),
                     ),
                   ),
-                  focusedPinTheme: PinTheme(
-                    height: 56,
-                    width: 48,
-                    decoration: BoxDecoration(
-                      border: Border.all(color: AppColors.primary, width: 2),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    textStyle: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  onCompleted: (pin) {
-                    // Auto-submit when OTP is complete (optional)
-                  },
                 ),
-                const SizedBox(height: 8),
-                
+                const SizedBox(height: 12),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Text("Didn't receive OTP? "),
-                    GestureDetector(
-                      onTap: _resendOtp,
-                      child: const Text(
-                        'Resend',
-                        style: TextStyle(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                    Text(
+                      'Did not receive code? ',
+                      style: TextStyle(color: inkSecondary, fontSize: 13),
+                    ),
+                    TextButton(
+                      onPressed: _resendOtp,
+                      child: const Text('Resend'),
                     ),
                   ],
                 ),
-                const SizedBox(height: 32),
-
-                TextFormField(
+                const SizedBox(height: 24),
+                AuthTextField(
+                  label: 'New password',
+                  hint: 'Minimum 8 characters',
                   controller: _newPasswordController,
                   obscureText: _obscureNewPassword,
-                  decoration: InputDecoration(
-                    labelText: 'New Password',
-                    hintText: 'Enter new password',
-                    prefixIcon: const Icon(Icons.lock_outline),
-                    suffixIcon: IconButton(
-                      icon: Icon(
-                        _obscureNewPassword
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined,
-                      ),
-                      onPressed: () {
-                        setState(() => _obscureNewPassword = !_obscureNewPassword);
-                      },
+                  prefixIcon: Icons.lock_outline_rounded,
+                  enabled: !_isLoading,
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _obscureNewPassword
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                      size: 18,
                     ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: AppColors.primary, width: 2),
+                    onPressed: () => setState(
+                      () => _obscureNewPassword = !_obscureNewPassword,
                     ),
                   ),
                   validator: (value) {
@@ -243,34 +238,22 @@ class _ForgotPasswordOtpScreenState extends ConsumerState<ForgotPasswordOtpScree
                   },
                 ),
                 const SizedBox(height: 16),
-
-                TextFormField(
+                AuthTextField(
+                  label: 'Confirm password',
+                  hint: 'Re-enter new password',
                   controller: _confirmPasswordController,
                   obscureText: _obscureConfirmPassword,
-                  decoration: InputDecoration(
-                    labelText: 'Confirm Password',
-                    hintText: 'Confirm new password',
-                    prefixIcon: const Icon(Icons.lock_outline),
-                    suffixIcon: IconButton(
-                      icon: Icon(
-                        _obscureConfirmPassword
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined,
-                      ),
-                      onPressed: () {
-                        setState(() => _obscureConfirmPassword = !_obscureConfirmPassword);
-                      },
+                  prefixIcon: Icons.lock_outline_rounded,
+                  enabled: !_isLoading,
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _obscureConfirmPassword
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                      size: 18,
                     ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: AppColors.primary, width: 2),
+                    onPressed: () => setState(
+                      () => _obscureConfirmPassword = !_obscureConfirmPassword,
                     ),
                   ),
                   validator: (value) {
@@ -283,24 +266,16 @@ class _ForgotPasswordOtpScreenState extends ConsumerState<ForgotPasswordOtpScree
                     return null;
                   },
                 ),
-                const SizedBox(height: 32),
-
+                const SizedBox(height: 24),
                 AuthGreenButton(
                   label: 'Reset Password',
                   isLoading: _isLoading,
                   onPressed: _isLoading ? null : _submit,
                 ),
-                const SizedBox(height: 24),
-
+                const SizedBox(height: 16),
                 TextButton(
                   onPressed: () => context.pop(),
-                  child: const Text(
-                    'Back',
-                    style: TextStyle(
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+                  child: const Text('Back'),
                 ),
               ],
             ),

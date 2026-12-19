@@ -1,11 +1,11 @@
+import 'dart:async';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import '../constants/app_constants.dart';
 import '../errors/exceptions.dart';
 import 'token_storage.dart';
 
 /// Injects the Bearer token into every outgoing request automatically.
-/// If no token is stored, the request goes through without Authorization header
-/// (so public endpoints like /auth/login still work).
 class AuthInterceptor extends Interceptor {
   final TokenStorage _storage;
 
@@ -24,36 +24,125 @@ class AuthInterceptor extends Interceptor {
   }
 }
 
-/// Handles 401 Unauthorized responses globally.
-///
-/// When a 401 is received:
-/// 1. Clears all stored tokens (user is effectively logged out)
-/// 2. Throws [UnauthorizedException] so the Riverpod auth state can react
-///    and redirect the user to the login screen.
-///
-/// To use: Listen to authStateProvider changes and navigate to login
-/// whenever the state transitions to unauthenticated.
+/// Handles 401 Unauthorized responses globally using single-flight refresh token rotation.
 class UnauthorizedInterceptor extends Interceptor {
+  final Dio _dio;
   final TokenStorage _storage;
-  final void Function()? onUnauthorized; // Optional callback to trigger logout
+  final VoidCallback? onUnauthorized;
+  Completer<bool>? _refreshCompleter;
 
-  UnauthorizedInterceptor(this._storage, {this.onUnauthorized});
+  UnauthorizedInterceptor(
+    this._dio,
+    this._storage, {
+    this.onUnauthorized,
+  });
+
+  bool _isAuthRoute(String path) =>
+      path.contains('/auth/login') ||
+      path.contains('/auth/register') ||
+      path.contains('/auth/refresh') ||
+      path.contains('/auth/forgot-password');
 
   @override
-  void onError(DioException err, ErrorInterceptorHandler handler) {
-    if (err.response?.statusCode == 401) {
-      // Clear tokens without awaiting — fire and forget
-      _storage.clearAll().then((_) {
-        // Trigger navigation callback if provided
-        onUnauthorized?.call();
-      });
+  Future<void> onError(
+    DioException err,
+    ErrorInterceptorHandler handler,
+  ) async {
+    final opts = err.requestOptions;
+    if (err.response?.statusCode != 401 ||
+        _isAuthRoute(opts.path) ||
+        opts.extra['_retried_auth'] == true) {
+      return handler.next(err);
     }
-    handler.next(err);
+
+    final refreshed = await _tryRefreshSession();
+    if (!refreshed) {
+      await _storage.clearAll();
+      onUnauthorized?.call();
+      return handler.next(err);
+    }
+
+    final newAccessToken = await _storage.getAccessToken();
+    if (newAccessToken == null || newAccessToken.isEmpty) {
+      await _storage.clearAll();
+      onUnauthorized?.call();
+      return handler.next(err);
+    }
+
+    opts.extra['_retried_auth'] = true;
+    opts.headers['Authorization'] = 'Bearer $newAccessToken';
+    try {
+      final response = await _dio.fetch(opts);
+      return handler.resolve(response);
+    } on DioException catch (retryErr) {
+      if (retryErr.response?.statusCode == 401) {
+        await _storage.clearAll();
+        onUnauthorized?.call();
+      }
+      return handler.next(retryErr);
+    }
+  }
+
+  Future<bool> _tryRefreshSession() async {
+    if (_refreshCompleter != null) {
+      return _refreshCompleter!.future;
+    }
+
+    final completer = Completer<bool>();
+    _refreshCompleter = completer;
+
+    try {
+      final refreshToken = await _storage.getRefreshToken();
+      if (refreshToken == null || refreshToken.isEmpty) {
+        completer.complete(false);
+        return false;
+      }
+
+      final refreshDio = Dio(
+        BaseOptions(
+          baseUrl: _dio.options.baseUrl,
+          connectTimeout: AppConstants.connectTimeout,
+          receiveTimeout: AppConstants.receiveTimeout,
+          headers: const {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+        ),
+      );
+
+      final response = await refreshDio.post(
+        AppConstants.endpointRefresh,
+        data: {'refreshToken': refreshToken},
+      );
+
+      final body = response.data as Map<String, dynamic>?;
+      final data = body?['data'] as Map<String, dynamic>?;
+      final newAccess = data?['accessToken'] as String?;
+      final newRefresh = data?['refreshToken'] as String?;
+
+      if (newAccess == null || newAccess.isEmpty) {
+        completer.complete(false);
+        return false;
+      }
+
+      await _storage.saveTokens(
+        accessToken: newAccess,
+        refreshToken: (newRefresh != null && newRefresh.isNotEmpty)
+            ? newRefresh
+            : refreshToken,
+      );
+      completer.complete(true);
+      return true;
+    } catch (_) {
+      completer.complete(false);
+      return false;
+    } finally {
+      _refreshCompleter = null;
+    }
   }
 }
 
-/// Retries failed network requests with exponential backoff.
-/// Only retries on network errors (connection refused, timeout) — NOT on 4xx/5xx.
+/// Retries transient network errors with exponential backoff (never mutations unless idempotent).
 class RetryInterceptor extends Interceptor {
   final Dio _dio;
   final int maxRetries;
@@ -66,8 +155,10 @@ class RetryInterceptor extends Interceptor {
     ErrorInterceptorHandler handler,
   ) async {
     final opts = err.requestOptions;
-    // Skip retries for auth endpoints (fail fast on login/register)
     if (opts.path.contains('/auth/login') || opts.path.contains('/auth/register')) {
+      return handler.next(err);
+    }
+    if (opts.method.toUpperCase() != 'GET' && !opts.headers.containsKey('Idempotency-Key')) {
       return handler.next(err);
     }
 
@@ -79,7 +170,6 @@ class RetryInterceptor extends Interceptor {
 
     if (isRetryable && retryCount < maxRetries) {
       opts.extra['retry_count'] = retryCount + 1;
-      // Exponential backoff: 1s → 2s → 3s
       await Future.delayed(Duration(seconds: retryCount + 1));
       try {
         final response = await _dio.fetch(opts);
@@ -93,10 +183,6 @@ class RetryInterceptor extends Interceptor {
 }
 
 /// Converts [DioException] to typed [AppException] subclasses.
-/// This runs AFTER UnauthorizedInterceptor, so 401 is already handled.
-///
-/// The converted exception is stored in DioException.error and DioException.message
-/// so that catch blocks in data sources can access it via e.error as AppException.
 class ErrorInterceptor extends Interceptor {
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
@@ -113,55 +199,49 @@ class ErrorInterceptor extends Interceptor {
   }
 }
 
-/// A simple RAM-based API Cache for GET requests.
-/// Prevents the frontend from spamming the backend over static list queries.
+/// Short-lived RAM cache strictly for public turf and tournament discovery queries.
+/// Booking, slot availability, payment, refund, wallet, and admin endpoints always bypass cache.
 class CacheInterceptor extends Interceptor {
   final Map<String, _CacheEntry> _cache = {};
-  final Duration maxAge; // How long to store the cache
+  final Duration maxAge;
 
-  CacheInterceptor({this.maxAge = const Duration(minutes: 5)});
+  CacheInterceptor({this.maxAge = const Duration(minutes: 2)});
+
+  bool _isCacheablePath(String path) =>
+      path == '/turfs' ||
+      path.startsWith('/turfs/search') ||
+      path == '/tournaments';
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
     final method = options.method.toUpperCase();
-    if (method != 'GET') {
+    if (method != 'GET' ||
+        options.extra['refresh'] == true ||
+        !_isCacheablePath(options.path)) {
       return handler.next(options);
     }
 
-    // Force network fetch and bypass cache if requested
-    if (options.extra['refresh'] == true) {
-      print('[CacheInterceptor] GET Cache Bypassed (Refresh requested): ${options.uri}');
-      return handler.next(options);
-    }
-
-    // Build unique cache key using endpoint + query params
     final key = '${options.uri}';
     final entry = _cache[key];
-
     if (entry != null && DateTime.now().isBefore(entry.expiration)) {
-      print('[CacheInterceptor] CACHE HIT: $key');
-      // CACHE HIT: Return instantly without network request (O(1) resolution)
-      return handler.resolve(Response(
-        requestOptions: options,
-        data: entry.data,
-        statusCode: 200,
-        statusMessage: 'OK (Cached)',
-      ));
+      return handler.resolve(
+        Response(
+          requestOptions: options,
+          data: entry.data,
+          statusCode: 200,
+          statusMessage: 'OK (Cached)',
+        ),
+      );
     }
-
-    print('[CacheInterceptor] CACHE MISS (Fetching from network): $key');
-    // CACHE MISS: Proceed to network
     handler.next(options);
   }
 
   @override
   void onResponse(Response response, ResponseInterceptorHandler handler) {
     final method = response.requestOptions.method.toUpperCase();
-    final key = '${response.requestOptions.uri}';
-
-    if (method == 'GET' && response.statusCode == 200) {
-      print('[CacheInterceptor] Caching response for: $key');
-      _cache[key] = _CacheEntry(
+    final path = response.requestOptions.path;
+    if (method == 'GET' && response.statusCode == 200 && _isCacheablePath(path)) {
+      _cache['${response.requestOptions.uri}'] = _CacheEntry(
         data: response.data,
         expiration: DateTime.now().add(maxAge),
       );
@@ -169,7 +249,6 @@ class CacheInterceptor extends Interceptor {
         response.statusCode != null &&
         response.statusCode! >= 200 &&
         response.statusCode! < 300) {
-      print('[CacheInterceptor] SUCCESSFUL MUTATION ($method at $key). Invaliding cache.');
       _cache.clear();
     }
     handler.next(response);
@@ -182,4 +261,3 @@ class _CacheEntry {
 
   _CacheEntry({required this.data, required this.expiration});
 }
-

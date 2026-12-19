@@ -18,6 +18,7 @@ class BookingRepositoryImpl implements BookingRepository {
     required String startTime,
     required String endTime,
     required String paymentMethod,
+    String? idempotencyKey,
   }) async {
     try {
       final model = await _remote.createBooking(
@@ -26,6 +27,7 @@ class BookingRepositoryImpl implements BookingRepository {
         startTime: startTime,
         endTime: endTime,
         paymentMethod: paymentMethod,
+        idempotencyKey: idempotencyKey,
       );
       return Right(model.toDomain());
     } on AppException catch (e) {
@@ -54,6 +56,38 @@ class BookingRepositoryImpl implements BookingRepository {
   }
 
   @override
+  Future<Either<Failure, Booking>> reconcilePayment(String bookingId) async {
+    try {
+      final model = await _remote.reconcilePayment(bookingId);
+      return Right(model.toDomain());
+    } on AppException catch (e) {
+      return Left(_map(e));
+    }
+  }
+
+  @override
+  Future<Either<Failure, Booking>> rescheduleBooking({
+    required String bookingId,
+    required String newDate,
+    required String newStartTime,
+    required String newEndTime,
+    required String reason,
+  }) async {
+    try {
+      final model = await _remote.rescheduleBooking(
+        bookingId: bookingId,
+        newDate: newDate,
+        newStartTime: newStartTime,
+        newEndTime: newEndTime,
+        reason: reason,
+      );
+      return Right(model.toDomain());
+    } on AppException catch (e) {
+      return Left(_map(e));
+    }
+  }
+
+  @override
   Future<Either<Failure, void>> reportPaymentFailure({
     required String orderId,
     required String paymentId,
@@ -76,7 +110,7 @@ class BookingRepositoryImpl implements BookingRepository {
   @override
   Future<Either<Failure, List<Booking>>> getMyBookings({
     int page = 1,
-    int limit = 10,
+    int limit = 50,
   }) async {
     try {
       final models = await _remote.getMyBookings(page: page, limit: limit);
@@ -107,7 +141,9 @@ class BookingRepositoryImpl implements BookingRepository {
   }
 
   Failure _map(AppException e) {
-    if (e.statusCode == 409) return Failure.validation(message: e.message);
+    if (e.statusCode == 400 || e.statusCode == 409) {
+      return Failure.validation(message: e.message);
+    }
     if (e.statusCode == null) return Failure.network(message: e.message);
     return Failure.server(statusCode: e.statusCode!, message: e.message);
   }

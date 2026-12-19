@@ -16,9 +16,11 @@ class TournamentModel {
     final entryFee = _toDouble(j['entryFeePerTeam'] ?? j['entry_fee_per_team'] ?? j['entryFee']);
 
     // Backend: prizePoolWinner (BigDecimal), Flutter: prizePool (double?)
-    final prizePool = j['prizePoolWinner'] != null
-        ? _toDouble(j['prizePoolWinner'])
-        : (j['prize_pool_winner'] != null ? _toDouble(j['prize_pool_winner']) : null);
+    final rawPrize = j['prizePoolWinner'] ??
+        j['prizePool'] ??
+        j['prize_pool_winner'] ??
+        j['prize_pool'];
+    final prizePool = rawPrize != null ? _toDouble(rawPrize) : null;
 
     // Backend: format (TournamentFormat enum string), Flutter: format (String)
     final format = j['format']?.toString() ?? 'KNOCKOUT';
@@ -27,8 +29,14 @@ class TournamentModel {
     final startDate = _dateToString(j['startDate'] ?? j['start_date']);
     final endDate = _dateToString(j['endDate'] ?? j['end_date']);
 
+    final rawTurfName = j['turfName'] as String? ??
+        j['turf_name'] as String? ??
+        (j['turf'] is Map
+            ? (j['turf']['name'] ?? j['turf']['turf_name'])?.toString()
+            : null);
+
     return Tournament(
-      tournamentId: (j['id'] ?? j['tournamentId'] ?? '').toString(),
+      tournamentId: (j['id'] ?? j['tournamentId'] ?? j['tournament_id'] ?? '').toString(),
       name: j['name'] as String? ?? '',
       sportType: j['sportType']?.toString() ?? j['sport_type']?.toString() ?? '',
       format: format,
@@ -40,7 +48,7 @@ class TournamentModel {
       startDate: startDate,
       endDate: endDate,
       turfId: j['turfId']?.toString() ?? j['turf_id']?.toString(),
-      turfName: j['turfName'] as String? ?? j['turf_name'] as String?,
+      turfName: rawTurfName,
       description: j['description'] as String?,
     );
   }
@@ -64,7 +72,10 @@ class TournamentModel {
         (e) => e.name.toUpperCase() == rawStatus.toUpperCase(),
         orElse: () => TournamentMatchStatus.upcoming,
       ),
-      winnerId: j['winner'] != null ? j['winner']['id']?.toString() : null,
+      winnerId: (j['winnerId'] ??
+              j['winner_id'] ??
+              (j['winner'] is Map ? j['winner']['id'] : null))
+          ?.toString(),
       scheduledStartTime: j['scheduledStartTime'] as String?,
     );
   }

@@ -26,7 +26,7 @@ final walletTransactionsProvider =
 // ignore: unused_element
 typedef WalletTransactionsRef
     = AutoDisposeFutureProviderRef<List<WalletTransaction>>;
-String _$walletTopUpHash() => r'663722a68363471c9442b503f673ab57e04c41a2';
+String _$walletTopUpHash() => r'2f131864db5883ddbd83e9dd017e90b5b5a2307d';
 
 /// See also [WalletTopUp].
 @ProviderFor(WalletTopUp)

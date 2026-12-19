@@ -1,5 +1,10 @@
 # Environments
 .env
+deploy/.env
+backend-springboot/.env
+.local-dev/
+backend-springboot/uploads/
+*.apk
 
 # Logs
 *.log
@@ -52,3 +57,13 @@ firebase-service-account.json
 !package.json
 !composer.json
 !pubspec.yaml
+
+# Local diagnostic output and database backups
+/backend-springboot/build_error_*.txt
+/backend-springboot/backups/
+/backups/
+.env.*
+!.env.example
+*.jks
+*.keystore
+**/key.properties

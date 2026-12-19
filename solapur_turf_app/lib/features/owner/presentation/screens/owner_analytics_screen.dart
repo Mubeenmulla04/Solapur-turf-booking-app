@@ -1,12 +1,10 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
-import 'package:dio/dio.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
-
-// ── Provider ───────────────────────────────────────────────────────────────────
 
 final _ownerAnalyticsProvider =
     FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
@@ -19,41 +17,38 @@ final _ownerAnalyticsProvider =
   }
 });
 
-// ── Screen ─────────────────────────────────────────────────────────────────────
-
 class OwnerAnalyticsScreen extends ConsumerWidget {
   const OwnerAnalyticsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final analyticsAsync = ref.watch(_ownerAnalyticsProvider);
+    final accent = AppColors.accent(context);
+    final pos = AppColors.positive(context);
+    final neg = AppColors.negative(context);
+    final hairline = AppColors.hairline(context);
+    final cardSurface = AppColors.cardSurface(context);
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
+      backgroundColor: AppColors.canvas(context),
       appBar: AppBar(
-        backgroundColor: AppColors.primaryDark,
-        foregroundColor: Colors.white,
-        elevation: 0,
-        title: const Text(
-          'Revenue Analytics',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-        ),
+        title: const Text('Revenue analytics'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh_rounded),
+            icon: const Icon(Icons.refresh_rounded, size: 20),
             onPressed: () => ref.invalidate(_ownerAnalyticsProvider),
           ),
         ],
       ),
       body: analyticsAsync.when(
-        loading: () => const Center(
-            child: CircularProgressIndicator(color: AppColors.primary)),
+        loading: () => Center(
+          child: CircularProgressIndicator(strokeWidth: 2.5, color: accent),
+        ),
         error: (_, __) => Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.error_outline_rounded,
-                  size: 48, color: AppColors.error),
+              Icon(Icons.error_outline_rounded, size: 36, color: neg),
               const Gap(12),
               const Text('Failed to load analytics'),
               const Gap(8),
@@ -65,76 +60,68 @@ class OwnerAnalyticsScreen extends ConsumerWidget {
           ),
         ),
         data: (data) {
-          final heatmap = (data['heatmap'] as List?)
-                  ?.cast<Map<String, dynamic>>() ??
-              [];
-          final topSlots = (data['topSlots'] as List?)
-                  ?.cast<Map<String, dynamic>>() ??
-              [];
-          final popularSports = (data['popularSports'] as List?)
-                  ?.cast<Map<String, dynamic>>() ??
-              [];
+          final heatmap =
+              (data['heatmap'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+          final topSlots =
+              (data['topSlots'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+          final popularSports =
+              (data['popularSports'] as List?)?.cast<Map<String, dynamic>>() ??
+                  [];
           final totalBookings = data['totalBookings'] ?? 0;
           final totalRevenue =
               double.tryParse(data['totalRevenue'].toString()) ?? 0;
 
           double maxBookings = heatmap.fold(
-              0.0,
-              (m, e) => (_parseNum(e['bookings']) > m
-                  ? _parseNum(e['bookings'])
-                  : m));
+            0.0,
+            (m, e) =>
+                (_parseNum(e['bookings']) > m ? _parseNum(e['bookings']) : m),
+          );
           if (maxBookings == 0) maxBookings = 1;
 
           return RefreshIndicator(
-            color: AppColors.primary,
+            color: accent,
             onRefresh: () async => ref.invalidate(_ownerAnalyticsProvider),
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(20, 24, 20, 100),
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 80),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // ── KPI Row ──
                   Row(
                     children: [
                       Expanded(
                         child: _KpiCard(
-                          label: 'Total Bookings',
+                          label: 'Total bookings',
                           value: totalBookings.toString(),
-                          icon: Icons.confirmation_num_rounded,
-                          color: AppColors.primary,
+                          icon: Icons.confirmation_num_outlined,
+                          color: accent,
                         ),
                       ),
                       const Gap(12),
                       Expanded(
                         child: _KpiCard(
-                          label: 'Total Revenue',
+                          label: 'Total revenue',
                           value: AppFormatters.formatCurrency(totalRevenue),
                           icon: Icons.currency_rupee_rounded,
-                          color: AppColors.success,
+                          color: pos,
                         ),
                       ),
                     ],
                   ),
                   const Gap(28),
-
-                  // ── 7-Day Heatmap ──
-                  _SectionLabel('TRAFFIC HEATMAP — LAST 7 DAYS'),
-                  const Gap(14),
+                  const _SectionLabel('Booking volume — last 7 days'),
+                  const Gap(12),
                   _HeatmapChart(heatmap: heatmap, maxBookings: maxBookings),
                   const Gap(28),
-
-                  // ── Top Performing Slots ──
-                  _SectionLabel('TOP PERFORMING SLOTS'),
-                  const Gap(14),
+                  const _SectionLabel('Top performing slots'),
+                  const Gap(12),
                   topSlots.isEmpty
-                      ? _EmptyCard('No slot data yet')
+                      ? const _EmptyCard('No slot data yet')
                       : Container(
                           decoration: BoxDecoration(
-                            color: AppColors.surfaceLight,
-                            borderRadius: BorderRadius.circular(16),
-                            border:
-                                Border.all(color: AppColors.dividerLight),
+                            color: cardSurface,
+                            borderRadius: BorderRadius.circular(AppRadii.card),
+                            border: Border.all(color: hairline),
                           ),
                           child: Column(
                             children: topSlots.asMap().entries.map((entry) {
@@ -142,71 +129,60 @@ class OwnerAnalyticsScreen extends ConsumerWidget {
                               final slot = entry.value;
                               final count =
                                   _parseNum(slot['bookings']).toInt();
-                              final max = (_parseNum(
-                                          topSlots.first['bookings']))
+                              final max =
+                                  (_parseNum(topSlots.first['bookings']))
                                       .toInt()
                                       .toDouble();
                               return Column(
                                 children: [
                                   if (i > 0)
-                                    const Divider(
-                                        height: 1,
-                                        color: AppColors.dividerLight),
+                                    Divider(height: 1, color: hairline),
                                   Padding(
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: 16, vertical: 12),
                                     child: Row(
                                       children: [
-                                        Container(
-                                          width: 26,
-                                          height: 26,
-                                          decoration: BoxDecoration(
-                                            color: AppColors.primary
-                                                .withOpacity(0.1),
-                                            shape: BoxShape.circle,
-                                          ),
-                                          child: Center(
-                                            child: Text('${i + 1}',
-                                                style: const TextStyle(
-                                                    fontSize: 11,
-                                                    fontWeight:
-                                                        FontWeight.w800,
-                                                    color:
-                                                        AppColors.primary)),
+                                        SizedBox(
+                                          width: 24,
+                                          child: Text(
+                                            '${i + 1}',
+                                            style: TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w500,
+                                              fontFeatures: kTabularNums,
+                                              color: accent,
+                                            ),
                                           ),
                                         ),
-                                        const Gap(12),
+                                        const Gap(8),
                                         Expanded(
                                           child: Column(
                                             crossAxisAlignment:
                                                 CrossAxisAlignment.start,
                                             children: [
                                               Text(
-                                                slot['slot']?.toString() ??
-                                                    '',
-                                                style: const TextStyle(
-                                                    fontSize: 14,
-                                                    fontWeight:
-                                                        FontWeight.w600,
-                                                    color: AppColors
-                                                        .textPrimaryLight),
+                                                slot['slot']?.toString() ?? '',
+                                                style: TextStyle(
+                                                  fontSize: 14,
+                                                  fontWeight: FontWeight.w500,
+                                                  fontFeatures: kTabularNums,
+                                                  color: AppColors.inkPrimary(
+                                                      context),
+                                                ),
                                               ),
-                                              const Gap(5),
+                                              const Gap(6),
                                               ClipRRect(
                                                 borderRadius:
-                                                    BorderRadius.circular(
-                                                        4),
+                                                    BorderRadius.circular(4),
                                                 child: LinearProgressIndicator(
-                                                  value: max > 0
-                                                      ? count / max
-                                                      : 0,
-                                                  backgroundColor: AppColors
-                                                      .primary
-                                                      .withOpacity(0.1),
+                                                  value:
+                                                      max > 0 ? count / max : 0,
+                                                  backgroundColor:
+                                                      AppColors.raised(context),
                                                   valueColor:
-                                                      const AlwaysStoppedAnimation(
-                                                          AppColors.primary),
-                                                  minHeight: 6,
+                                                      AlwaysStoppedAnimation(
+                                                          accent),
+                                                  minHeight: 4,
                                                 ),
                                               ),
                                             ],
@@ -214,11 +190,13 @@ class OwnerAnalyticsScreen extends ConsumerWidget {
                                         ),
                                         const Gap(12),
                                         Text(
-                                          '$count bookings',
-                                          style: const TextStyle(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w700,
-                                              color: AppColors.primary),
+                                          '$count',
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w600,
+                                            fontFeatures: kTabularNums,
+                                            color: AppColors.inkPrimary(context),
+                                          ),
                                         ),
                                       ],
                                     ),
@@ -229,56 +207,45 @@ class OwnerAnalyticsScreen extends ConsumerWidget {
                           ),
                         ),
                   const Gap(28),
-
-                  // ── Popular Sports ──
-                  _SectionLabel('POPULAR SPORTS'),
-                  const Gap(14),
+                  const _SectionLabel('Bookings by sport'),
+                  const Gap(12),
                   popularSports.isEmpty
-                      ? _EmptyCard('No sport data yet')
+                      ? const _EmptyCard('No sport data yet')
                       : Wrap(
-                          spacing: 10,
-                          runSpacing: 10,
+                          spacing: 8,
+                          runSpacing: 8,
                           children: popularSports.map((s) {
                             final sport = s['sport']?.toString() ?? '';
                             final count = _parseNum(s['bookings']).toInt();
                             return Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 16, vertical: 12),
+                                  horizontal: 12, vertical: 8),
                               decoration: BoxDecoration(
-                                color: AppColors.primaryContainer
-                                    .withOpacity(0.5),
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                    color: AppColors.primary
-                                        .withOpacity(0.2)),
+                                color: cardSurface,
+                                borderRadius:
+                                    BorderRadius.circular(AppRadii.control),
+                                border: Border.all(color: hairline),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.sports_score_rounded,
-                                      size: 16, color: AppColors.primary),
-                                  const Gap(8),
                                   Text(
                                     sport,
-                                    style: const TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColors.primaryDark),
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w500,
+                                      color: AppColors.inkPrimary(context),
+                                    ),
                                   ),
                                   const Gap(8),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 8, vertical: 3),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.primary,
-                                      borderRadius:
-                                          BorderRadius.circular(8),
+                                  Text(
+                                    '$count',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      fontFeatures: kTabularNums,
+                                      color: accent,
                                     ),
-                                    child: Text('$count',
-                                        style: const TextStyle(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w800,
-                                            color: Colors.white)),
                                   ),
                                 ],
                               ),
@@ -301,13 +268,10 @@ class OwnerAnalyticsScreen extends ConsumerWidget {
   }
 }
 
-// ── Heatmap Chart ─────────────────────────────────────────────────────────────
-
 class _HeatmapChart extends StatelessWidget {
   final List<Map<String, dynamic>> heatmap;
   final double maxBookings;
-  const _HeatmapChart(
-      {required this.heatmap, required this.maxBookings});
+  const _HeatmapChart({required this.heatmap, required this.maxBookings});
 
   double _parseNum(dynamic v) {
     if (v is num) return v.toDouble();
@@ -316,24 +280,28 @@ class _HeatmapChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final accent = AppColors.accent(context);
+    final hairline = AppColors.hairline(context);
+    final neutralBar = AppColors.isDark(context)
+        ? AppColors.dividerDark
+        : const Color(0xFFD5DBD2);
+
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
       decoration: BoxDecoration(
-        color: AppColors.surfaceLight,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.dividerLight),
+        color: AppColors.cardSurface(context),
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        border: Border.all(color: hairline),
       ),
       child: Column(
         children: [
           SizedBox(
-            height: 210,
+            height: 200,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: heatmap.map((day) {
                 final bookings = _parseNum(day['bookings']);
-                final revenue = _parseNum(day['revenue']);
-                final ratio =
-                    maxBookings > 0 ? bookings / maxBookings : 0.0;
+                final ratio = maxBookings > 0 ? bookings / maxBookings : 0.0;
                 final isHighest = bookings == maxBookings && bookings > 0;
 
                 return Expanded(
@@ -346,45 +314,38 @@ class _HeatmapChart extends StatelessWidget {
                           Text(
                             bookings.toInt().toString(),
                             style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                              fontFeatures: kTabularNums,
                               color: isHighest
-                                  ? AppColors.primary
-                                  : AppColors.textSecondaryLight,
+                                  ? accent
+                                  : AppColors.inkSecondary(context),
                             ),
                           ),
-                          const Gap(2),
+                          const Gap(4),
                         ],
                         AnimatedContainer(
-                          duration: const Duration(milliseconds: 700),
-                          curve: Curves.easeOutCubic,
-                          height: (150 * ratio).clamp(3.0, 150.0),
+                          duration: AppMotion.enter,
+                          curve: AppMotion.curve,
+                          height: (140 * ratio).clamp(4.0, 140.0),
                           decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: isHighest
-                                  ? [AppColors.primary, AppColors.primaryDark]
-                                  : [
-                                      AppColors.primary.withOpacity(0.5),
-                                      AppColors.primary.withOpacity(0.3),
-                                    ],
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                            ),
+                            color: isHighest ? accent : neutralBar,
                             borderRadius: const BorderRadius.vertical(
-                                top: Radius.circular(6)),
+                              top: Radius.circular(4),
+                            ),
                           ),
                         ),
-                        const Gap(6),
+                        const Gap(8),
                         Text(
                           day['label']?.toString() ?? '',
                           style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: isHighest
-                                ? FontWeight.w800
-                                : FontWeight.w500,
+                            fontSize: 11,
+                            fontWeight:
+                                isHighest ? FontWeight.w500 : FontWeight.w400,
+                            fontFeatures: kTabularNums,
                             color: isHighest
-                                ? AppColors.primary
-                                : AppColors.textHint,
+                                ? accent
+                                : AppColors.inkMuted(context),
                           ),
                         ),
                       ],
@@ -396,26 +357,23 @@ class _HeatmapChart extends StatelessWidget {
           ),
           const Gap(12),
           Container(
-            padding:
-                const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: AppColors.primaryContainer.withOpacity(0.4),
-              borderRadius: BorderRadius.circular(10),
+              color: AppColors.raised(context),
+              borderRadius: BorderRadius.circular(AppRadii.control),
             ),
             child: Row(
               children: [
-                const Icon(Icons.insights_rounded,
-                    color: AppColors.primary, size: 16),
+                Icon(Icons.insights_rounded, color: accent, size: 16),
                 const Gap(8),
                 Expanded(
                   child: Text(
                     heatmap.isEmpty
-                        ? 'No data yet'
-                        : 'Weekends show the highest traffic. Consider enabling Peak Pricing Friday–Sunday.',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.primaryDark,
+                        ? 'No booking traffic recorded yet.'
+                        : 'Peak day is highlighted in accent.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppColors.inkSecondary(context),
                     ),
                   ),
                 ),
@@ -428,8 +386,6 @@ class _HeatmapChart extends StatelessWidget {
   }
 }
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
 class _SectionLabel extends StatelessWidget {
   final String text;
   const _SectionLabel(this.text);
@@ -438,11 +394,10 @@ class _SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: const TextStyle(
-        fontSize: 11,
-        fontWeight: FontWeight.w800,
-        color: AppColors.textSecondaryLight,
-        letterSpacing: 1.5,
+      style: TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w500,
+        color: AppColors.inkPrimary(context),
       ),
     );
   }
@@ -453,36 +408,45 @@ class _KpiCard extends StatelessWidget {
   final String value;
   final IconData icon;
   final Color color;
-  const _KpiCard(
-      {required this.label,
-      required this.value,
-      required this.icon,
-      required this.color});
+
+  const _KpiCard({
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.color,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.07),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: color.withOpacity(0.2)),
+        color: AppColors.cardSurface(context),
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        border: Border.all(color: AppColors.hairline(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: color, size: 22),
+          Icon(icon, color: AppColors.inkMuted(context), size: 18),
           const Gap(12),
-          Text(value,
-              style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w900,
-                  color: color,
-                  letterSpacing: -0.5)),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w500,
+              fontFeatures: kTabularNums,
+              color: color,
+            ),
+          ),
           const Gap(4),
-          Text(label,
-              style: const TextStyle(
-                  fontSize: 12, color: AppColors.textSecondaryLight)),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              color: AppColors.inkSecondary(context),
+            ),
+          ),
         ],
       ),
     );
@@ -499,14 +463,14 @@ class _EmptyCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: AppColors.surfaceLight,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.dividerLight),
+        color: AppColors.cardSurface(context),
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        border: Border.all(color: AppColors.hairline(context)),
       ),
       child: Text(
         message,
         textAlign: TextAlign.center,
-        style: const TextStyle(color: AppColors.textSecondaryLight),
+        style: TextStyle(color: AppColors.inkSecondary(context)),
       ),
     );
   }

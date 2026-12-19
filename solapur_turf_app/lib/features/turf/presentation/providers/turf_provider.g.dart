@@ -341,12 +341,12 @@ class _AvailableSlotsProviderElement
   String get date => (origin as AvailableSlotsProvider).date;
 }
 
-String _$turfFilterHash() => r'7ccab4ff4d37366728d065a5cb2b9d0ff4da8902';
+String _$turfFilterHash() => r'4a2fe9ffec9211797930e35c629381d953919d46';
 
 /// See also [TurfFilter].
 @ProviderFor(TurfFilter)
 final turfFilterProvider =
-    AutoDisposeNotifierProvider<TurfFilter, TurfFilterState>.internal(
+    NotifierProvider<TurfFilter, TurfFilterState>.internal(
   TurfFilter.new,
   name: r'turfFilterProvider',
   debugGetCreateSourceHash:
@@ -355,6 +355,6 @@ final turfFilterProvider =
   allTransitiveDependencies: null,
 );
 
-typedef _$TurfFilter = AutoDisposeNotifier<TurfFilterState>;
+typedef _$TurfFilter = Notifier<TurfFilterState>;
 // ignore_for_file: type=lint
 // ignore_for_file: subtype_of_sealed_class, invalid_use_of_internal_member, invalid_use_of_visible_for_testing_member, deprecated_member_use_from_same_package

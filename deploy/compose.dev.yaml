@@ -1,0 +1,65 @@
+# Free local development stack for Solapur Turf Booking App
+# All ports bind exclusively to 127.0.0.1 (loopback) — never expose PostgreSQL or Mailpit publicly.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: solapur-turf-postgres-dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-turf_dev_db}
+      POSTGRES_USER: ${POSTGRES_USER:-turf_dev}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-turf_dev_local_pass}
+      TZ: Asia/Kolkata
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_dev_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-turf_dev} -d ${POSTGRES_DB:-turf_dev_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:v1.22
+    container_name: solapur-turf-mailpit-dev
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1025:1025"   # Local SMTP (no auth)
+      - "127.0.0.1:8025:8025"   # Local Web UI for OTP & booking emails
+    environment:
+      MP_MAX_MESSAGES: 500
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+
+  backend:
+    profiles: ["with-backend"]
+    build:
+      context: ../backend-springboot
+      dockerfile: Dockerfile
+    container_name: solapur-turf-backend-dev
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-turf_dev_db}
+      DB_USERNAME: ${POSTGRES_USER:-turf_dev}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-turf_dev_local_pass}
+      SPRING_MAIL_HOST: mailpit
+      SPRING_MAIL_PORT: 1025
+      UPLOAD_DIR: /app/uploads
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ../backend-springboot/uploads:/app/uploads
+      - ../backend-springboot/backups:/app/backups
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+
+volumes:
+  postgres_dev_data:

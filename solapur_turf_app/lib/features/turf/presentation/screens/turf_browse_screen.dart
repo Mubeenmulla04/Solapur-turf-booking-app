@@ -1,16 +1,17 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:gap/gap.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../core/errors/failures.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_widgets.dart';
-import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../../core/widgets/notifications_sheet.dart';
+import '../../../../core/widgets/solapur_location_sheet.dart';
 import '../../domain/entities/turf_listing.dart';
 import '../providers/turf_provider.dart';
-import '../../../user/presentation/screens/user_home_screen.dart';
-import 'package:geolocator/geolocator.dart';
 
 class TurfBrowseScreen extends ConsumerStatefulWidget {
   const TurfBrowseScreen({super.key});
@@ -27,7 +28,7 @@ class _TurfBrowseScreenState extends ConsumerState<TurfBrowseScreen> {
     'BOX_CRICKET',
     'BASKETBALL',
     'TENNIS',
-    'BADMINTON'
+    'BADMINTON',
   ];
 
   @override
@@ -40,182 +41,186 @@ class _TurfBrowseScreenState extends ConsumerState<TurfBrowseScreen> {
   Widget build(BuildContext context) {
     final filter = ref.watch(turfFilterProvider);
     final turfsAsync = ref.watch(turfsProvider);
-
-    final authState = ref.watch(authNotifierProvider);
-    final firstName = authState.valueOrNull?.user?.fullName.split(' ').first ?? 'Player';
     final location = ref.watch(userLocationProvider);
 
+    final accent = AppColors.accent(context);
+    final inkPrimary = AppColors.inkPrimary(context);
+    final inkSecondary = AppColors.inkSecondary(context);
+    final inkMuted = AppColors.inkMuted(context);
+    final hairline = AppColors.hairline(context);
+    final cardSurface = AppColors.cardSurface(context);
+    final isDark = AppColors.isDark(context);
+
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
+      backgroundColor: AppColors.canvas(context),
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: () async => ref.invalidate(turfsProvider),
-          color: AppColors.primary,
+          color: accent,
           child: CustomScrollView(
             slivers: [
-              // ── 1. App Bar & Header ──
+              // ── 1. Header ────────────────────────────────────────────────
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              const Icon(Icons.location_on,
-                                  color: AppColors.primary, size: 20),
-                              const Gap(4),
-                              Text(
-                                location,
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.textPrimaryLight,
-                                ),
+                      if (context.canPop()) ...[
+                        IconButton(
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                          icon: Icon(
+                            Icons.arrow_back_rounded,
+                            color: inkPrimary,
+                            size: 20,
+                          ),
+                          onPressed: () => context.pop(),
+                        ),
+                        const Gap(8),
+                      ],
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            GestureDetector(
+                              onTap: () => SolapurLocationSheet.show(context),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.location_on_outlined,
+                                      color: accent, size: 16),
+                                  const Gap(4),
+                                  Flexible(
+                                    child: Text(
+                                      location,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w500,
+                                        color: inkSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                  const Gap(4),
+                                  Icon(Icons.keyboard_arrow_down_rounded,
+                                      color: accent, size: 16),
+                                ],
                               ),
-                              const Icon(Icons.keyboard_arrow_down,
-                                  color: AppColors.textSecondaryLight,
-                                  size: 18),
-                            ],
-                          ),
-                          const Gap(6),
-                          Text(
-                            'Ready for a game, $firstName? ⚽',
-                            style: const TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: -0.5,
-                              color: AppColors.textPrimaryLight,
                             ),
-                          ),
-                        ],
+                            const Gap(4),
+                            Text(
+                              'Browse turfs',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.w500,
+                                height: 1.15,
+                                color: inkPrimary,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
+                      const Gap(12),
                       Container(
+                        width: 40,
+                        height: 40,
                         decoration: BoxDecoration(
-                          color: AppColors.surfaceLight,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.dividerLight),
+                          color: cardSurface,
+                          borderRadius: BorderRadius.circular(AppRadii.control),
+                          border: Border.all(color: hairline),
                         ),
                         child: IconButton(
-                          icon: const Icon(Icons.notifications_none_outlined,
-                              color: AppColors.textPrimaryLight),
-                          onPressed: () {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: const Row(children: [
-                                  Icon(Icons.notifications_none,
-                                      color: Colors.white, size: 18),
-                                  SizedBox(width: 10),
-                                  Text('No new notifications'),
-                                ]),
-                                backgroundColor: AppColors.primaryDark,
-                                behavior: SnackBarBehavior.floating,
-                                shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12)),
-                                margin: const EdgeInsets.all(16),
-                              ),
-                            );
-                          },
+                          padding: EdgeInsets.zero,
+                          icon: Icon(
+                            Icons.notifications_none_rounded,
+                            size: 20,
+                            color: inkPrimary,
+                          ),
+                          onPressed: () =>
+                              NotificationsBottomSheet.show(context),
                         ),
-                      )
+                      ),
                     ],
                   ),
                 ),
               ),
 
-              // ── 2. Search Bar ──
+              // ── 2. Search Bar ────────────────────────────────────────────
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceLight,
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: AppColors.shadowLight,
-                          blurRadius: 15,
-                          offset: Offset(0, 4),
+                  child: TextField(
+                    controller: _searchCtrl,
+                    onChanged: (v) => ref.read(turfFilterProvider.notifier).update(
+                          filter.copyWith(
+                            search: v.isEmpty ? null : v,
+                            clearSearch: v.isEmpty,
+                          ),
                         ),
-                      ],
-                    ),
-                    child: TextField(
-                      controller: _searchCtrl,
-                      onChanged: (v) => ref
-                          .read(turfFilterProvider.notifier)
-                          .update(filter.copyWith(
-                              search: v.isEmpty ? null : v,
-                              clearSearch: v.isEmpty)),
-                      decoration: InputDecoration(
-                        hintText: 'Search for turfs, sports...',
-                        hintStyle:
-                            const TextStyle(color: AppColors.textSecondaryLight),
-                        prefixIcon: const Icon(Icons.search,
-                            color: AppColors.textSecondaryLight),
-                        suffixIcon: IconButton(
-                          icon: const Icon(Icons.tune,
-                              color: AppColors.primary),
-                          onPressed: () => _showFilterSheet(context, filter),
-                        ),
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        fillColor: Colors.transparent,
-                        filled: true,
-                        contentPadding:
-                            const EdgeInsets.symmetric(vertical: 16),
+                    decoration: InputDecoration(
+                      hintText: 'Search turfs or sports',
+                      hintStyle: TextStyle(color: inkMuted, fontSize: 14),
+                      prefixIcon:
+                          Icon(Icons.search_rounded, size: 18, color: inkMuted),
+                      suffixIcon: IconButton(
+                        icon: Icon(Icons.tune_rounded, size: 18, color: accent),
+                        onPressed: () => _showFilterSheet(context, filter),
                       ),
+                      fillColor: cardSurface,
                     ),
                   ),
                 ),
               ),
 
-              const SliverToBoxAdapter(child: Gap(24)),
+              const SliverToBoxAdapter(child: Gap(20)),
 
-              // ── 3. Categories (Pill Chips) ──
+              // ── 3. Sport Filter Chips ────────────────────────────────────
               SliverToBoxAdapter(
                 child: SizedBox(
-                  height: 40,
+                  height: 36,
                   child: ListView.separated(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     scrollDirection: Axis.horizontal,
                     itemCount: _sportsCategories.length,
-                    separatorBuilder: (_, __) => const Gap(12),
+                    separatorBuilder: (_, __) => const Gap(8),
                     itemBuilder: (context, index) {
                       final sport = _sportsCategories[index];
                       final isSelected = filter.sportType == sport;
                       return GestureDetector(
                         onTap: () {
                           ref.read(turfFilterProvider.notifier).update(
-                              filter.copyWith(
+                                filter.copyWith(
                                   sportType: isSelected ? null : sport,
-                                  clearSportType: isSelected));
+                                  clearSportType: isSelected,
+                                ),
+                              );
                         },
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 8),
+                              horizontal: 12, vertical: 8),
                           decoration: BoxDecoration(
-                            color: isSelected
-                                ? AppColors.primary
-                                : AppColors.surfaceLight,
-                            borderRadius: BorderRadius.circular(20),
+                            color: isSelected ? accent : cardSurface,
+                            borderRadius:
+                                BorderRadius.circular(AppRadii.control),
                             border: Border.all(
-                                color: isSelected
-                                    ? AppColors.primary
-                                    : AppColors.dividerLight),
+                              color: isSelected ? accent : hairline,
+                            ),
                           ),
                           alignment: Alignment.center,
                           child: Text(
                             AppFormatters.toTitleCase(sport),
                             style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
                               color: isSelected
-                                  ? AppColors.textPrimaryDark
-                                  : AppColors.textSecondaryLight,
+                                  ? (isDark
+                                      ? AppColors.backgroundDark
+                                      : Colors.white)
+                                  : inkSecondary,
                             ),
                           ),
                         ),
@@ -227,26 +232,26 @@ class _TurfBrowseScreenState extends ConsumerState<TurfBrowseScreen> {
 
               const SliverToBoxAdapter(child: Gap(24)),
 
-              // ── 4. Popular Near You Header ──
+              // ── 4. Section Header ────────────────────────────────────────
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'Popular Near You',
+                      Text(
+                        'Available turfs',
                         style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimaryLight,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                          color: inkPrimary,
                         ),
                       ),
                       TextButton(
-                        onPressed: () => context.go('/user/browse'),
-                        style: TextButton.styleFrom(
-                            padding: EdgeInsets.zero,
-                            minimumSize: Size.zero),
+                        onPressed: () {
+                          _searchCtrl.clear();
+                          ref.read(turfFilterProvider.notifier).reset();
+                        },
                         child: const Text('See All'),
                       ),
                     ],
@@ -256,10 +261,10 @@ class _TurfBrowseScreenState extends ConsumerState<TurfBrowseScreen> {
 
               const SliverToBoxAdapter(child: Gap(12)),
 
-              // ── 5. Turfs List ──
+              // ── 5. Turfs List ────────────────────────────────────────────
               turfsAsync.when(
                 loading: () => const SliverFillRemaining(
-                  child: AppLoadingIndicator(message: 'Finding best turfs...'),
+                  child: AppLoadingIndicator(message: 'Loading turfs'),
                 ),
                 error: (e, _) => SliverFillRemaining(
                   child: AppErrorWidget(
@@ -270,9 +275,9 @@ class _TurfBrowseScreenState extends ConsumerState<TurfBrowseScreen> {
                 data: (turfs) => turfs.isEmpty
                     ? const SliverFillRemaining(
                         child: EmptyStateWidget(
-                          icon: Icons.sports_soccer,
+                          icon: Icons.sports_soccer_outlined,
                           title: 'No turfs found',
-                          subtitle: 'Try adjusting your filters',
+                          subtitle: 'Try adjusting your filters or area',
                         ),
                       )
                     : SliverPadding(
@@ -290,7 +295,7 @@ class _TurfBrowseScreenState extends ConsumerState<TurfBrowseScreen> {
                         ),
                       ),
               ),
-              const SliverToBoxAdapter(child: Gap(40)),
+              const SliverToBoxAdapter(child: Gap(32)),
             ],
           ),
         ),
@@ -302,98 +307,87 @@ class _TurfBrowseScreenState extends ConsumerState<TurfBrowseScreen> {
     showModalBottomSheet(
       context: ctx,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent, // Allow totally custom shapes
+      backgroundColor: Colors.transparent,
       builder: (_) => _FilterSheet(current: filter),
     );
   }
 }
 
-// ── Turf Card (Redesigned matching AppTheme) ──
 class _TurfCard extends StatelessWidget {
   final TurfListing turf;
   const _TurfCard({required this.turf});
 
   @override
   Widget build(BuildContext context) {
-    final imageUrl = turf.imageUrls?.isNotEmpty == true
-        ? turf.imageUrls!.first
-        : null;
+    final imageUrl =
+        turf.imageUrls?.isNotEmpty == true ? turf.imageUrls!.first : null;
+    final accent = AppColors.accent(context);
+    final inkPrimary = AppColors.inkPrimary(context);
+    final inkSecondary = AppColors.inkSecondary(context);
+    final inkMuted = AppColors.inkMuted(context);
+    final hairline = AppColors.hairline(context);
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceLight,
-        borderRadius: BorderRadius.circular(20),
+        color: AppColors.cardSurface(context),
+        borderRadius: BorderRadius.circular(AppRadii.card),
         border: Border.all(
-          color: turf.isFeatured ? const Color(0xFFFFB300) : AppColors.dividerLight,
-          width: turf.isFeatured ? 1.5 : 1.0,
+          color: turf.isFeatured
+              ? AppColors.warning.withValues(alpha: 0.65)
+              : hairline,
+          width: 1,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: turf.isFeatured
-                ? const Color(0xFFFFB300).withValues(alpha: 0.15)
-                : AppColors.shadowLight,
-            blurRadius: turf.isFeatured ? 24 : 20,
-            offset: const Offset(0, 4),
-          ),
-        ],
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: () => context.go('/user/turf/${turf.turfId}'),
+          borderRadius: BorderRadius.circular(AppRadii.card),
+          onTap: () => context.push('/user/turf/${turf.turfId}'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Beautiful Hero Image with optional Featured badge
               ClipRRect(
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(AppRadii.card),
+                ),
                 child: Stack(
                   children: [
                     imageUrl != null
-                        ? Image.network(
-                            imageUrl,
+                        ? CachedNetworkImage(
+                            imageUrl: imageUrl,
                             height: 160,
                             width: double.infinity,
                             fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) =>
+                            errorWidget: (_, __, ___) =>
                                 _TurfImagePlaceholder(sport: turf.sportType.label),
                           )
                         : _TurfImagePlaceholder(sport: turf.sportType.label),
-
-                    // ⭐ Featured Badge — only paid ACTIVE owners
                     if (turf.isFeatured)
                       Positioned(
-                        top: 10,
-                        left: 10,
+                        top: 12,
+                        left: 12,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFFFFB300), Color(0xFFFF8C00)],
+                            color: AppColors.textPrimaryLight,
+                            borderRadius: BorderRadius.circular(AppRadii.tag),
+                            border: Border.all(
+                              color: AppColors.warning.withValues(alpha: 0.6),
                             ),
-                            borderRadius: BorderRadius.circular(20),
-                            boxShadow: [
-                              BoxShadow(
-                                color: const Color(0xFFFFB300).withValues(alpha: 0.5),
-                                blurRadius: 8,
-                                offset: const Offset(0, 2),
-                              )
-                            ],
                           ),
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.workspace_premium_rounded,
-                                  size: 13, color: Colors.white),
-                              SizedBox(width: 4),
+                              Icon(Icons.workspace_premium_outlined,
+                                  size: 14, color: AppColors.warning),
+                              Gap(4),
                               Text(
-                                'FEATURED',
+                                'Featured',
                                 style: TextStyle(
                                   color: Colors.white,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 0.8,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
                                 ),
                               ),
                             ],
@@ -403,8 +397,6 @@ class _TurfCard extends StatelessWidget {
                   ],
                 ),
               ),
-
-              // Card Meta Info
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
@@ -416,11 +408,10 @@ class _TurfCard extends StatelessWidget {
                         Expanded(
                           child: Text(
                             turf.turfName,
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: -0.3,
-                              color: AppColors.textPrimaryLight,
+                            style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w500,
+                              color: inkPrimary,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -431,15 +422,15 @@ class _TurfCard extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
-                            color: AppColors.primaryContainer,
-                            borderRadius: BorderRadius.circular(8),
+                            color: AppColors.accentSoft(context),
+                            borderRadius: BorderRadius.circular(AppRadii.tag),
                           ),
                           child: Text(
                             turf.sportType.label,
-                            style: const TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.primaryDark,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: accent,
                             ),
                           ),
                         ),
@@ -448,15 +439,15 @@ class _TurfCard extends StatelessWidget {
                     const Gap(8),
                     Row(
                       children: [
-                        const Icon(Icons.location_on,
-                            size: 16, color: AppColors.textSecondaryLight),
+                        Icon(Icons.location_on_outlined,
+                            size: 16, color: inkSecondary),
                         const Gap(4),
                         Expanded(
                           child: Text(
                             '${turf.city}, ${turf.state}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
-                              color: AppColors.textSecondaryLight,
+                              color: inkSecondary,
                             ),
                           ),
                         ),
@@ -465,33 +456,39 @@ class _TurfCard extends StatelessWidget {
                     const Gap(16),
                     Row(
                       children: [
-                        const Icon(Icons.star_rounded, size: 20, color: AppColors.warning),
+                        const Icon(Icons.star_rounded,
+                            size: 16, color: AppColors.warning),
                         const Gap(4),
                         Text(
                           turf.ratingAverage.toStringAsFixed(1),
-                          style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.textPrimaryLight),
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                            fontFeatures: kTabularNums,
+                            color: inkPrimary,
+                          ),
                         ),
                         Text(
                           ' (${turf.totalReviews} reviews)',
-                          style: const TextStyle(
-                              fontSize: 12, color: AppColors.textHint),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontFeatures: kTabularNums,
+                            color: inkMuted,
+                          ),
                         ),
                         const Spacer(),
                         Text(
-                          '${AppFormatters.formatCurrency(turf.hourlyRate)} ',
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.primary,
+                          AppFormatters.formatCurrency(turf.hourlyRate),
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w600,
+                            fontFeatures: kTabularNums,
+                            color: accent,
                           ),
                         ),
-                        const Text(
-                          '/ hr',
-                          style: TextStyle(
-                              fontSize: 12, color: AppColors.textSecondaryLight),
+                        Text(
+                          ' / hr',
+                          style: TextStyle(fontSize: 12, color: inkSecondary),
                         ),
                       ],
                     ),
@@ -512,25 +509,30 @@ class _TurfImagePlaceholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final accent = AppColors.accent(context);
     return Container(
       height: 160,
       width: double.infinity,
-      color: AppColors.primaryContainer,
+      color: AppColors.accentSoft(context),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.stadium_outlined, size: 48, color: AppColors.primary),
+          Icon(Icons.stadium_outlined, size: 36, color: accent),
           const Gap(8),
-          Text(sport,
-              style: const TextStyle(
-                  color: AppColors.primary, fontWeight: FontWeight.bold)),
+          Text(
+            sport,
+            style: TextStyle(
+              color: accent,
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
         ],
       ),
     );
   }
 }
 
-// ── Updated Filter Bottom Sheet ──
 class _FilterSheet extends ConsumerStatefulWidget {
   final TurfFilterState current;
   const _FilterSheet({required this.current});
@@ -556,12 +558,16 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
   Widget build(BuildContext context) {
     const sorts = ['NEWEST', 'PRICE_ASC', 'PRICE_DESC', 'RATING_DESC', 'NEAREST'];
     final bottomPadding = MediaQuery.of(context).viewInsets.bottom + 24;
+    final accent = AppColors.accent(context);
 
     return Container(
       padding: EdgeInsets.fromLTRB(24, 24, 24, bottomPadding),
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceLight,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      decoration: BoxDecoration(
+        color: AppColors.canvas(context),
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(AppRadii.panel),
+        ),
+        border: Border(top: BorderSide(color: AppColors.hairline(context))),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -569,11 +575,14 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
         children: [
           Row(
             children: [
-              const Text('Sort & Filter',
-                  style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimaryLight)),
+              Text(
+                'Sort and filter',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.inkPrimary(context),
+                ),
+              ),
               const Spacer(),
               TextButton(
                 onPressed: () {
@@ -583,66 +592,81 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
                     _sort = 'NEWEST';
                   });
                 },
-                child: const Text('Reset',
-                    style: TextStyle(color: AppColors.primary)),
+                child: const Text('Reset'),
               ),
             ],
           ),
-          const Gap(24),
-          const Text('Sort By',
-              style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondaryLight)),
+          const Gap(20),
+          Text(
+            'Sort by',
+            style: TextStyle(
+              fontWeight: FontWeight.w500,
+              color: AppColors.inkSecondary(context),
+            ),
+          ),
           const Gap(12),
           Wrap(
-            spacing: 12,
-            runSpacing: 12,
+            spacing: 8,
+            runSpacing: 8,
             children: sorts
-                .map((s) => ChoiceChip(
-                      label: Text(AppFormatters.toTitleCase(s)),
-                      selected: _sort == s,
-                      onSelected: (_) => setState(() => _sort = s),
-                      backgroundColor: AppColors.surfaceVariantLight,
-                      selectedColor: AppColors.primaryContainer,
-                      labelStyle: TextStyle(
+                .map(
+                  (s) => ChoiceChip(
+                    label: Text(AppFormatters.toTitleCase(s)),
+                    selected: _sort == s,
+                    onSelected: (_) => setState(() => _sort = s),
+                    backgroundColor: AppColors.raised(context),
+                    selectedColor: AppColors.accentSoft(context),
+                    labelStyle: TextStyle(
+                      color:
+                          _sort == s ? accent : AppColors.inkPrimary(context),
+                      fontWeight:
+                          _sort == s ? FontWeight.w500 : FontWeight.w400,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppRadii.control),
+                      side: BorderSide(
                         color: _sort == s
-                            ? AppColors.primary
-                            : AppColors.textPrimaryLight,
-                        fontWeight: _sort == s ? FontWeight.bold : FontWeight.w500,
+                            ? accent
+                            : AppColors.hairline(context),
                       ),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          side: BorderSide(
-                              color: _sort == s
-                                  ? AppColors.primary
-                                  : Colors.transparent)),
-                      elevation: 0,
-                    ))
+                    ),
+                    elevation: 0,
+                  ),
+                )
                 .toList(),
           ),
-          const Gap(32),
+          const Gap(24),
           ElevatedButton(
             onPressed: () async {
               double? lat;
               double? lng;
               if (_sort == 'NEAREST') {
                 try {
-                  bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+                  final serviceEnabled =
+                      await Geolocator.isLocationServiceEnabled();
                   if (!serviceEnabled) {
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Please enable location services to find nearest turfs.'), backgroundColor: AppColors.error),
+                        SnackBar(
+                          content: const Text(
+                            'Enable location services to find nearest turfs.',
+                          ),
+                          backgroundColor: AppColors.negative(context),
+                        ),
                       );
                     }
                     return;
                   }
-                  LocationPermission permission = await Geolocator.checkPermission();
+                  var permission = await Geolocator.checkPermission();
                   if (permission == LocationPermission.denied) {
                     permission = await Geolocator.requestPermission();
                     if (permission == LocationPermission.denied) {
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Location permission is denied.'), backgroundColor: AppColors.error),
+                          SnackBar(
+                            content: const Text('Location permission denied.'),
+                            backgroundColor: AppColors.negative(context),
+                          ),
                         );
                       }
                       return;
@@ -651,40 +675,54 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
                   if (permission == LocationPermission.deniedForever) {
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Location permissions are permanently denied. Please enable them in settings.'), backgroundColor: AppColors.error),
+                        SnackBar(
+                          content: const Text(
+                            'Location permissions are permanently denied. Enable in app settings.',
+                          ),
+                          backgroundColor: AppColors.negative(context),
+                        ),
                       );
                     }
                     return;
                   }
 
-                  Position position = await Geolocator.getCurrentPosition();
+                  final position = await Geolocator.getCurrentPosition(
+                    locationSettings: const LocationSettings(
+                      accuracy: LocationAccuracy.high,
+                    ),
+                  );
                   lat = position.latitude;
                   lng = position.longitude;
                 } catch (e) {
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Failed to get location: $e'), backgroundColor: AppColors.error),
+                      SnackBar(
+                        content: Text('Failed to get location: $e'),
+                        backgroundColor: AppColors.negative(context),
+                      ),
                     );
                   }
                   return;
                 }
               }
 
-              ref.read(turfFilterProvider.notifier).update(TurfFilterState(
-                    search: ref.read(turfFilterProvider).search,
-                    sportType: _sport,
-                    city: _city,
-                    sortBy: _sort,
-                    latitude: lat,
-                    longitude: lng,
-                  ));
+              ref.read(turfFilterProvider.notifier).update(
+                    TurfFilterState(
+                      search: ref.read(turfFilterProvider).search,
+                      sportType: _sport,
+                      city: _city,
+                      sortBy: _sort,
+                      latitude: lat,
+                      longitude: lng,
+                    ),
+                  );
               if (context.mounted) {
                 Navigator.pop(context);
               }
             },
             child: const Text('Apply Changes'),
           ),
-          const Gap(16),
+          const Gap(12),
         ],
       ),
     );

@@ -1,8 +1,8 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
-import 'package:dio/dio.dart';
 import '../../../../core/errors/exceptions.dart';
 import '../../../../core/errors/failures.dart';
 import '../../../../core/network/api_client.dart';
@@ -15,7 +15,8 @@ final _ownerBookingsProvider =
     FutureProvider.autoDispose<List<_OwnerBookingItem>>((ref) async {
   final dio = ref.watch(apiClientProvider);
   try {
-    final res = await dio.get('/bookings/owner-bookings', queryParameters: {'limit': 50});
+    final res =
+        await dio.get('/bookings/owner-bookings', queryParameters: {'limit': 50});
     final data = res.data is Map ? res.data['data'] : res.data;
     final list = (data is Map ? data['content'] ?? [] : data) as List;
     return list
@@ -35,6 +36,7 @@ class _OwnerBookingItem {
   final double totalAmount;
   final String bookingStatus;
   final String paymentStatus;
+  final String paymentMethod;
   final String turfName;
 
   const _OwnerBookingItem({
@@ -46,127 +48,202 @@ class _OwnerBookingItem {
     required this.totalAmount,
     required this.bookingStatus,
     required this.paymentStatus,
+    required this.paymentMethod,
     required this.turfName,
   });
+
+  bool get isLegacyOffline =>
+      paymentMethod.toUpperCase() != 'FULL_ONLINE' &&
+      paymentMethod.toUpperCase() != 'ONLINE';
 
   factory _OwnerBookingItem.fromJson(Map<String, dynamic> j) {
     final user = j['user'] as Map<String, dynamic>? ?? {};
     final turf = j['turf'] as Map<String, dynamic>? ?? {};
     return _OwnerBookingItem(
       bookingId: j['booking_id'] as String? ?? j['bookingId'] as String? ?? '',
-      userFullName: user['full_name'] as String? ?? user['fullName'] as String? ?? 'User',
-      bookingDate: j['booking_date'] as String? ?? j['bookingDate'] as String? ?? '',
+      userFullName:
+          user['full_name'] as String? ?? user['fullName'] as String? ?? 'User',
+      bookingDate:
+          j['booking_date'] as String? ?? j['bookingDate'] as String? ?? '',
       startTime: j['start_time'] as String? ?? j['startTime'] as String? ?? '',
       endTime: j['end_time'] as String? ?? j['endTime'] as String? ?? '',
-      totalAmount: double.tryParse((j['final_amount'] ?? j['finalAmount'] ?? j['total_amount'] ?? j['totalAmount'] ?? 0).toString()) ?? 0,
-      bookingStatus: j['booking_status'] as String? ?? j['bookingStatus'] as String? ?? 'PENDING',
-      paymentStatus: j['payment_status'] as String? ?? j['paymentStatus'] as String? ?? 'PENDING',
-      turfName: turf['turf_name'] as String? ?? turf['turfName'] as String? ?? 'Turf',
+      totalAmount: double.tryParse(
+              (j['final_amount'] ??
+                      j['finalAmount'] ??
+                      j['total_amount'] ??
+                      j['totalAmount'] ??
+                      0)
+                  .toString()) ??
+          0,
+      bookingStatus: j['booking_status'] as String? ??
+          j['bookingStatus'] as String? ??
+          'PENDING',
+      paymentStatus: j['payment_status'] as String? ??
+          j['paymentStatus'] as String? ??
+          'PENDING',
+      paymentMethod: j['payment_method'] as String? ??
+          j['paymentMethod'] as String? ??
+          'FULL_ONLINE',
+      turfName: j['turfName'] as String? ??
+          turf['turf_name'] as String? ??
+          turf['turfName'] as String? ??
+          'Turf',
     );
   }
 }
 
-class OwnerBookingsScreen extends ConsumerWidget {
+class OwnerBookingsScreen extends ConsumerStatefulWidget {
   const OwnerBookingsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark);
-    final bookingsAsync = ref.watch(_ownerBookingsProvider);
+  ConsumerState<OwnerBookingsScreen> createState() =>
+      _OwnerBookingsScreenState();
+}
 
-    return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
-      body: SafeArea(
-        child: NestedScrollView(
-          headerSliverBuilder: (context, _) => [
-            SliverAppBar(
-              backgroundColor: AppColors.backgroundLight,
-              elevation: 0,
-              pinned: true,
-              expandedHeight: 120,
-              flexibleSpace: FlexibleSpaceBar(
-                titlePadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-                title: const Text(
-                  'Operations Ledger',
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: -0.5,
-                    color: AppColors.textPrimaryLight,
-                  ),
+class _OwnerBookingsScreenState extends ConsumerState<OwnerBookingsScreen> {
+  String _statusFilter = 'ALL';
+
+  static const _filters = [
+    ('ALL', 'All'),
+    ('CONFIRMED', 'Confirmed'),
+    ('PENDING', 'Pending'),
+    ('COMPLETED', 'Completed'),
+    ('CANCELLED', 'Cancelled'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final bookingsAsync = ref.watch(_ownerBookingsProvider);
+    final accent = AppColors.accent(context);
+    final hairline = AppColors.hairline(context);
+    final cardSurface = AppColors.cardSurface(context);
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: AppColors.overlayStyle(context),
+      child: Scaffold(
+        backgroundColor: AppColors.canvas(context),
+        appBar: AppBar(
+          title: const Text('Bookings ledger'),
+          actions: [
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: PopupMenuButton<String>(
+                tooltip: 'Filter by status',
+                icon: Icon(
+                  Icons.filter_list_rounded,
+                  color: _statusFilter == 'ALL' ? accent : AppColors.warning,
                 ),
+                onSelected: (val) {
+                  HapticFeedback.selectionClick();
+                  setState(() => _statusFilter = val);
+                },
+                itemBuilder: (_) => _filters
+                    .map(
+                      (f) => PopupMenuItem<String>(
+                        value: f.$1,
+                        child: Row(
+                          children: [
+                            if (_statusFilter == f.$1)
+                              Icon(Icons.check_rounded, size: 16, color: accent)
+                            else
+                              const SizedBox(width: 16),
+                            const Gap(8),
+                            Text(f.$2),
+                          ],
+                        ),
+                      ),
+                    )
+                    .toList(),
               ),
-              actions: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceLight,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.dividerLight),
-                    ),
-                    child: IconButton(
-                      icon: const Icon(Icons.filter_list_rounded, color: AppColors.primary),
-                      onPressed: () {
-                        HapticFeedback.lightImpact();
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: const Row(children: [
-                              Icon(Icons.filter_alt_outlined, color: AppColors.primary),
-                              Gap(10),
-                              Text('Advanced filtering coming soon!'),
-                            ]),
-                            backgroundColor: AppColors.surfaceLight,
-                            behavior: SnackBarBehavior.floating,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                            margin: const EdgeInsets.all(16),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ),
-              ],
             ),
           ],
-          body: bookingsAsync.when(
-            loading: () => const Center(
-              child: CircularProgressIndicator(color: AppColors.primary),
-            ),
-            error: (e, _) => AppErrorWidget(
-              message: e is Failure ? e.userMessage : e.toString(),
-              onRetry: () => ref.invalidate(_ownerBookingsProvider),
-            ),
-            data: (bookings) => bookings.isEmpty
-                ? const EmptyStateWidget(
-                    icon: Icons.assignment_outlined,
-                    title: 'No operations active',
-                    subtitle: 'Paid bookings for your turfs will populate here.',
-                  )
-                : RefreshIndicator(
-                    onRefresh: () async => await ref.refresh(_ownerBookingsProvider.future),
-                    color: AppColors.primary,
-                    child: CustomScrollView(
-                      slivers: [
-                        SliverPadding(
-                          padding: const EdgeInsets.fromLTRB(24, 8, 24, 100),
-                          sliver: SliverList(
-                            delegate: SliverChildBuilderDelegate(
-                              (context, i) => Padding(
-                                padding: const EdgeInsets.only(bottom: 16),
-                                child: _OwnerBookingCard(
-                                  key: ValueKey(bookings[i].bookingId),
-                                  item: bookings[i],
-                                ),
-                              ),
-                              childCount: bookings.length,
+        ),
+        body: bookingsAsync.when(
+          loading: () => Center(
+            child: CircularProgressIndicator(strokeWidth: 2.5, color: accent),
+          ),
+          error: (e, _) => AppErrorWidget(
+            message: e is Failure ? e.userMessage : e.toString(),
+            onRetry: () => ref.invalidate(_ownerBookingsProvider),
+          ),
+          data: (bookings) {
+            final filtered = _statusFilter == 'ALL'
+                ? bookings
+                : bookings
+                    .where((b) =>
+                        b.bookingStatus.toUpperCase() == _statusFilter)
+                    .toList();
+
+            return Column(
+              children: [
+                SizedBox(
+                  height: 40,
+                  child: ListView.separated(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    scrollDirection: Axis.horizontal,
+                    itemCount: _filters.length,
+                    separatorBuilder: (_, __) => const Gap(8),
+                    itemBuilder: (_, i) {
+                      final f = _filters[i];
+                      final selected = _statusFilter == f.$1;
+                      return ChoiceChip(
+                        label: Text(f.$2),
+                        selected: selected,
+                        backgroundColor: cardSurface,
+                        selectedColor: AppColors.accentSoft(context),
+                        side: BorderSide(
+                            color: selected ? accent : hairline),
+                        labelStyle: TextStyle(
+                          fontSize: 13,
+                          fontWeight:
+                              selected ? FontWeight.w500 : FontWeight.w400,
+                          color: selected
+                              ? accent
+                              : AppColors.inkSecondary(context),
+                        ),
+                        onSelected: (_) {
+                          HapticFeedback.selectionClick();
+                          setState(() => _statusFilter = f.$1);
+                        },
+                      );
+                    },
+                  ),
+                ),
+                const Gap(12),
+                Expanded(
+                  child: filtered.isEmpty
+                      ? EmptyStateWidget(
+                          icon: Icons.assignment_outlined,
+                          title: _statusFilter == 'ALL'
+                              ? 'No bookings active'
+                              : 'No ${_statusFilter.toLowerCase()} bookings',
+                          subtitle: _statusFilter == 'ALL'
+                              ? 'Bookings for your turfs appear here.'
+                              : 'Switch back to All to inspect other bookings.',
+                          actionLabel:
+                              _statusFilter == 'ALL' ? null : 'Show All',
+                          onAction: _statusFilter == 'ALL'
+                              ? null
+                              : () => setState(() => _statusFilter = 'ALL'),
+                        )
+                      : RefreshIndicator(
+                          onRefresh: () async =>
+                              await ref.refresh(_ownerBookingsProvider.future),
+                          color: accent,
+                          child: ListView.separated(
+                            padding: const EdgeInsets.fromLTRB(20, 4, 20, 80),
+                            itemCount: filtered.length,
+                            separatorBuilder: (_, __) => const Gap(12),
+                            itemBuilder: (_, i) => _OwnerBookingCard(
+                              key: ValueKey(filtered[i].bookingId),
+                              item: filtered[i],
                             ),
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-          ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -180,72 +257,73 @@ class _OwnerBookingCard extends ConsumerWidget {
   Future<void> _cancelBooking(BuildContext context, WidgetRef ref) async {
     HapticFeedback.lightImpact();
     final reasonCtrl = TextEditingController();
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogCtx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Row(children: [
-          Icon(Icons.cancel_outlined, color: AppColors.error),
-          Gap(12),
-          Text('Cancel Booking', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-        ]),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Booking for ${item.turfName}\n${item.bookingDate} • ${item.startTime}–${item.endTime}',
-              style: const TextStyle(fontSize: 13, color: AppColors.textSecondaryLight, height: 1.5),
-            ),
-            const Gap(16),
-            TextField(
-              controller: reasonCtrl,
-              maxLines: 2,
-              decoration: InputDecoration(
-                hintText: 'Reason (optional)',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                contentPadding: const EdgeInsets.all(12),
+    final neg = AppColors.negative(context);
+    try {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogCtx) => AlertDialog(
+          title: const Text('Cancel booking'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${item.turfName}\n${item.bookingDate} · ${item.startTime}–${item.endTime}',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontFeatures: kTabularNums,
+                  color: AppColors.inkSecondary(dialogCtx),
+                  height: 1.45,
+                ),
               ),
+              const Gap(16),
+              TextField(
+                controller: reasonCtrl,
+                maxLines: 2,
+                decoration: const InputDecoration(hintText: 'Reason (optional)'),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogCtx).pop(false),
+              child: const Text('Keep Booking'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: neg,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () => Navigator.of(dialogCtx).pop(true),
+              child: const Text('Cancel Booking'),
             ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogCtx).pop(false),
-            child: const Text('Keep Booking'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.error,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            ),
-            onPressed: () => Navigator.of(dialogCtx).pop(true),
-            child: const Text('Cancel It'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-    try {
+      );
+      if (confirmed != true) return;
       await ref.read(apiClientProvider).patch(
         '/bookings/${item.bookingId}/cancel',
-        data: {'reason': reasonCtrl.text.trim().isNotEmpty ? reasonCtrl.text.trim() : 'Cancelled by owner'},
+        data: {
+          'reason': reasonCtrl.text.trim().isNotEmpty
+              ? reasonCtrl.text.trim()
+              : 'Cancelled by owner',
+        },
       );
-      await ref.refresh(_ownerBookingsProvider.future);
+      ref.invalidate(_ownerBookingsProvider);
+      await ref.read(_ownerBookingsProvider.future);
       ref.invalidate(ownerStatsProvider);
       if (context.mounted) {
         HapticFeedback.heavyImpact();
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Booking cancelled successfully'),
-            backgroundColor: AppColors.error,
+          SnackBar(
+            content: const Text('Booking cancelled'),
+            backgroundColor: neg,
             behavior: SnackBarBehavior.floating,
           ),
         );
       }
     } catch (e) {
-      String msg = 'Failed to cancel booking';
+      var msg = 'Failed to cancel booking';
       if (e is DioException) {
         msg = e.response?.data?['message'] ?? e.message ?? msg;
       } else if (e is AppException) {
@@ -253,9 +331,15 @@ class _OwnerBookingCard extends ConsumerWidget {
       }
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(msg), backgroundColor: AppColors.error, behavior: SnackBarBehavior.floating),
+          SnackBar(
+            content: Text(msg),
+            backgroundColor: neg,
+            behavior: SnackBarBehavior.floating,
+          ),
         );
       }
+    } finally {
+      reasonCtrl.dispose();
     }
   }
 
@@ -264,29 +348,23 @@ class _OwnerBookingCard extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogCtx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Row(children: [
-          Icon(Icons.payments_outlined, color: AppColors.primary),
-          Gap(12),
-          Text('Collect Payment', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-        ]),
+        title: const Text('Collect legacy payment'),
         content: Text(
-          'Confirm cash collection of ${AppFormatters.formatCurrency(item.totalAmount)} for this booking? This will update the payment status to PAID and update your revenue.',
-          style: const TextStyle(fontSize: 13, color: AppColors.textSecondaryLight, height: 1.5),
+          'Confirm cash collection of ${AppFormatters.formatCurrency(item.totalAmount)} for this legacy booking.',
+          style: TextStyle(
+            fontSize: 13,
+            color: AppColors.inkSecondary(dialogCtx),
+            height: 1.45,
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogCtx).pop(false),
             child: const Text('Cancel'),
           ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            ),
+          FilledButton(
             onPressed: () => Navigator.of(dialogCtx).pop(true),
-            child: const Text('Yes, Collected'),
+            child: const Text('Mark Paid'),
           ),
         ],
       ),
@@ -294,22 +372,23 @@ class _OwnerBookingCard extends ConsumerWidget {
     if (confirmed != true) return;
     try {
       await ref.read(apiClientProvider).patch(
-        '/bookings/${item.bookingId}/collect-payment',
-      );
-      await ref.refresh(_ownerBookingsProvider.future);
+            '/bookings/${item.bookingId}/collect-payment',
+          );
+      ref.invalidate(_ownerBookingsProvider);
+      await ref.read(_ownerBookingsProvider.future);
       ref.invalidate(ownerStatsProvider);
       if (context.mounted) {
         HapticFeedback.heavyImpact();
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Payment marked as Collected successfully!'),
-            backgroundColor: AppColors.success,
+          SnackBar(
+            content: const Text('Payment marked as collected'),
+            backgroundColor: AppColors.positive(context),
             behavior: SnackBarBehavior.floating,
           ),
         );
       }
     } catch (e) {
-      String msg = 'Failed to collect payment';
+      var msg = 'Failed to collect payment';
       if (e is DioException) {
         msg = e.response?.data?['message'] ?? e.message ?? msg;
       } else if (e is AppException) {
@@ -317,121 +396,163 @@ class _OwnerBookingCard extends ConsumerWidget {
       }
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(msg), backgroundColor: AppColors.error, behavior: SnackBarBehavior.floating),
+          SnackBar(
+            content: Text(msg),
+            backgroundColor: AppColors.negative(context),
+            behavior: SnackBarBehavior.floating,
+          ),
         );
       }
     }
   }
 
-  Color get _statusColor {
+  Color _statusColor(BuildContext context) {
     return switch (item.bookingStatus.toUpperCase()) {
-      'CONFIRMED' => AppColors.statusConfirmed,
+      'CONFIRMED' => AppColors.positive(context),
       'COMPLETED' => AppColors.statusCompleted,
-      'CANCELLED' => AppColors.error,
-      'IN_PROGRESS' => AppColors.statusInProgress,
-      _ => AppColors.statusPending,
+      'CANCELLED' => AppColors.negative(context),
+      'IN_PROGRESS' => AppColors.accent(context),
+      _ => AppColors.warning,
     };
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final statusCol = _statusColor(context);
+    final hairline = AppColors.hairline(context);
+    final cardSurface = AppColors.cardSurface(context);
+    final inkPrimary = AppColors.inkPrimary(context);
+    final inkSecondary = AppColors.inkSecondary(context);
+    final inkMuted = AppColors.inkMuted(context);
+    final accent = AppColors.accent(context);
+    final pos = AppColors.positive(context);
+    final neg = AppColors.negative(context);
+    final isPaid = item.paymentStatus.toUpperCase() == 'PAID';
+
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceLight,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.dividerLight),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColors.shadowLight,
-            blurRadius: 15,
-            offset: Offset(0, 4),
-          ),
-        ],
+        color: cardSurface,
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        border: Border.all(color: hairline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ── Header Segment ──
           Padding(
             padding: const EdgeInsets.all(16),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: _statusColor.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(8),
+                Expanded(
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: statusCol.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(AppRadii.control),
+                        ),
+                        child: Icon(Icons.stadium_outlined,
+                            size: 18, color: statusCol),
                       ),
-                      child: Icon(Icons.stadium_rounded, size: 16, color: _statusColor),
-                    ),
-                    const Gap(12),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          item.turfName,
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: AppColors.textPrimaryLight),
+                      const Gap(12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              item.turfName,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w500,
+                                fontSize: 15,
+                                color: inkPrimary,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            Text(
+                              'ID: ${item.bookingId.length > 8 ? item.bookingId.substring(0, 8) : item.bookingId}',
+                              style: TextStyle(
+                                fontFamily: 'monospace',
+                                fontSize: 12,
+                                fontFeatures: kTabularNums,
+                                color: inkMuted,
+                              ),
+                            ),
+                          ],
                         ),
-                        Text(
-                          'ID: ${item.bookingId.length > 8 ? item.bookingId.substring(0, 8) : item.bookingId}',
-                          style: const TextStyle(fontFamily: 'monospace', fontSize: 11, color: AppColors.textHint, letterSpacing: 1),
-                        ),
-                      ],
-                    ),
-                  ],
+                      ),
+                    ],
+                  ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: _statusColor,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    AppFormatters.toTitleCase(item.bookingStatus),
-                    style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white, letterSpacing: 1),
-                  ),
+                const Gap(8),
+                StatusChip(
+                  label: AppFormatters.toTitleCase(item.bookingStatus),
+                  color: statusCol,
                 ),
               ],
             ),
           ),
-          
-          const Divider(height: 1, color: AppColors.dividerLight),
 
-          // ── Data Matrix ──
+          Divider(height: 1, color: hairline),
+
           Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
               children: [
                 Row(
                   children: [
-                    Expanded(child: _DataRow(Icons.calendar_month, 'Date', _fmt(item.bookingDate))),
-                    Container(width: 1, height: 30, color: AppColors.dividerLight),
+                    Expanded(
+                      child: _DataRow(
+                        Icons.calendar_today_outlined,
+                        'Date',
+                        _fmt(item.bookingDate),
+                      ),
+                    ),
+                    Container(width: 1, height: 32, color: hairline),
                     const Gap(16),
-                    Expanded(child: _DataRow(Icons.schedule, 'Time', '${AppFormatters.formatTimeString(item.startTime)} - ${AppFormatters.formatTimeString(item.endTime)}')),
+                    Expanded(
+                      child: _DataRow(
+                        Icons.schedule_rounded,
+                        'Time',
+                        '${AppFormatters.formatTimeString(item.startTime)} - ${AppFormatters.formatTimeString(item.endTime)}',
+                      ),
+                    ),
                   ],
                 ),
-                const Gap(16),
+                const Gap(12),
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: AppColors.backgroundLight,
-                    borderRadius: BorderRadius.circular(12),
+                    color: AppColors.raised(context),
+                    borderRadius: BorderRadius.circular(AppRadii.control),
                   ),
                   child: Row(
                     children: [
                       CircleAvatar(
-                        radius: 16,
-                        backgroundColor: AppColors.primaryContainer,
-                        child: Text(item.userFullName.isNotEmpty ? item.userFullName[0].toUpperCase() : 'U', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.primary)),
+                        radius: 14,
+                        backgroundColor: AppColors.accentSoft(context),
+                        child: Text(
+                          item.userFullName.isNotEmpty
+                              ? item.userFullName[0].toUpperCase()
+                              : 'U',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: accent,
+                          ),
+                        ),
                       ),
                       const Gap(12),
                       Expanded(
                         child: Text(
                           item.userFullName,
-                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimaryLight),
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                            color: inkPrimary,
+                          ),
                         ),
                       ),
                     ],
@@ -441,9 +562,8 @@ class _OwnerBookingCard extends ConsumerWidget {
             ),
           ),
 
-          const Divider(height: 1, color: AppColors.dividerLight),
+          Divider(height: 1, color: hairline),
 
-          // ── Finance Row ──
           Padding(
             padding: const EdgeInsets.all(16),
             child: Row(
@@ -452,90 +572,59 @@ class _OwnerBookingCard extends ConsumerWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Total Revenue', style: TextStyle(fontSize: 11, color: AppColors.textSecondaryLight, fontWeight: FontWeight.w500)),
+                    Text(
+                      'Revenue',
+                      style: TextStyle(fontSize: 12, color: inkSecondary),
+                    ),
+                    const Gap(4),
                     Text(
                       AppFormatters.formatCurrency(item.totalAmount),
-                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.primaryDark),
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: kTabularNums,
+                        color: inkPrimary,
+                      ),
                     ),
                   ],
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: item.paymentStatus.toUpperCase() == 'PAID' ? AppColors.success.withOpacity(0.1) : AppColors.warning.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: item.paymentStatus.toUpperCase() == 'PAID' ? AppColors.success.withOpacity(0.3) : AppColors.warning.withOpacity(0.3)),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        item.paymentStatus.toUpperCase() == 'PAID' ? Icons.check_circle_outline : Icons.pending_outlined,
-                        size: 14,
-                        color: item.paymentStatus.toUpperCase() == 'PAID' ? AppColors.success : AppColors.warning,
-                      ),
-                      const Gap(6),
-                      Text(
-                        item.paymentStatus.toUpperCase() == 'PAID' ? 'PAID' : 'PENDING',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: item.paymentStatus.toUpperCase() == 'PAID' ? AppColors.success : AppColors.warning,
-                        ),
-                      ),
-                    ],
-                  ),
+                StatusChip(
+                  label: isPaid ? 'Paid' : 'Pending',
+                  color: isPaid ? pos : AppColors.warning,
                 ),
               ],
             ),
           ),
-          // ── Cancel & Collect Actions ──
+
           if (item.bookingStatus.toUpperCase() != 'CANCELLED' &&
-              item.bookingStatus.toUpperCase() != 'COMPLETED') ...[  
+              item.bookingStatus.toUpperCase() != 'EXPIRED' &&
+              item.bookingStatus.toUpperCase() != 'COMPLETED') ...[
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               child: Row(
                 children: [
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: () => _cancelBooking(context, ref),
-                      icon: const Icon(Icons.cancel_outlined, size: 16, color: AppColors.error),
-                      label: const Text(
-                        'Cancel',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.error,
-                        ),
-                      ),
+                      icon: Icon(Icons.cancel_outlined, size: 16, color: neg),
+                      label: Text('Cancel',
+                          style: TextStyle(fontSize: 13, color: neg)),
                       style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(0, 42),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12)),
-                        side: const BorderSide(
-                            color: AppColors.error, width: 0.8),
+                        minimumSize: const Size(0, 40),
+                        side: BorderSide(color: neg.withValues(alpha: 0.45)),
                       ),
                     ),
                   ),
-                  if (item.paymentStatus.toUpperCase() != 'PAID') ...[
+                  if (item.isLegacyOffline && !isPaid) ...[
                     const Gap(12),
                     Expanded(
                       child: ElevatedButton.icon(
                         onPressed: () => _collectPayment(context, ref),
-                        icon: const Icon(Icons.payments_outlined, size: 16, color: Colors.white),
-                        label: const Text(
-                          'Collected',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                          ),
-                        ),
+                        icon: const Icon(Icons.payments_outlined, size: 16),
+                        label: const Text('Collected',
+                            style: TextStyle(fontSize: 13)),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          minimumSize: const Size(0, 42),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12)),
-                          elevation: 0,
+                          minimumSize: const Size(0, 40),
                         ),
                       ),
                     ),
@@ -543,26 +632,19 @@ class _OwnerBookingCard extends ConsumerWidget {
                 ],
               ),
             ),
-          ] else if (item.paymentStatus.toUpperCase() != 'PAID' && item.bookingStatus.toUpperCase() != 'CANCELLED') ...[
+          ] else if (item.isLegacyOffline &&
+              !isPaid &&
+              item.bookingStatus.toUpperCase() != 'CANCELLED' &&
+              item.bookingStatus.toUpperCase() != 'EXPIRED') ...[
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               child: ElevatedButton.icon(
                 onPressed: () => _collectPayment(context, ref),
-                icon: const Icon(Icons.payments_outlined, size: 16, color: Colors.white),
-                label: const Text(
-                  'Collect Payment',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                  ),
-                ),
+                icon: const Icon(Icons.payments_outlined, size: 16),
+                label:
+                    const Text('Collect Payment', style: TextStyle(fontSize: 13)),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  minimumSize: const Size(double.infinity, 42),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12)),
-                  elevation: 0,
+                  minimumSize: const Size(double.infinity, 40),
                 ),
               ),
             ),
@@ -594,13 +676,27 @@ class _DataRow extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(icon, size: 12, color: AppColors.textHint),
+            Icon(icon, size: 14, color: AppColors.inkMuted(context)),
             const Gap(4),
-            Text(label, style: const TextStyle(fontSize: 11, color: AppColors.textSecondaryLight, fontWeight: FontWeight.w500)),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                color: AppColors.inkSecondary(context),
+              ),
+            ),
           ],
         ),
         const Gap(4),
-        Text(value, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimaryLight)),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+            fontFeatures: kTabularNums,
+            color: AppColors.inkPrimary(context),
+          ),
+        ),
       ],
     );
   }

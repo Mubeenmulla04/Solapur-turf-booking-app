@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:gap/gap.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_widgets.dart';
@@ -35,32 +35,37 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
     if (!_formKey.currentState!.validate()) return;
     HapticFeedback.mediumImpact();
     setState(() => _isLoading = true);
-    
+
     try {
       final team = await ref.read(teamMutationProvider.notifier).createTeam(
-        teamName: _nameCtrl.text.trim(),
-        sportType: _sport,
-        description: _descCtrl.text.trim(),
-        homeCity: _cityCtrl.text.trim(),
-      );
+            teamName: _nameCtrl.text.trim(),
+            sportType: _sport,
+            description: _descCtrl.text.trim(),
+            homeCity: _cityCtrl.text.trim(),
+          );
       if (team != null && mounted) {
         HapticFeedback.heavyImpact();
         ref.invalidate(myTeamsProvider);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Squad forged successfully! 🛡️'),
-            backgroundColor: AppColors.success,
+          SnackBar(
+            content: const Text('Squad created'),
+            backgroundColor: AppColors.positive(context),
             behavior: SnackBarBehavior.floating,
           ),
         );
-        context.go('/user/teams');
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go('/user/teams');
+        }
       } else if (mounted) {
-        final errMsg = ref.read(teamMutationProvider).error?.toString() ?? 'Failed to create team';
+        final errMsg = ref.read(teamMutationProvider).error?.toString() ??
+            'Failed to create team';
         HapticFeedback.vibrate();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(errMsg),
-            backgroundColor: AppColors.error,
+            backgroundColor: AppColors.negative(context),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -72,157 +77,123 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
 
   @override
   Widget build(BuildContext context) {
-    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark);
-    const sports = ['FOOTBALL', 'CRICKET', 'BASKETBALL', 'VOLLEYBALL', 'TENNIS', 'BADMINTON', 'MULTI_SPORT'];
+    const sports = [
+      'FOOTBALL',
+      'BOX_CRICKET',
+      'BASKETBALL',
+      'VOLLEYBALL',
+      'TENNIS',
+      'BADMINTON',
+      'MULTI_SPORT',
+    ];
+    final accent = AppColors.accent(context);
+    final inkPrimary = AppColors.inkPrimary(context);
+    final inkSecondary = AppColors.inkSecondary(context);
 
-    return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
-      appBar: AppBar(
-        elevation: 0,
-        backgroundColor: AppColors.backgroundLight,
-        iconTheme: const IconThemeData(color: AppColors.textPrimaryLight),
-        centerTitle: true,
-        title: const Text(
-          'Create Squad',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: AppColors.textPrimaryLight,
-          ),
-        ),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // ── Header Graphic ──
-                Center(
-                  child: Container(
-                    padding: const EdgeInsets.all(24),
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryContainer.withOpacity(0.5),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(Icons.shield_outlined, size: 64, color: AppColors.primary),
-                  ),
-                ),
-                const Gap(24),
-                const Center(
-                  child: Text(
-                    'Forge your Identity',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: -0.5,
-                      color: AppColors.textPrimaryLight,
-                    ),
-                  ),
-                ),
-                const Gap(8),
-                const Center(
-                  child: Text(
-                    'Setup your team profile to compete in tournaments.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: AppColors.textSecondaryLight),
-                  ),
-                ),
-                const Gap(40),
-
-                // ── Form Core ──
-                AppTextField(
-                  label: 'Squad Name',
-                  hint: 'e.g. Manchester United',
-                  controller: _nameCtrl,
-                  validator: (v) => AppValidators.required(v, fieldName: 'Squad name'),
-                  prefixIcon: const Icon(Icons.group_outlined),
-                  enabled: !_isLoading,
-                ),
-                const Gap(20),
-
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceLight,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.dividerLight),
-                  ),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButtonFormField<String>(
-                      initialValue: _sport,
-                      icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.textHint),
-                      decoration: const InputDecoration(
-                        labelText: 'Primary Sport',
-                        border: InputBorder.none,
-                        contentPadding: EdgeInsets.zero,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: AppColors.overlayStyle(context),
+      child: Scaffold(
+        backgroundColor: AppColors.canvas(context),
+        appBar: AppBar(title: const Text('Create squad')),
+        body: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 64,
+                      height: 64,
+                      decoration: BoxDecoration(
+                        color: AppColors.accentSoft(context),
+                        borderRadius: BorderRadius.circular(AppRadii.card),
+                        border:
+                            Border.all(color: accent.withValues(alpha: 0.25)),
                       ),
-                      items: sports
-                          .map((s) => DropdownMenuItem(
-                                value: s,
-                                child: Text(
-                                  s.replaceAll('_', ' '),
-                                  style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.textPrimaryLight),
-                                ),
-                              ))
-                          .toList(),
-                      onChanged: _isLoading ? null : (v) => setState(() => _sport = v!),
+                      child: Icon(Icons.shield_outlined,
+                          size: 28, color: accent),
                     ),
                   ),
-                ),
-                const Gap(20),
-
-                AppTextField(
-                  label: 'Home City / Base',
-                  hint: 'e.g. Solapur',
-                  controller: _cityCtrl,
-                  prefixIcon: const Icon(Icons.map_outlined),
-                  enabled: !_isLoading,
-                ),
-                const Gap(20),
-
-                AppTextField(
-                  label: 'Club Description',
-                  hint: 'What makes your squad special? (Optional)',
-                  controller: _descCtrl,
-                  maxLines: 4,
-                  enabled: !_isLoading,
-                ),
-                const Gap(40),
-
-                // ── Submit CTA ──
-                ElevatedButton(
-                  onPressed: _isLoading ? null : _submit,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    disabledBackgroundColor: AppColors.primary.withOpacity(0.5),
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  const Gap(16),
+                  Center(
+                    child: Text(
+                      'New team roster',
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w500,
+                        color: inkPrimary,
+                      ),
+                    ),
                   ),
-                  child: _isLoading
-                      ? const SizedBox(
-                          height: 24,
-                          width: 24,
-                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                  const Gap(8),
+                  Center(
+                    child: Text(
+                      'Create a squad to invite teammates and enter tournaments.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 14, color: inkSecondary),
+                    ),
+                  ),
+                  const Gap(28),
+                  AppTextField(
+                    label: 'Squad name',
+                    hint: 'e.g. Solapur Strikers',
+                    controller: _nameCtrl,
+                    validator: (v) =>
+                        AppValidators.required(v, fieldName: 'Squad name'),
+                    prefixIcon: const Icon(Icons.group_outlined, size: 18),
+                    enabled: !_isLoading,
+                  ),
+                  const Gap(16),
+                  DropdownButtonFormField<String>(
+                    initialValue: _sport,
+                    decoration: const InputDecoration(
+                      labelText: 'Primary sport',
+                    ),
+                    items: sports
+                        .map(
+                          (s) => DropdownMenuItem(
+                            value: s,
+                            child: Text(s.replaceAll('_', ' ')),
+                          ),
                         )
-                      : const Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              'Establish Squad',
-                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
-                            ),
-                            Gap(8),
-                            Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 20),
-                          ],
-                        ),
-                ),
-              ],
+                        .toList(),
+                    onChanged: _isLoading
+                        ? null
+                        : (v) => setState(() => _sport = v!),
+                  ),
+                  const Gap(16),
+                  AppTextField(
+                    label: 'Home locality',
+                    hint: 'e.g. Hotgi Road, Solapur',
+                    controller: _cityCtrl,
+                    prefixIcon: const Icon(Icons.map_outlined, size: 18),
+                    enabled: !_isLoading,
+                  ),
+                  const Gap(16),
+                  AppTextField(
+                    label: 'Description',
+                    hint: 'Optional squad notes',
+                    controller: _descCtrl,
+                    maxLines: 3,
+                    enabled: !_isLoading,
+                  ),
+                  const Gap(28),
+                  ElevatedButton(
+                    onPressed: _isLoading ? null : _submit,
+                    child: _isLoading
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                                color: Colors.white, strokeWidth: 2),
+                          )
+                        : const Text('Create Squad'),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

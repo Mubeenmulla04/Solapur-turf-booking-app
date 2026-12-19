@@ -1,8 +1,8 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
-import 'package:dio/dio.dart';
 import '../../../../core/errors/exceptions.dart';
 import '../../../../core/errors/failures.dart';
 import '../../../../core/network/api_client.dart';
@@ -27,87 +27,115 @@ class SettlementReportScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark);
     final settlementsAsync = ref.watch(_settlementProvider);
+    final canPop = ModalRoute.of(context)?.canPop ?? false;
 
-    return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
-      body: SafeArea(
-        child: NestedScrollView(
-          headerSliverBuilder: (context, _) => [
-            SliverAppBar(
-              backgroundColor: AppColors.backgroundLight,
-              elevation: 0,
-              pinned: true,
-              expandedHeight: 120,
-              iconTheme: const IconThemeData(color: AppColors.textPrimaryLight),
-              flexibleSpace: FlexibleSpaceBar(
-                titlePadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-                title: const Text(
-                  'Payout Settlement',
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: -0.5,
-                    color: AppColors.textPrimaryLight,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: AppColors.overlayStyle(context),
+      child: Scaffold(
+        backgroundColor: AppColors.canvas(context),
+        body: SafeArea(
+          child: NestedScrollView(
+            headerSliverBuilder: (context, _) => [
+              SliverAppBar(
+                backgroundColor: AppColors.canvas(context),
+                elevation: 0,
+                scrolledUnderElevation: 0,
+                pinned: true,
+                expandedHeight: 104,
+                iconTheme:
+                    IconThemeData(color: AppColors.inkPrimary(context)),
+                flexibleSpace: FlexibleSpaceBar(
+                  titlePadding: EdgeInsetsDirectional.only(
+                    start: canPop ? 56 : 20,
+                    end: 20,
+                    bottom: 16,
+                  ),
+                  title: Text(
+                    'Payout Settlement',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.inkPrimary(context),
+                    ),
                   ),
                 ),
-              ),
-              actions: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceLight,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.dividerLight),
-                    ),
+                actions: [
+                  Padding(
+                    padding: const EdgeInsets.only(right: 12),
                     child: IconButton(
-                      icon: const Icon(Icons.download_rounded, color: AppColors.primary),
-                      onPressed: () {},
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-          body: settlementsAsync.when(
-            loading: () => const Center(
-              child: CircularProgressIndicator(color: AppColors.primary),
-            ),
-            error: (e, _) => AppErrorWidget(
-              message: e is Failure ? e.userMessage : e.toString(),
-              onRetry: () => ref.invalidate(_settlementProvider),
-            ),
-            data: (list) => list.isEmpty
-                ? const EmptyStateWidget(
-                    icon: Icons.account_balance_wallet_outlined,
-                    title: 'Ledgers Clear',
-                    subtitle: 'No pending settlements requiring authorization.',
-                  )
-                : RefreshIndicator(
-                    onRefresh: () async => ref.invalidate(_settlementProvider),
-                    color: AppColors.primary,
-                    child: CustomScrollView(
-                      slivers: [
-                        SliverPadding(
-                          padding: const EdgeInsets.fromLTRB(24, 0, 24, 100),
-                          sliver: SliverList(
-                            delegate: SliverChildBuilderDelegate(
-                              (context, i) => Padding(
-                                padding: const EdgeInsets.only(bottom: 16),
-                                child: _SettlementCard(
-                                  data: list[i],
-                                  onProcess: () => _processSettlement(context, ref, list[i]),
-                                ),
+                      tooltip: 'Generate settlements',
+                      style: IconButton.styleFrom(
+                        backgroundColor: AppColors.cardSurface(context),
+                        side: BorderSide(color: AppColors.hairline(context)),
+                      ),
+                      icon: Icon(
+                        Icons.playlist_add_check_rounded,
+                        size: 20,
+                        color: AppColors.accent(context),
+                      ),
+                      onPressed: () async {
+                        try {
+                          await ref
+                              .read(apiClientProvider)
+                              .post('/settlement/generate');
+                          ref.invalidate(_settlementProvider);
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: const Text(
+                                    'Settlement generation checked for unsettled bookings'),
+                                backgroundColor: AppColors.positive(context),
                               ),
-                              childCount: list.length,
-                            ),
-                          ),
-                        ),
-                      ],
+                            );
+                          }
+                        } catch (e) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('Error: $e'),
+                                backgroundColor: AppColors.negative(context),
+                              ),
+                            );
+                          }
+                        }
+                      },
                     ),
                   ),
+                ],
+              ),
+            ],
+            body: settlementsAsync.when(
+              loading: () => Center(
+                child: CircularProgressIndicator(
+                    color: AppColors.accent(context)),
+              ),
+              error: (e, _) => AppErrorWidget(
+                message: e is Failure ? e.userMessage : e.toString(),
+                onRetry: () => ref.invalidate(_settlementProvider),
+              ),
+              data: (list) => list.isEmpty
+                  ? const EmptyStateWidget(
+                      icon: Icons.account_balance_wallet_outlined,
+                      title: 'No pending settlements',
+                      subtitle: 'All owner payouts are up to date.',
+                    )
+                  : RefreshIndicator(
+                      onRefresh: () async =>
+                          ref.invalidate(_settlementProvider),
+                      color: AppColors.accent(context),
+                      child: ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+                        itemCount: list.length,
+                        separatorBuilder: (_, __) => const Gap(12),
+                        itemBuilder: (context, i) => _SettlementCard(
+                          data: list[i],
+                          onProcess: () =>
+                              _processSettlement(context, ref, list[i]),
+                        ),
+                      ),
+                    ),
+            ),
           ),
         ),
       ),
@@ -121,110 +149,168 @@ class SettlementReportScreen extends ConsumerWidget {
   ) async {
     HapticFeedback.lightImpact();
     final txnCtrl = TextEditingController();
-    
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (_) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        backgroundColor: AppColors.surfaceLight,
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryContainer.withOpacity(0.5),
-                      shape: BoxShape.circle,
+    try {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => Dialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadii.panel),
+          ),
+          backgroundColor: AppColors.cardSurface(dialogContext),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppColors.accentSoft(dialogContext),
+                        borderRadius: BorderRadius.circular(AppRadii.control),
+                      ),
+                      child: Icon(
+                        Icons.security_rounded,
+                        size: 20,
+                        color: AppColors.accent(dialogContext),
+                      ),
                     ),
-                    child: const Icon(Icons.security_rounded, color: AppColors.primary),
-                  ),
-                  const Gap(16),
-                  const Expanded(
-                    child: Text('Process Escrow', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.textPrimaryLight)),
-                  )
-                ],
-              ),
-              const Gap(24),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text('Total Transfer:', style: TextStyle(color: AppColors.textSecondaryLight, fontWeight: FontWeight.w600)),
-                  Text(
-                    AppFormatters.formatCurrency(double.tryParse((settlement['amount'] ?? 0).toString()) ?? 0),
-                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.primaryDark),
-                  ),
-                ],
-              ),
-              const Gap(24),
-              TextField(
-                controller: txnCtrl,
-                style: const TextStyle(fontWeight: FontWeight.bold),
-                decoration: InputDecoration(
-                  labelText: 'Bank Transaction UTR / ID',
-                  labelStyle: const TextStyle(color: AppColors.textSecondaryLight),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: AppColors.dividerLight)),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: AppColors.dividerLight)),
-                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: AppColors.primary)),
-                  filled: true,
-                  fillColor: AppColors.backgroundLight,
+                    const Gap(12),
+                    Expanded(
+                      child: Text(
+                        'Process settlement',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.inkPrimary(dialogContext),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              const Gap(32),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                        side: const BorderSide(color: AppColors.dividerLight),
+                const Gap(20),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Total transfer',
+                      style: TextStyle(
+                        color: AppColors.inkSecondary(dialogContext),
+                        fontSize: 13,
                       ),
-                      onPressed: () => Navigator.pop(context, false),
-                      child: const Text('Cancel', style: TextStyle(color: AppColors.textPrimaryLight, fontWeight: FontWeight.bold)),
                     ),
-                  ),
-                  const Gap(16),
-                  Expanded(
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                        elevation: 0,
+                    Text(
+                      AppFormatters.formatCurrency(
+                        double.tryParse((settlement['settlementAmount'] ??
+                                    settlement['amount'] ??
+                                    0)
+                                .toString()) ??
+                            0,
                       ),
-                      onPressed: () => Navigator.pop(context, true),
-                      child: const Text('Authorize', style: TextStyle(color: AppColors.backgroundLight, fontWeight: FontWeight.bold)),
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.inkPrimary(dialogContext),
+                        fontFeatures: kTabularNums,
+                      ),
                     ),
+                  ],
+                ),
+                const Gap(20),
+                TextField(
+                  controller: txnCtrl,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.inkPrimary(dialogContext),
                   ),
-                ],
-              ),
-            ],
+                  decoration: const InputDecoration(
+                    labelText: 'Bank transaction UTR / ID',
+                  ),
+                ),
+                const Gap(24),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius:
+                                BorderRadius.circular(AppRadii.control),
+                          ),
+                          side: BorderSide(
+                              color: AppColors.hairline(dialogContext)),
+                        ),
+                        onPressed: () => Navigator.pop(dialogContext, false),
+                        child: Text(
+                          'Cancel',
+                          style: TextStyle(
+                            color: AppColors.inkPrimary(dialogContext),
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const Gap(12),
+                    Expanded(
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.accent(dialogContext),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius:
+                                BorderRadius.circular(AppRadii.control),
+                          ),
+                          elevation: 0,
+                        ),
+                        onPressed: () => Navigator.pop(dialogContext, true),
+                        child: const Text(
+                          'Authorize',
+                          style: TextStyle(fontWeight: FontWeight.w500),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
-      ),
-    );
+      );
 
-    if (confirmed != true) return;
+      if (confirmed != true) return;
 
-    try {
-      final id = settlement['settlement_id'] as String? ?? settlement['settlementId'] as String? ?? '';
-      await ref.read(apiClientProvider).post('/settlement/$id/mark-processed', data: {
-        'bankTransactionId': txnCtrl.text.trim(),
-      });
+      final id = (settlement['id'] ??
+              settlement['settlementId'] ??
+              settlement['settlement_id'] ??
+              '')
+          .toString();
+      await ref.read(apiClientProvider).post(
+        '/settlement/$id/mark-processed',
+        data: {'bankTransactionId': txnCtrl.text.trim()},
+      );
       ref.invalidate(_settlementProvider);
-      
+
       if (context.mounted) {
-        HapticFeedback.heavyImpact();
+        HapticFeedback.mediumImpact();
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Settlement Executed successfully ✓'),
-            backgroundColor: AppColors.success,
-            behavior: SnackBarBehavior.floating,
+          SnackBar(
+            content: const Text('Settlement marked as processed'),
+            backgroundColor: AppColors.positive(context),
+          ),
+        );
+      }
+    } on DioException catch (e) {
+      if (context.mounted) {
+        HapticFeedback.vibrate();
+        final appEx = AppException.fromDioException(e);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(appEx.message),
+            backgroundColor: AppColors.negative(context),
           ),
         );
       }
@@ -233,12 +319,13 @@ class SettlementReportScreen extends ConsumerWidget {
         HapticFeedback.vibrate();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-              content: Text(e.message),
-              backgroundColor: AppColors.error,
-              behavior: SnackBarBehavior.floating,
+            content: Text(e.message),
+            backgroundColor: AppColors.negative(context),
           ),
         );
       }
+    } finally {
+      txnCtrl.dispose();
     }
   }
 }
@@ -251,78 +338,82 @@ class _SettlementCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final owner = data['turf_owner'] as Map<String, dynamic>? ?? data['turfOwner'] as Map<String, dynamic>? ?? {};
-    final ownerName = (owner['user'] as Map?)?['full_name'] as String? ?? (owner['user'] as Map?)?['fullName'] as String? ?? 'Owner';
-    final amount = double.tryParse((data['amount'] ?? 0).toString()) ?? 0;
-    final commission = double.tryParse((data['commission_amount'] ?? data['commissionAmount'] ?? 0).toString()) ?? 0;
+    final owner = data['turf_owner'] as Map<String, dynamic>? ??
+        data['turfOwner'] as Map<String, dynamic>? ??
+        {};
+    final ownerName = (owner['user'] as Map?)?['full_name'] as String? ??
+        (owner['user'] as Map?)?['fullName'] as String? ??
+        'Owner';
+    final amount =
+        double.tryParse((data['settlementAmount'] ?? data['amount'] ?? 0).toString()) ??
+            0;
+    final commission = double.tryParse(
+            (data['commission_amount'] ?? data['commissionAmount'] ?? 0)
+                .toString()) ??
+        0;
     final status = data['status'] as String? ?? 'PENDING';
+    final isProcessed = status.toUpperCase() == 'COMPLETED' ||
+        status.toUpperCase() == 'PROCESSED';
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceLight,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.dividerLight),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColors.shadowLight,
-            blurRadius: 10,
-            offset: Offset(0, 4),
-          ),
-        ],
+        color: AppColors.cardSurface(context),
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        border: Border.all(color: AppColors.hairline(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ── Header Segment ──
           Padding(
             padding: const EdgeInsets.all(16),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: AppColors.primaryContainer.withOpacity(0.5),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Icon(Icons.account_balance_rounded, size: 16, color: AppColors.primary),
-                    ),
-                    const Gap(12),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          ownerName,
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppColors.textPrimaryLight),
-                        ),
-                        const Text(
-                          'TURF OWNER ENTITY',
-                          style: TextStyle(fontSize: 10, color: AppColors.textHint, fontWeight: FontWeight.bold, letterSpacing: 1),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: status.toUpperCase() == 'PROCESSED' ? AppColors.success : AppColors.warning,
-                    borderRadius: BorderRadius.circular(8),
+                    color: AppColors.accentSoft(context),
+                    borderRadius: BorderRadius.circular(AppRadii.control),
                   ),
-                  child: Text(
-                    AppFormatters.toTitleCase(status),
-                    style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white, letterSpacing: 1),
+                  child: Icon(
+                    Icons.account_balance_outlined,
+                    size: 18,
+                    color: AppColors.accent(context),
                   ),
+                ),
+                const Gap(12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        ownerName,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w500,
+                          fontSize: 15,
+                          color: AppColors.inkPrimary(context),
+                        ),
+                      ),
+                      const Gap(2),
+                      Text(
+                        'Turf owner payout',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.inkMuted(context),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                StatusChip(
+                  label: AppFormatters.toTitleCase(status),
+                  color: isProcessed
+                      ? AppColors.positive(context)
+                      : AppColors.warning,
                 ),
               ],
             ),
           ),
-          
-          const Divider(height: 1, color: AppColors.dividerLight),
-
-          // ── Finance Blocks ──
+          Divider(height: 1, color: AppColors.hairline(context)),
           Padding(
             padding: const EdgeInsets.all(16),
             child: Row(
@@ -331,40 +422,62 @@ class _SettlementCard extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppColors.primaryContainer.withOpacity(0.5),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.primary.withOpacity(0.2)),
+                      color: AppColors.raised(context),
+                      borderRadius: BorderRadius.circular(AppRadii.control),
+                      border: Border.all(color: AppColors.hairline(context)),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('To Transfer', style: TextStyle(fontSize: 11, color: AppColors.textSecondaryLight, fontWeight: FontWeight.bold)),
+                        Text(
+                          'Net payout',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.inkSecondary(context),
+                          ),
+                        ),
                         const Gap(4),
                         Text(
                           AppFormatters.formatCurrency(amount),
-                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppColors.primaryDark),
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.accent(context),
+                            fontFeatures: kTabularNums,
+                          ),
                         ),
                       ],
                     ),
                   ),
                 ),
-                const Gap(16),
+                const Gap(12),
                 Expanded(
                   child: Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceVariantLight.withOpacity(0.4),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.dividerLight),
+                      color: AppColors.raised(context),
+                      borderRadius: BorderRadius.circular(AppRadii.control),
+                      border: Border.all(color: AppColors.hairline(context)),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('System Cut', style: TextStyle(fontSize: 11, color: AppColors.textSecondaryLight, fontWeight: FontWeight.bold)),
+                        Text(
+                          'Platform fee',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.inkSecondary(context),
+                          ),
+                        ),
                         const Gap(4),
                         Text(
                           AppFormatters.formatCurrency(commission),
-                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppColors.textPrimaryLight),
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.inkPrimary(context),
+                            fontFeatures: kTabularNums,
+                          ),
                         ),
                       ],
                     ),
@@ -373,33 +486,27 @@ class _SettlementCard extends StatelessWidget {
               ],
             ),
           ),
-
-          // ── Action ──
-          if (status.toUpperCase() != 'PROCESSED') ...[
+          if (!isProcessed)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               child: SizedBox(
                 width: double.infinity,
-                child: OutlinedButton(
+                child: ElevatedButton.icon(
                   onPressed: onProcess,
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                    side: const BorderSide(color: AppColors.primary),
-                    backgroundColor: AppColors.primaryContainer.withOpacity(0.2),
-                  ),
-                  child: const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.shield_rounded, size: 18, color: AppColors.primary),
-                      Gap(8),
-                      Text('Initiate Transfer', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.primaryDark)),
-                    ],
+                  icon: const Icon(Icons.shield_outlined, size: 18),
+                  label: const Text('Record payout'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.accent(context),
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppRadii.control),
+                    ),
                   ),
                 ),
               ),
             ),
-          ],
         ],
       ),
     );

@@ -1,6 +1,90 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import '../core/theme/app_colors.dart';
+
+class _ShellScaffold extends StatefulWidget {
+  final Widget body;
+  final Widget bottomNavigationBar;
+  final String location;
+  final List<String> tabs;
+
+  const _ShellScaffold({
+    required this.body,
+    required this.bottomNavigationBar,
+    required this.location,
+    required this.tabs,
+  });
+
+  @override
+  State<_ShellScaffold> createState() => _ShellScaffoldState();
+}
+
+class _ShellScaffoldState extends State<_ShellScaffold> {
+  bool _exitDialogOpen = false;
+
+  Future<void> _confirmExit() async {
+    if (_exitDialogOpen || !mounted) return;
+    _exitDialogOpen = true;
+    try {
+      final shouldExit = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Exit App?'),
+          content: const Text('Are you sure you want to exit Solapur Turf?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Exit'),
+            ),
+          ],
+        ),
+      );
+      if (shouldExit == true && mounted) {
+        await SystemNavigator.pop();
+      }
+    } finally {
+      _exitDialogOpen = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDashboardRoot =
+        widget.location == widget.tabs.first ||
+        widget.location == '${widget.tabs.first}/';
+
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        final router = GoRouter.of(context);
+        if (router.canPop()) {
+          router.pop();
+        } else if (!isDashboardRoot) {
+          context.go(widget.tabs.first);
+        } else {
+          _confirmExit();
+        }
+      },
+      child: Scaffold(
+        body: widget.body,
+        bottomNavigationBar: Container(
+          decoration: BoxDecoration(
+            border: Border(
+              top: BorderSide(color: AppColors.hairline(context), width: 1),
+            ),
+          ),
+          child: widget.bottomNavigationBar,
+        ),
+      ),
+    );
+  }
+}
 
 /// ── USER SHELL ────────────────────────────────────────────────────────────
 class UserShellScreen extends StatelessWidget {
@@ -19,8 +103,10 @@ class UserShellScreen extends StatelessWidget {
     ];
     final currentIndex = tabs.indexWhere((t) => location.startsWith(t));
 
-    return Scaffold(
+    return _ShellScaffold(
       body: child,
+      location: location,
+      tabs: tabs,
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: currentIndex < 0 ? 0 : currentIndex,
         onTap: (i) => context.go(tabs[i]),
@@ -72,8 +158,10 @@ class OwnerShellScreen extends StatelessWidget {
     ];
     final currentIndex = tabs.indexWhere((t) => location.startsWith(t));
 
-    return Scaffold(
+    return _ShellScaffold(
       body: child,
+      location: location,
+      tabs: tabs,
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: currentIndex < 0 ? 0 : currentIndex,
         onTap: (i) => context.go(tabs[i]),
@@ -121,39 +209,37 @@ class AdminShellScreen extends StatelessWidget {
     ];
     final currentIndex = tabs.indexWhere((t) => location.startsWith(t));
 
-    return Scaffold(
+    return _ShellScaffold(
       body: child,
+      location: location,
+      tabs: tabs,
       bottomNavigationBar: NavigationBar(
         selectedIndex: currentIndex < 0 ? 0 : currentIndex,
         onDestinationSelected: (i) => context.go(tabs[i]),
-        backgroundColor: Colors.white,
-        elevation: 8,
-        shadowColor: AppColors.shadowLight,
-        indicatorColor: AppColors.primaryContainer,
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.dashboard_outlined),
-            selectedIcon: Icon(Icons.dashboard_rounded, color: AppColors.primary),
+            selectedIcon: Icon(Icons.dashboard_rounded),
             label: 'Dashboard',
           ),
           NavigationDestination(
             icon: Icon(Icons.receipt_long_outlined),
-            selectedIcon: Icon(Icons.receipt_long_rounded, color: AppColors.primary),
+            selectedIcon: Icon(Icons.receipt_long_rounded),
             label: 'Ledger',
           ),
           NavigationDestination(
             icon: Icon(Icons.emoji_events_outlined),
-            selectedIcon: Icon(Icons.emoji_events_rounded, color: AppColors.primary),
+            selectedIcon: Icon(Icons.emoji_events_rounded),
             label: 'Events',
           ),
           NavigationDestination(
             icon: Icon(Icons.account_balance_outlined),
-            selectedIcon: Icon(Icons.account_balance_rounded, color: AppColors.primary),
+            selectedIcon: Icon(Icons.account_balance_rounded),
             label: 'Payouts',
           ),
           NavigationDestination(
             icon: Icon(Icons.admin_panel_settings_outlined),
-            selectedIcon: Icon(Icons.admin_panel_settings_rounded, color: AppColors.primary),
+            selectedIcon: Icon(Icons.admin_panel_settings_rounded),
             label: 'Profile',
           ),
         ],

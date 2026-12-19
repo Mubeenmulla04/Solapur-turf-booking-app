@@ -33,6 +33,12 @@ mixin _$Booking {
   String? get couponId => throw _privateConstructorUsedError;
   double? get discountAmount => throw _privateConstructorUsedError;
   double? get commissionAmount => throw _privateConstructorUsedError;
+  double? get ownerShare => throw _privateConstructorUsedError;
+  double? get refundAmount => throw _privateConstructorUsedError;
+  String? get reservedUntil => throw _privateConstructorUsedError;
+  String? get paymentProvider => throw _privateConstructorUsedError;
+  String? get paymentOrderId => throw _privateConstructorUsedError;
+  String? get paymentSessionId => throw _privateConstructorUsedError;
 
   /// Create a copy of Booking
   /// with the given fields replaced by the non-null parameter values.
@@ -62,7 +68,13 @@ abstract class $BookingCopyWith<$Res> {
       String? razorpayPaymentId,
       String? couponId,
       double? discountAmount,
-      double? commissionAmount});
+      double? commissionAmount,
+      double? ownerShare,
+      double? refundAmount,
+      String? reservedUntil,
+      String? paymentProvider,
+      String? paymentOrderId,
+      String? paymentSessionId});
 }
 
 /// @nodoc
@@ -97,6 +109,12 @@ class _$BookingCopyWithImpl<$Res, $Val extends Booking>
     Object? couponId = freezed,
     Object? discountAmount = freezed,
     Object? commissionAmount = freezed,
+    Object? ownerShare = freezed,
+    Object? refundAmount = freezed,
+    Object? reservedUntil = freezed,
+    Object? paymentProvider = freezed,
+    Object? paymentOrderId = freezed,
+    Object? paymentSessionId = freezed,
   }) {
     return _then(_value.copyWith(
       bookingId: null == bookingId
@@ -167,6 +185,30 @@ class _$BookingCopyWithImpl<$Res, $Val extends Booking>
           ? _value.commissionAmount
           : commissionAmount // ignore: cast_nullable_to_non_nullable
               as double?,
+      ownerShare: freezed == ownerShare
+          ? _value.ownerShare
+          : ownerShare // ignore: cast_nullable_to_non_nullable
+              as double?,
+      refundAmount: freezed == refundAmount
+          ? _value.refundAmount
+          : refundAmount // ignore: cast_nullable_to_non_nullable
+              as double?,
+      reservedUntil: freezed == reservedUntil
+          ? _value.reservedUntil
+          : reservedUntil // ignore: cast_nullable_to_non_nullable
+              as String?,
+      paymentProvider: freezed == paymentProvider
+          ? _value.paymentProvider
+          : paymentProvider // ignore: cast_nullable_to_non_nullable
+              as String?,
+      paymentOrderId: freezed == paymentOrderId
+          ? _value.paymentOrderId
+          : paymentOrderId // ignore: cast_nullable_to_non_nullable
+              as String?,
+      paymentSessionId: freezed == paymentSessionId
+          ? _value.paymentSessionId
+          : paymentSessionId // ignore: cast_nullable_to_non_nullable
+              as String?,
     ) as $Val);
   }
 }
@@ -195,7 +237,13 @@ abstract class _$$BookingImplCopyWith<$Res> implements $BookingCopyWith<$Res> {
       String? razorpayPaymentId,
       String? couponId,
       double? discountAmount,
-      double? commissionAmount});
+      double? commissionAmount,
+      double? ownerShare,
+      double? refundAmount,
+      String? reservedUntil,
+      String? paymentProvider,
+      String? paymentOrderId,
+      String? paymentSessionId});
 }
 
 /// @nodoc
@@ -228,6 +276,12 @@ class __$$BookingImplCopyWithImpl<$Res>
     Object? couponId = freezed,
     Object? discountAmount = freezed,
     Object? commissionAmount = freezed,
+    Object? ownerShare = freezed,
+    Object? refundAmount = freezed,
+    Object? reservedUntil = freezed,
+    Object? paymentProvider = freezed,
+    Object? paymentOrderId = freezed,
+    Object? paymentSessionId = freezed,
   }) {
     return _then(_$BookingImpl(
       bookingId: null == bookingId
@@ -298,6 +352,30 @@ class __$$BookingImplCopyWithImpl<$Res>
           ? _value.commissionAmount
           : commissionAmount // ignore: cast_nullable_to_non_nullable
               as double?,
+      ownerShare: freezed == ownerShare
+          ? _value.ownerShare
+          : ownerShare // ignore: cast_nullable_to_non_nullable
+              as double?,
+      refundAmount: freezed == refundAmount
+          ? _value.refundAmount
+          : refundAmount // ignore: cast_nullable_to_non_nullable
+              as double?,
+      reservedUntil: freezed == reservedUntil
+          ? _value.reservedUntil
+          : reservedUntil // ignore: cast_nullable_to_non_nullable
+              as String?,
+      paymentProvider: freezed == paymentProvider
+          ? _value.paymentProvider
+          : paymentProvider // ignore: cast_nullable_to_non_nullable
+              as String?,
+      paymentOrderId: freezed == paymentOrderId
+          ? _value.paymentOrderId
+          : paymentOrderId // ignore: cast_nullable_to_non_nullable
+              as String?,
+      paymentSessionId: freezed == paymentSessionId
+          ? _value.paymentSessionId
+          : paymentSessionId // ignore: cast_nullable_to_non_nullable
+              as String?,
     ));
   }
 }
@@ -322,7 +400,13 @@ class _$BookingImpl implements _Booking {
       this.razorpayPaymentId,
       this.couponId,
       this.discountAmount,
-      this.commissionAmount});
+      this.commissionAmount,
+      this.ownerShare,
+      this.refundAmount,
+      this.reservedUntil,
+      this.paymentProvider,
+      this.paymentOrderId,
+      this.paymentSessionId});
 
   @override
   final String bookingId;
@@ -358,10 +442,22 @@ class _$BookingImpl implements _Booking {
   final double? discountAmount;
   @override
   final double? commissionAmount;
+  @override
+  final double? ownerShare;
+  @override
+  final double? refundAmount;
+  @override
+  final String? reservedUntil;
+  @override
+  final String? paymentProvider;
+  @override
+  final String? paymentOrderId;
+  @override
+  final String? paymentSessionId;
 
   @override
   String toString() {
-    return 'Booking(bookingId: $bookingId, turfId: $turfId, turfName: $turfName, bookingDate: $bookingDate, startTime: $startTime, endTime: $endTime, totalAmount: $totalAmount, onlineAmount: $onlineAmount, cashAmount: $cashAmount, paymentMethod: $paymentMethod, paymentStatus: $paymentStatus, bookingStatus: $bookingStatus, razorpayOrderId: $razorpayOrderId, razorpayPaymentId: $razorpayPaymentId, couponId: $couponId, discountAmount: $discountAmount, commissionAmount: $commissionAmount)';
+    return 'Booking(bookingId: $bookingId, turfId: $turfId, turfName: $turfName, bookingDate: $bookingDate, startTime: $startTime, endTime: $endTime, totalAmount: $totalAmount, onlineAmount: $onlineAmount, cashAmount: $cashAmount, paymentMethod: $paymentMethod, paymentStatus: $paymentStatus, bookingStatus: $bookingStatus, razorpayOrderId: $razorpayOrderId, razorpayPaymentId: $razorpayPaymentId, couponId: $couponId, discountAmount: $discountAmount, commissionAmount: $commissionAmount, ownerShare: $ownerShare, refundAmount: $refundAmount, reservedUntil: $reservedUntil, paymentProvider: $paymentProvider, paymentOrderId: $paymentOrderId, paymentSessionId: $paymentSessionId)';
   }
 
   @override
@@ -400,29 +496,48 @@ class _$BookingImpl implements _Booking {
             (identical(other.discountAmount, discountAmount) ||
                 other.discountAmount == discountAmount) &&
             (identical(other.commissionAmount, commissionAmount) ||
-                other.commissionAmount == commissionAmount));
+                other.commissionAmount == commissionAmount) &&
+            (identical(other.ownerShare, ownerShare) ||
+                other.ownerShare == ownerShare) &&
+            (identical(other.refundAmount, refundAmount) ||
+                other.refundAmount == refundAmount) &&
+            (identical(other.reservedUntil, reservedUntil) ||
+                other.reservedUntil == reservedUntil) &&
+            (identical(other.paymentProvider, paymentProvider) ||
+                other.paymentProvider == paymentProvider) &&
+            (identical(other.paymentOrderId, paymentOrderId) ||
+                other.paymentOrderId == paymentOrderId) &&
+            (identical(other.paymentSessionId, paymentSessionId) ||
+                other.paymentSessionId == paymentSessionId));
   }
 
   @override
-  int get hashCode => Object.hash(
-      runtimeType,
-      bookingId,
-      turfId,
-      turfName,
-      bookingDate,
-      startTime,
-      endTime,
-      totalAmount,
-      onlineAmount,
-      cashAmount,
-      paymentMethod,
-      paymentStatus,
-      bookingStatus,
-      razorpayOrderId,
-      razorpayPaymentId,
-      couponId,
-      discountAmount,
-      commissionAmount);
+  int get hashCode => Object.hashAll([
+        runtimeType,
+        bookingId,
+        turfId,
+        turfName,
+        bookingDate,
+        startTime,
+        endTime,
+        totalAmount,
+        onlineAmount,
+        cashAmount,
+        paymentMethod,
+        paymentStatus,
+        bookingStatus,
+        razorpayOrderId,
+        razorpayPaymentId,
+        couponId,
+        discountAmount,
+        commissionAmount,
+        ownerShare,
+        refundAmount,
+        reservedUntil,
+        paymentProvider,
+        paymentOrderId,
+        paymentSessionId
+      ]);
 
   /// Create a copy of Booking
   /// with the given fields replaced by the non-null parameter values.
@@ -451,7 +566,13 @@ abstract class _Booking implements Booking {
       final String? razorpayPaymentId,
       final String? couponId,
       final double? discountAmount,
-      final double? commissionAmount}) = _$BookingImpl;
+      final double? commissionAmount,
+      final double? ownerShare,
+      final double? refundAmount,
+      final String? reservedUntil,
+      final String? paymentProvider,
+      final String? paymentOrderId,
+      final String? paymentSessionId}) = _$BookingImpl;
 
   @override
   String get bookingId;
@@ -487,6 +608,18 @@ abstract class _Booking implements Booking {
   double? get discountAmount;
   @override
   double? get commissionAmount;
+  @override
+  double? get ownerShare;
+  @override
+  double? get refundAmount;
+  @override
+  String? get reservedUntil;
+  @override
+  String? get paymentProvider;
+  @override
+  String? get paymentOrderId;
+  @override
+  String? get paymentSessionId;
 
   /// Create a copy of Booking
   /// with the given fields replaced by the non-null parameter values.
@@ -500,8 +633,15 @@ abstract class _Booking implements Booking {
 mixin _$CreateBookingResult {
   String get bookingId => throw _privateConstructorUsedError;
   String get razorpayOrderId => throw _privateConstructorUsedError;
+  String? get paymentProvider => throw _privateConstructorUsedError;
+  String? get paymentOrderId => throw _privateConstructorUsedError;
+  String? get paymentSessionId => throw _privateConstructorUsedError;
+  String? get cashfreeEnvironment => throw _privateConstructorUsedError;
+  double? get platformCommission => throw _privateConstructorUsedError;
+  double? get ownerShare => throw _privateConstructorUsedError;
   double get onlineAmount => throw _privateConstructorUsedError;
   String get currency => throw _privateConstructorUsedError;
+  String? get reservedUntil => throw _privateConstructorUsedError;
 
   /// Create a copy of CreateBookingResult
   /// with the given fields replaced by the non-null parameter values.
@@ -519,8 +659,15 @@ abstract class $CreateBookingResultCopyWith<$Res> {
   $Res call(
       {String bookingId,
       String razorpayOrderId,
+      String? paymentProvider,
+      String? paymentOrderId,
+      String? paymentSessionId,
+      String? cashfreeEnvironment,
+      double? platformCommission,
+      double? ownerShare,
       double onlineAmount,
-      String currency});
+      String currency,
+      String? reservedUntil});
 }
 
 /// @nodoc
@@ -540,8 +687,15 @@ class _$CreateBookingResultCopyWithImpl<$Res, $Val extends CreateBookingResult>
   $Res call({
     Object? bookingId = null,
     Object? razorpayOrderId = null,
+    Object? paymentProvider = freezed,
+    Object? paymentOrderId = freezed,
+    Object? paymentSessionId = freezed,
+    Object? cashfreeEnvironment = freezed,
+    Object? platformCommission = freezed,
+    Object? ownerShare = freezed,
     Object? onlineAmount = null,
     Object? currency = null,
+    Object? reservedUntil = freezed,
   }) {
     return _then(_value.copyWith(
       bookingId: null == bookingId
@@ -552,6 +706,30 @@ class _$CreateBookingResultCopyWithImpl<$Res, $Val extends CreateBookingResult>
           ? _value.razorpayOrderId
           : razorpayOrderId // ignore: cast_nullable_to_non_nullable
               as String,
+      paymentProvider: freezed == paymentProvider
+          ? _value.paymentProvider
+          : paymentProvider // ignore: cast_nullable_to_non_nullable
+              as String?,
+      paymentOrderId: freezed == paymentOrderId
+          ? _value.paymentOrderId
+          : paymentOrderId // ignore: cast_nullable_to_non_nullable
+              as String?,
+      paymentSessionId: freezed == paymentSessionId
+          ? _value.paymentSessionId
+          : paymentSessionId // ignore: cast_nullable_to_non_nullable
+              as String?,
+      cashfreeEnvironment: freezed == cashfreeEnvironment
+          ? _value.cashfreeEnvironment
+          : cashfreeEnvironment // ignore: cast_nullable_to_non_nullable
+              as String?,
+      platformCommission: freezed == platformCommission
+          ? _value.platformCommission
+          : platformCommission // ignore: cast_nullable_to_non_nullable
+              as double?,
+      ownerShare: freezed == ownerShare
+          ? _value.ownerShare
+          : ownerShare // ignore: cast_nullable_to_non_nullable
+              as double?,
       onlineAmount: null == onlineAmount
           ? _value.onlineAmount
           : onlineAmount // ignore: cast_nullable_to_non_nullable
@@ -560,6 +738,10 @@ class _$CreateBookingResultCopyWithImpl<$Res, $Val extends CreateBookingResult>
           ? _value.currency
           : currency // ignore: cast_nullable_to_non_nullable
               as String,
+      reservedUntil: freezed == reservedUntil
+          ? _value.reservedUntil
+          : reservedUntil // ignore: cast_nullable_to_non_nullable
+              as String?,
     ) as $Val);
   }
 }
@@ -575,8 +757,15 @@ abstract class _$$CreateBookingResultImplCopyWith<$Res>
   $Res call(
       {String bookingId,
       String razorpayOrderId,
+      String? paymentProvider,
+      String? paymentOrderId,
+      String? paymentSessionId,
+      String? cashfreeEnvironment,
+      double? platformCommission,
+      double? ownerShare,
       double onlineAmount,
-      String currency});
+      String currency,
+      String? reservedUntil});
 }
 
 /// @nodoc
@@ -594,8 +783,15 @@ class __$$CreateBookingResultImplCopyWithImpl<$Res>
   $Res call({
     Object? bookingId = null,
     Object? razorpayOrderId = null,
+    Object? paymentProvider = freezed,
+    Object? paymentOrderId = freezed,
+    Object? paymentSessionId = freezed,
+    Object? cashfreeEnvironment = freezed,
+    Object? platformCommission = freezed,
+    Object? ownerShare = freezed,
     Object? onlineAmount = null,
     Object? currency = null,
+    Object? reservedUntil = freezed,
   }) {
     return _then(_$CreateBookingResultImpl(
       bookingId: null == bookingId
@@ -606,6 +802,30 @@ class __$$CreateBookingResultImplCopyWithImpl<$Res>
           ? _value.razorpayOrderId
           : razorpayOrderId // ignore: cast_nullable_to_non_nullable
               as String,
+      paymentProvider: freezed == paymentProvider
+          ? _value.paymentProvider
+          : paymentProvider // ignore: cast_nullable_to_non_nullable
+              as String?,
+      paymentOrderId: freezed == paymentOrderId
+          ? _value.paymentOrderId
+          : paymentOrderId // ignore: cast_nullable_to_non_nullable
+              as String?,
+      paymentSessionId: freezed == paymentSessionId
+          ? _value.paymentSessionId
+          : paymentSessionId // ignore: cast_nullable_to_non_nullable
+              as String?,
+      cashfreeEnvironment: freezed == cashfreeEnvironment
+          ? _value.cashfreeEnvironment
+          : cashfreeEnvironment // ignore: cast_nullable_to_non_nullable
+              as String?,
+      platformCommission: freezed == platformCommission
+          ? _value.platformCommission
+          : platformCommission // ignore: cast_nullable_to_non_nullable
+              as double?,
+      ownerShare: freezed == ownerShare
+          ? _value.ownerShare
+          : ownerShare // ignore: cast_nullable_to_non_nullable
+              as double?,
       onlineAmount: null == onlineAmount
           ? _value.onlineAmount
           : onlineAmount // ignore: cast_nullable_to_non_nullable
@@ -614,6 +834,10 @@ class __$$CreateBookingResultImplCopyWithImpl<$Res>
           ? _value.currency
           : currency // ignore: cast_nullable_to_non_nullable
               as String,
+      reservedUntil: freezed == reservedUntil
+          ? _value.reservedUntil
+          : reservedUntil // ignore: cast_nullable_to_non_nullable
+              as String?,
     ));
   }
 }
@@ -624,21 +848,42 @@ class _$CreateBookingResultImpl implements _CreateBookingResult {
   const _$CreateBookingResultImpl(
       {required this.bookingId,
       required this.razorpayOrderId,
+      this.paymentProvider,
+      this.paymentOrderId,
+      this.paymentSessionId,
+      this.cashfreeEnvironment,
+      this.platformCommission,
+      this.ownerShare,
       required this.onlineAmount,
-      required this.currency});
+      required this.currency,
+      this.reservedUntil});
 
   @override
   final String bookingId;
   @override
   final String razorpayOrderId;
   @override
+  final String? paymentProvider;
+  @override
+  final String? paymentOrderId;
+  @override
+  final String? paymentSessionId;
+  @override
+  final String? cashfreeEnvironment;
+  @override
+  final double? platformCommission;
+  @override
+  final double? ownerShare;
+  @override
   final double onlineAmount;
   @override
   final String currency;
+  @override
+  final String? reservedUntil;
 
   @override
   String toString() {
-    return 'CreateBookingResult(bookingId: $bookingId, razorpayOrderId: $razorpayOrderId, onlineAmount: $onlineAmount, currency: $currency)';
+    return 'CreateBookingResult(bookingId: $bookingId, razorpayOrderId: $razorpayOrderId, paymentProvider: $paymentProvider, paymentOrderId: $paymentOrderId, paymentSessionId: $paymentSessionId, cashfreeEnvironment: $cashfreeEnvironment, platformCommission: $platformCommission, ownerShare: $ownerShare, onlineAmount: $onlineAmount, currency: $currency, reservedUntil: $reservedUntil)';
   }
 
   @override
@@ -650,15 +895,40 @@ class _$CreateBookingResultImpl implements _CreateBookingResult {
                 other.bookingId == bookingId) &&
             (identical(other.razorpayOrderId, razorpayOrderId) ||
                 other.razorpayOrderId == razorpayOrderId) &&
+            (identical(other.paymentProvider, paymentProvider) ||
+                other.paymentProvider == paymentProvider) &&
+            (identical(other.paymentOrderId, paymentOrderId) ||
+                other.paymentOrderId == paymentOrderId) &&
+            (identical(other.paymentSessionId, paymentSessionId) ||
+                other.paymentSessionId == paymentSessionId) &&
+            (identical(other.cashfreeEnvironment, cashfreeEnvironment) ||
+                other.cashfreeEnvironment == cashfreeEnvironment) &&
+            (identical(other.platformCommission, platformCommission) ||
+                other.platformCommission == platformCommission) &&
+            (identical(other.ownerShare, ownerShare) ||
+                other.ownerShare == ownerShare) &&
             (identical(other.onlineAmount, onlineAmount) ||
                 other.onlineAmount == onlineAmount) &&
             (identical(other.currency, currency) ||
-                other.currency == currency));
+                other.currency == currency) &&
+            (identical(other.reservedUntil, reservedUntil) ||
+                other.reservedUntil == reservedUntil));
   }
 
   @override
   int get hashCode => Object.hash(
-      runtimeType, bookingId, razorpayOrderId, onlineAmount, currency);
+      runtimeType,
+      bookingId,
+      razorpayOrderId,
+      paymentProvider,
+      paymentOrderId,
+      paymentSessionId,
+      cashfreeEnvironment,
+      platformCommission,
+      ownerShare,
+      onlineAmount,
+      currency,
+      reservedUntil);
 
   /// Create a copy of CreateBookingResult
   /// with the given fields replaced by the non-null parameter values.
@@ -674,17 +944,38 @@ abstract class _CreateBookingResult implements CreateBookingResult {
   const factory _CreateBookingResult(
       {required final String bookingId,
       required final String razorpayOrderId,
+      final String? paymentProvider,
+      final String? paymentOrderId,
+      final String? paymentSessionId,
+      final String? cashfreeEnvironment,
+      final double? platformCommission,
+      final double? ownerShare,
       required final double onlineAmount,
-      required final String currency}) = _$CreateBookingResultImpl;
+      required final String currency,
+      final String? reservedUntil}) = _$CreateBookingResultImpl;
 
   @override
   String get bookingId;
   @override
   String get razorpayOrderId;
   @override
+  String? get paymentProvider;
+  @override
+  String? get paymentOrderId;
+  @override
+  String? get paymentSessionId;
+  @override
+  String? get cashfreeEnvironment;
+  @override
+  double? get platformCommission;
+  @override
+  double? get ownerShare;
+  @override
   double get onlineAmount;
   @override
   String get currency;
+  @override
+  String? get reservedUntil;
 
   /// Create a copy of CreateBookingResult
   /// with the given fields replaced by the non-null parameter values.

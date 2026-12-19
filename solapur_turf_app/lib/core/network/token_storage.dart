@@ -33,11 +33,17 @@ class TokenStorage {
     required String userId,
     required String role,
     required String name,
+    String? email,
+    String? phone,
   }) async {
     await Future.wait([
       _storage.write(key: AppConstants.keyUserId, value: userId),
       _storage.write(key: AppConstants.keyUserRole, value: role),
       _storage.write(key: AppConstants.keyUserName, value: name),
+      if (email != null)
+        _storage.write(key: AppConstants.keyUserEmail, value: email),
+      if (phone != null)
+        _storage.write(key: AppConstants.keyUserPhone, value: phone),
     ]);
   }
 
@@ -49,6 +55,12 @@ class TokenStorage {
 
   Future<String?> getUserName() =>
       _storage.read(key: AppConstants.keyUserName);
+
+  Future<String?> getUserEmail() =>
+      _storage.read(key: AppConstants.keyUserEmail);
+
+  Future<String?> getUserPhone() =>
+      _storage.read(key: AppConstants.keyUserPhone);
 
   Future<bool> hasValidToken() async {
     final token = await getAccessToken();

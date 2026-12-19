@@ -17,6 +17,9 @@ class BracketMatchCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool isLive = match.status == TournamentMatchStatus.live;
     final bool isCompleted = match.status == TournamentMatchStatus.completed;
+    final accent = AppColors.accent(context);
+    final neg = AppColors.negative(context);
+    final hairline = AppColors.hairline(context);
 
     return GestureDetector(
       onTap: onTap,
@@ -25,69 +28,60 @@ class BracketMatchCard extends StatelessWidget {
         margin: const EdgeInsets.symmetric(vertical: 8),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: AppColors.surfaceLight,
-          borderRadius: BorderRadius.circular(12),
+          color: AppColors.cardSurface(context),
+          borderRadius: BorderRadius.circular(AppRadii.card),
           border: Border.all(
-            color: isLive ? AppColors.primary : AppColors.dividerLight,
-            width: isLive ? 2 : 1,
+            color: isLive ? accent : hairline,
+            width: isLive ? 1.5 : 1,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Header: Status / Match #
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
                   'Match #${match.matchNumber}',
-                  style: const TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textSecondaryLight,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    fontFeatures: kTabularNums,
+                    color: AppColors.inkSecondary(context),
                   ),
                 ),
                 if (isLive)
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                      color: AppColors.error.withOpacity(0.1),
+                      color: neg.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(4),
                     ),
-                    child: const Text(
-                      'LIVE',
+                    child: Text(
+                      'Live',
                       style: TextStyle(
-                        fontSize: 8,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.error,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w500,
+                        color: neg,
                       ),
                     ),
                   ),
               ],
             ),
             const Gap(8),
-
-            // Team A
             _buildTeamRow(
+              context,
               match.teamA?.teamName ?? 'TBD',
               match.scoreA,
               match.winnerId == match.teamA?.teamId && isCompleted,
             ),
-            
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 4.0),
-              child: Divider(height: 1, thickness: 0.5),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Divider(height: 1, thickness: 1, color: hairline),
             ),
-
-            // Team B
             _buildTeamRow(
+              context,
               match.teamB?.teamName ?? 'TBD',
               match.scoreB,
               match.winnerId == match.teamB?.teamId && isCompleted,
@@ -98,7 +92,9 @@ class BracketMatchCard extends StatelessWidget {
     );
   }
 
-  Widget _buildTeamRow(String name, int? score, bool isWinner) {
+  Widget _buildTeamRow(
+      BuildContext context, String name, int? score, bool isWinner) {
+    final accent = AppColors.accent(context);
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -109,17 +105,19 @@ class BracketMatchCard extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 13,
-              fontWeight: isWinner ? FontWeight.w900 : FontWeight.w600,
-              color: isWinner ? AppColors.primary : AppColors.textPrimaryLight,
+              fontWeight: isWinner ? FontWeight.w600 : FontWeight.w400,
+              color: isWinner ? accent : AppColors.inkPrimary(context),
             ),
           ),
         ),
+        const Gap(8),
         Text(
           score?.toString() ?? '-',
           style: TextStyle(
             fontSize: 14,
-            fontWeight: FontWeight.bold,
-            color: isWinner ? AppColors.primary : AppColors.textSecondaryLight,
+            fontWeight: FontWeight.w600,
+            fontFeatures: kTabularNums,
+            color: isWinner ? accent : AppColors.inkSecondary(context),
           ),
         ),
       ],

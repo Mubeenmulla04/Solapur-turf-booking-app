@@ -1,17 +1,18 @@
 package com.solapur.turf.config;
 
-import com.solapur.turf.security.JwtAuthenticationFilter;
-import com.solapur.turf.security.CustomUserDetailsService;
-import com.solapur.turf.security.RateLimitingFilter;
-import com.solapur.turf.security.RazorpayWebhookFilter;
-import com.solapur.turf.security.SecurityHeadersFilter;
+import com.solapur.turf.auth.CustomUserDetailsService;
+import com.solapur.turf.auth.JwtAuthenticationFilter;
+import com.solapur.turf.auth.RateLimitingFilter;
+import com.solapur.turf.auth.SecurityHeadersFilter;
+import com.solapur.turf.payment.CashfreeWebhookFilter;
+import com.solapur.turf.payment.RazorpayWebhookFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -21,10 +22,10 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-import org.springframework.web.filter.CorsFilter;
 
 import java.util.Arrays;
 import java.util.List;
@@ -40,8 +41,9 @@ public class SecurityConfig {
     private final RateLimitingFilter rateLimitingFilter;
     private final SecurityHeadersFilter securityHeadersFilter;
     private final RazorpayWebhookFilter razorpayWebhookFilter;
-    
-    @Value("${spring.web.cors.allowed-origins}")
+    private final CashfreeWebhookFilter cashfreeWebhookFilter;
+
+    @Value("${spring.web.cors.allowed-origins:http://localhost:3000,http://localhost:8080}")
     private String allowedOrigins;
 
     @Bean
@@ -50,54 +52,77 @@ public class SecurityConfig {
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .csrf(csrf -> csrf.disable())
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .exceptionHandling(ex -> ex
+                .authenticationEntryPoint((request, response, authException) -> {
+                    response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                    response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                    response.getWriter().write("{\"success\":false,\"message\":\"Authentication required\"}");
+                })
+                .accessDeniedHandler((request, response, accessDeniedException) -> {
+                    response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                    response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                    response.getWriter().write("{\"success\":false,\"message\":\"Access denied\"}");
+                })
+            )
+            .userDetailsService(userDetailsService)
             .authorizeHttpRequests(authz -> authz
-                // ── Fully public auth endpoints ──────────────────────────
+                // Public auth endpoints
                 .requestMatchers(HttpMethod.POST, "/api/auth/register").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/auth/owner-documents").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/auth/otp/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/auth/google").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/auth/complete-signup").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/refresh").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/forgot-password/**").permitAll()
-                // ── Auth endpoints that require a valid token ─────────────
-                .requestMatchers(HttpMethod.POST,  "/api/auth/logout").authenticated()
-                .requestMatchers(HttpMethod.GET,   "/api/auth/me").authenticated()
-                .requestMatchers(HttpMethod.POST,  "/api/auth/change-password").authenticated()
-                // ── Public browse/discovery endpoints ────────────────────
+                // Authenticated auth endpoints
+                .requestMatchers(HttpMethod.POST, "/api/auth/logout").authenticated()
+                .requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated()
+                .requestMatchers(HttpMethod.POST, "/api/auth/change-password").authenticated()
+                // Public discovery & health
+                .requestMatchers("/api/turfs/owner/**").hasRole("OWNER")
                 .requestMatchers(HttpMethod.GET, "/api/turfs/**").permitAll()
-                .requestMatchers("/api/tournaments/**").permitAll()
-                .requestMatchers("/api/health").permitAll()
-                .requestMatchers("/api/public/**").permitAll()
-                .requestMatchers("/api/test/**").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/payments/webhook").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/files/**").permitAll()
-                // ── API docs / Swagger ────────────────────────────────────
-                .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                // ── Static resources & uploads ────────────────────────────
-                .requestMatchers("/static/**", "/css/**", "/js/**", "/images/**", "/uploads/**").permitAll()
-                // ── Slots: GET is public so users can browse availability ─
+                .requestMatchers(HttpMethod.GET, "/api/tournaments/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/slots/**").permitAll()
-                // ── Admin-only endpoints ──────────────────────────────────
+                .requestMatchers(HttpMethod.GET, "/api/reviews/**").permitAll()
+                .requestMatchers("/api/health", "/actuator/health", "/actuator/info").permitAll()
+                .requestMatchers("/api/public/**").permitAll()
+                // Webhook endpoints (authenticated by mandatory HMAC signatures)
+                .requestMatchers(HttpMethod.POST, "/api/payments/webhook").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/payments/cashfree/webhook").permitAll()
+                // File access: turf & avatar images public; verification documents restricted
+                .requestMatchers(HttpMethod.GET, "/api/files/turfs/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/files/avatars/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/files/documents/**").hasAnyRole("OWNER", "ADMIN")
+                // OpenAPI docs (disabled in prod via springdoc properties)
+                .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                // Admin endpoints (includes any dev test endpoints when enabled)
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                // ── Owner-only endpoints ──────────────────────────────────
+                .requestMatchers("/api/test/**").hasRole("ADMIN")
+                // Owner endpoints
                 .requestMatchers("/api/owners/**").hasRole("OWNER")
                 .requestMatchers("/api/owner/slots/**").hasRole("OWNER")
-                .requestMatchers(HttpMethod.POST,   "/api/turfs").hasRole("OWNER")
-                .requestMatchers(HttpMethod.PUT,    "/api/turfs/**").hasRole("OWNER")
+                .requestMatchers(HttpMethod.POST, "/api/turfs").hasRole("OWNER")
+                .requestMatchers(HttpMethod.PUT, "/api/turfs/**").hasRole("OWNER")
                 .requestMatchers(HttpMethod.DELETE, "/api/turfs/**").hasRole("OWNER")
-                .requestMatchers("/api/turfs/owner/**").hasRole("OWNER")
+                .requestMatchers(HttpMethod.PATCH, "/api/turfs/**").hasRole("OWNER")
                 .requestMatchers("/api/availability-slots/**").hasRole("OWNER")
-                .requestMatchers("/api/settlements/**").hasRole("OWNER")
-                // ── Authenticated user endpoints ──────────────────────────
-                .requestMatchers("/api/users/me").authenticated()
+                .requestMatchers("/api/settlement/owner").hasRole("OWNER")
+                .requestMatchers("/api/settlement/**", "/api/settlements/**").hasRole("ADMIN")
+                // Authenticated endpoints
+                .requestMatchers("/api/users/me", "/api/users/me/**").authenticated()
                 .requestMatchers("/api/bookings/**").authenticated()
+                .requestMatchers("/api/payments/**").authenticated()
                 .requestMatchers("/api/teams/**").authenticated()
                 .requestMatchers("/api/refunds/**").authenticated()
-                .requestMatchers("/api/wallet/**").authenticated()
-                // ── Catch-all ─────────────────────────────────────────────
+                .requestMatchers("/api/wallets/**", "/api/wallet/**").authenticated()
                 .anyRequest().authenticated()
             )
             .addFilterBefore(rateLimitingFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(securityHeadersFilter, RateLimitingFilter.class)
-            .addFilterBefore(razorpayWebhookFilter, SecurityHeadersFilter.class);
+            .addFilterBefore(razorpayWebhookFilter, SecurityHeadersFilter.class)
+            .addFilterBefore(cashfreeWebhookFilter, SecurityHeadersFilter.class);
 
         return http.build();
     }
@@ -105,30 +130,31 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        
-        // Parse allowed origins from environment variable (comma-separated)
-        List<String> origins = Arrays.asList(allowedOrigins.split(","));
-        configuration.setAllowedOrigins(origins);
-        
-        // Allowed HTTP methods
+        List<String> origins = Arrays.stream(allowedOrigins.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .toList();
+
+        if (origins.contains("*")) {
+            configuration.setAllowedOriginPatterns(List.of("*"));
+        } else {
+            configuration.setAllowedOrigins(origins);
+        }
+
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
-        
-        // Allowed headers
         configuration.setAllowedHeaders(Arrays.asList(
-            "Authorization", 
-            "Content-Type", 
-            "Accept", 
-            "X-Requested-With",
-            "Cache-Control"
+                "Authorization",
+                "Content-Type",
+                "Accept",
+                "X-Requested-With",
+                "Cache-Control",
+                "Idempotency-Key",
+                "X-Request-Id",
+                "x-webhook-signature",
+                "x-webhook-timestamp"
         ));
-        
-        // Headers exposed to the client
-        configuration.setExposedHeaders(Arrays.asList("Authorization", "Content-Type"));
-        
-        // Allow credentials (cookies, authorization headers)
+        configuration.setExposedHeaders(Arrays.asList("Authorization", "Content-Type", "X-Request-Id"));
         configuration.setAllowCredentials(true);
-        
-        // Cache preflight requests for 1 hour
         configuration.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
@@ -137,21 +163,8 @@ public class SecurityConfig {
     }
 
     @Bean
-    public CorsFilter corsFilter() {
-        return new CorsFilter(corsConfigurationSource());
-    }
-
-    @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
         return config.getAuthenticationManager();
-    }
-
-    @Bean
-    public DaoAuthenticationProvider authenticationProvider() {
-        DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider();
-        authProvider.setUserDetailsService(userDetailsService);
-        authProvider.setPasswordEncoder(passwordEncoder());
-        return authProvider;
     }
 
     @Bean

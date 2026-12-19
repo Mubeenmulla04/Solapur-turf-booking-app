@@ -25,6 +25,8 @@ class AuthRepositoryImpl implements AuthRepository {
       return Right(domain);
     } on AppException catch (e) {
       return Left(e.toFailure());
+    } catch (e) {
+      return Left(Failure.unknown(message: e.toString()));
     }
   }
 
@@ -71,12 +73,95 @@ class AuthRepositoryImpl implements AuthRepository {
       final domain = model.toDomain();
       // Skip saving session for owners — they must wait for admin approval
       // Their token is null until approved
-      if (role != 'OWNER' && (domain.accessToken?.isNotEmpty ?? false)) {
+      if (role != 'OWNER' && domain.accessToken.isNotEmpty) {
         await saveSession(domain);
       }
       return Right(domain);
     } on AppException catch (e) {
       return Left(e.toFailure());
+    } catch (e) {
+      return Left(Failure.unknown(message: e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, OtpChallenge>> requestAuthOtp({
+    required String identifier,
+  }) async {
+    try {
+      final model = await _remote.requestAuthOtp(identifier: identifier);
+      return Right(model.toDomain());
+    } on AppException catch (e) {
+      return Left(e.toFailure());
+    } catch (e) {
+      return Left(Failure.unknown(message: e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, AuthResponse>> verifyAuthOtp({
+    required String identifier,
+    required String otp,
+  }) async {
+    try {
+      final model = await _remote.verifyAuthOtp(identifier: identifier, otp: otp);
+      final domain = model.toDomain();
+      if (!domain.needsProfileCompletion &&
+          domain.user != null &&
+          domain.accessToken.isNotEmpty) {
+        await saveSession(domain);
+      }
+      return Right(domain);
+    } on AppException catch (e) {
+      return Left(e.toFailure());
+    } catch (e) {
+      return Left(Failure.unknown(message: e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, AuthResponse>> googleSignIn({
+    required String idToken,
+  }) async {
+    try {
+      final model = await _remote.googleSignIn(idToken: idToken);
+      final domain = model.toDomain();
+      if (!domain.needsProfileCompletion &&
+          domain.user != null &&
+          domain.accessToken.isNotEmpty) {
+        await saveSession(domain);
+      }
+      return Right(domain);
+    } on AppException catch (e) {
+      return Left(e.toFailure());
+    } catch (e) {
+      return Left(Failure.unknown(message: e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, AuthResponse>> completeSignup({
+    required String signupToken,
+    required String fullName,
+    String? email,
+    String? phone,
+  }) async {
+    try {
+      final model = await _remote.completeSignup(
+        signupToken: signupToken,
+        fullName: fullName,
+        email: email,
+        phone: phone,
+      );
+      final domain = model.toDomain();
+      if (domain.user != null && domain.accessToken.isNotEmpty) {
+        await saveSession(domain);
+      }
+      return Right(domain);
+    } on AppException catch (e) {
+      return Left(e.toFailure());
+    } catch (e) {
+      return Left(Failure.unknown(message: e.toString()));
     }
   }
 
@@ -87,24 +172,37 @@ class AuthRepositoryImpl implements AuthRepository {
       return Right(token);
     } on AppException catch (e) {
       return Left(e.toFailure());
+    } catch (e) {
+      return Left(Failure.unknown(message: e.toString()));
     }
   }
 
   @override
   Future<void> saveSession(AuthResponse response) async {
+    final user = response.user;
+    if (user == null || response.accessToken.isEmpty) return;
     await _storage.saveTokens(
       accessToken: response.accessToken,
       refreshToken: response.refreshToken,
     );
     await _storage.saveUserMeta(
-      userId: response.user.userId,
-      role: response.user.role.value,
-      name: response.user.fullName,
+      userId: user.userId,
+      role: user.role.value,
+      name: user.fullName,
+      email: user.email,
+      phone: user.phone,
     );
   }
 
   @override
-  Future<void> clearSession() => _storage.clearAll();
+  Future<void> clearSession() async {
+    try {
+      await _remote.logout();
+    } catch (_) {
+      // Best-effort server token revocation; always wipe local tokens.
+    }
+    await _storage.clearAll();
+  }
 
   @override
   Future<bool> hasValidSession() => _storage.hasValidToken();

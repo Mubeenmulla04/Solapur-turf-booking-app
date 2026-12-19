@@ -1,0 +1,141 @@
+name: CI Quality & Security Checks
+
+on:
+  push:
+    branches: [main, security/production-hardening]
+  pull_request:
+    branches: [main, security/production-hardening]
+  workflow_dispatch:
+
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend-quality:
+    name: Backend Build, Flyway & PostgreSQL Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: turf_test_db
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: root
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21 LTS
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+          cache-dependency-path: backend-springboot/pom.xml
+
+      - name: Build, Flyway Validate & Run PostgreSQL Integration Tests
+        working-directory: backend-springboot
+        env:
+          TEST_DB_URL: jdbc:postgresql://localhost:5432/turf_test_db
+          TEST_DB_USER: postgres
+          TEST_DB_PASSWORD: root
+        run: chmod +x mvnw && ./mvnw -B clean verify
+
+      - name: Upload Backend Test Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-surefire-reports
+          path: backend-springboot/target/surefire-reports/*.xml
+          if-no-files-found: ignore
+
+  flutter-quality:
+    name: Flutter Analyze, Test & Debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21 (Gradle compatibility)
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.38.7'
+          channel: stable
+          cache: true
+
+      - name: Install Flutter dependencies
+        working-directory: solapur_turf_app
+        run: flutter pub get
+
+      - name: Run Flutter Analyze
+        working-directory: solapur_turf_app
+        run: flutter analyze --no-pub --fatal-infos
+
+      - name: Run Flutter Unit, Widget & Workflow Tests
+        working-directory: solapur_turf_app
+        run: flutter test --no-pub
+
+      - name: Build Demo Debug APK
+        working-directory: solapur_turf_app
+        run: >
+          flutter build apk --debug
+          --dart-define=API_BASE_URL=https://demo-placeholder.trycloudflare.com/api
+          --dart-define=RAZORPAY_KEY_ID=rzp_test_1DP5mmOlF5G5ag
+
+      - name: Upload Demo APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: solapur-turf-demo-debug-apk
+          path: solapur_turf_app/build/app/outputs/flutter-apk/app-debug.apk
+
+  security-scan:
+    name: Dependency & Secret Vulnerability Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run Trivy Secret & Misconfig Scan (Fail on Critical/High)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          scanners: 'secret,misconfig'
+          severity: 'CRITICAL,HIGH'
+          # Pre-existing Firebase client config requires Console API-key restriction; excluded here so backend/script secret enforcement remains strict
+          skip-files: 'solapur_turf_app/android/app/google-services.json'
+          exit-code: '1'
+
+      - name: Run Trivy Dependency Vulnerability Audit
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          scanners: 'vuln'
+          severity: 'CRITICAL,HIGH'
+          format: 'table'
+          exit-code: '0'

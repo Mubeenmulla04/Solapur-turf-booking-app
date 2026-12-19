@@ -17,7 +17,7 @@ TurfRepository turfRepository(Ref ref) => TurfRepositoryImpl(
 
 // ── Filter State ──────────────────────────────────────────────────────────────
 
-@riverpod
+@Riverpod(keepAlive: true)
 class TurfFilter extends _$TurfFilter {
   @override
   TurfFilterState build() => const TurfFilterState();

@@ -83,7 +83,7 @@ abstract class AppException implements Exception {
   factory AppException.unknown(String message) => ServerException(message);
 
   @override
-  String toString() => '${runtimeType}: $message (status: $statusCode)';
+  String toString() => '$runtimeType: $message (status: $statusCode)';
 }
 
 // ── Typed Exception Subclasses ───────────────────────────────────────────────

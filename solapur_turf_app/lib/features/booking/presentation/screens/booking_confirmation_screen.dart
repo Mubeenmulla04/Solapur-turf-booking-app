@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:go_router/go_router.dart';
 import 'package:gap/gap.dart';
-import 'package:intl/intl.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/booking.dart';
@@ -14,138 +13,101 @@ class BookingConfirmationScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    HapticFeedback.vibrate();
-    
+    HapticFeedback.lightImpact();
+    final pos = AppColors.positive(context);
+    final accent = AppColors.accent(context);
+    final hairline = AppColors.hairline(context);
+    final inkPrimary = AppColors.inkPrimary(context);
+    final inkSecondary = AppColors.inkSecondary(context);
+
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
+      backgroundColor: AppColors.canvas(context),
       body: SafeArea(
         child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
           child: Column(
             children: [
-              const Gap(60),
-              // Success Icon
+              const Gap(40),
               Center(
                 child: Container(
-                  padding: const EdgeInsets.all(24),
+                  width: 64,
+                  height: 64,
                   decoration: BoxDecoration(
-                    color: AppColors.success.withOpacity(0.1),
-                    shape: BoxShape.circle,
+                    color: pos.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(AppRadii.panel),
+                    border: Border.all(color: pos.withValues(alpha: 0.3)),
                   ),
-                  child: const Icon(
-                    Icons.check_circle_rounded,
-                    color: AppColors.success,
-                    size: 80,
-                  ),
+                  child: Icon(Icons.check_rounded, color: pos, size: 32),
                 ),
               ),
-              const Gap(24),
-              const Text(
-                'Booking Confirmed!',
+              const Gap(20),
+              Text(
+                'Booking confirmed',
                 style: TextStyle(
                   fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimaryLight,
+                  fontWeight: FontWeight.w500,
+                  color: inkPrimary,
                 ),
               ),
               const Gap(8),
               Text(
-                'Your slot has been successfully reserved.',
-                style: TextStyle(
-                  fontSize: 16,
-                  color: AppColors.textSecondaryLight,
-                ),
+                'Your slot is reserved.',
+                style: TextStyle(fontSize: 15, color: inkSecondary),
               ),
-              const Gap(40),
-              
-              // Booking Details Card
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceLight,
-                    borderRadius: BorderRadius.circular(24),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.05),
-                        blurRadius: 20,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    children: [
-                      _DetailRow(
-                        label: 'Turf',
-                        value: booking.turfName,
-                        isBold: true,
-                      ),
-                      const Divider(height: 32),
-                      _DetailRow(
-                        label: 'Date',
-                        value: AppFormatters.formatDate(DateTime.parse(booking.bookingDate)),
-                      ),
-                      const Gap(16),
-                      _DetailRow(
-                        label: 'Time',
-                        value: '${AppFormatters.formatTimeString(booking.startTime)} - ${AppFormatters.formatTimeString(booking.endTime)}',
-                      ),
-                      const Gap(16),
-                      _DetailRow(
-                        label: 'Payment',
-                        value: booking.paymentMethod.label,
-                      ),
-                      const Divider(height: 32),
-                      _DetailRow(
-                        label: 'Total Amount',
-                        value: AppFormatters.formatCurrency(booking.totalAmount),
-                        isBold: true,
-                        valueColor: AppColors.primary,
-                      ),
-                    ],
-                  ),
+              const Gap(32),
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: AppColors.cardSurface(context),
+                  borderRadius: BorderRadius.circular(AppRadii.card),
+                  border: Border.all(color: hairline),
                 ),
-              ),
-              
-              const Gap(40),
-              
-              // Actions
-              Padding(
-                padding: const EdgeInsets.all(24),
                 child: Column(
                   children: [
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: () => context.go('/user/bookings'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          elevation: 0,
-                        ),
-                        child: const Text(
-                          'View My Bookings',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                        ),
-                      ),
+                    _DetailRow(
+                      label: 'Turf',
+                      value: booking.turfName,
+                      emphasize: true,
                     ),
-                    const Gap(12),
-                    TextButton(
-                      onPressed: () => context.go('/user/dashboard'),
-                      child: const Text(
-                        'Back to Home',
-                        style: TextStyle(
-                          color: AppColors.textSecondaryLight,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                    Divider(height: 32, color: hairline),
+                    _DetailRow(
+                      label: 'Date',
+                      value: AppFormatters.formatDate(
+                          DateTime.parse(booking.bookingDate)),
+                    ),
+                    const Gap(16),
+                    _DetailRow(
+                      label: 'Time',
+                      value:
+                          '${AppFormatters.formatTimeString(booking.startTime)} - ${AppFormatters.formatTimeString(booking.endTime)}',
+                    ),
+                    const Gap(16),
+                    _DetailRow(
+                      label: 'Payment',
+                      value: booking.paymentMethod.label,
+                    ),
+                    Divider(height: 32, color: hairline),
+                    _DetailRow(
+                      label: 'Total amount',
+                      value: AppFormatters.formatCurrency(booking.totalAmount),
+                      emphasize: true,
+                      valueColor: accent,
                     ),
                   ],
                 ),
+              ),
+              const Gap(32),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () => context.go('/user/bookings'),
+                  child: const Text('View My Bookings'),
+                ),
+              ),
+              const Gap(12),
+              TextButton(
+                onPressed: () => context.go('/user/dashboard'),
+                child: const Text('Back to Home'),
               ),
             ],
           ),
@@ -158,13 +120,13 @@ class BookingConfirmationScreen extends StatelessWidget {
 class _DetailRow extends StatelessWidget {
   final String label;
   final String value;
-  final bool isBold;
+  final bool emphasize;
   final Color? valueColor;
 
   const _DetailRow({
     required this.label,
     required this.value,
-    this.isBold = false,
+    this.emphasize = false,
     this.valueColor,
   });
 
@@ -176,17 +138,21 @@ class _DetailRow extends StatelessWidget {
         Text(
           label,
           style: TextStyle(
-            color: AppColors.textSecondaryLight,
+            color: AppColors.inkSecondary(context),
             fontSize: 14,
-            fontWeight: FontWeight.w500,
           ),
         ),
-        Text(
-          value,
-          style: TextStyle(
-            color: valueColor ?? AppColors.textPrimaryLight,
-            fontSize: 15,
-            fontWeight: isBold ? FontWeight.bold : FontWeight.w600,
+        const Gap(16),
+        Flexible(
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            style: TextStyle(
+              color: valueColor ?? AppColors.inkPrimary(context),
+              fontSize: 15,
+              fontWeight: emphasize ? FontWeight.w600 : FontWeight.w500,
+              fontFeatures: kTabularNums,
+            ),
           ),
         ),
       ],

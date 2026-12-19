@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_widgets.dart';
 import '../providers/admin_providers.dart';
 
 class AdminPlatformSettingsScreen extends ConsumerStatefulWidget {
@@ -37,14 +38,11 @@ class _AdminPlatformSettingsScreenState
   void _populateFromData(Map<String, dynamic> data) {
     if (_loaded) return;
     _loaded = true;
-    _commissionCtrl.text =
-        (data['commissionPercent'] ?? 10).toString();
-    _maxBookingsCtrl.text =
-        (data['maxBookingsPerUser'] ?? 5).toString();
+    _commissionCtrl.text = (data['commissionPercent'] ?? 3).toString();
+    _maxBookingsCtrl.text = (data['maxBookingsPerUser'] ?? 5).toString();
     _platformNameCtrl.text =
         (data['platformName'] ?? 'Solapur Turf').toString();
-    _supportEmailCtrl.text =
-        (data['supportEmail'] ?? '').toString();
+    _supportEmailCtrl.text = (data['supportEmail'] ?? '').toString();
     _maintenanceMode = data['maintenanceMode'] as bool? ?? false;
   }
 
@@ -53,33 +51,45 @@ class _AdminPlatformSettingsScreenState
     final settingsAsync = ref.watch(adminSettingsProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
+      backgroundColor: AppColors.canvas(context),
       appBar: AppBar(
-        title: const Text('Platform Settings',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-        backgroundColor: AppColors.warning,
-        foregroundColor: Colors.white,
+        title: Text(
+          'Platform Settings',
+          style: TextStyle(
+            fontWeight: FontWeight.w500,
+            fontSize: 18,
+            color: AppColors.inkPrimary(context),
+          ),
+        ),
+        backgroundColor: AppColors.canvas(context),
+        foregroundColor: AppColors.inkPrimary(context),
         elevation: 0,
+        scrolledUnderElevation: 0,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(height: 1, color: AppColors.hairline(context)),
+        ),
         actions: [
           TextButton(
             onPressed: _saving ? null : _saveSettings,
-            child: const Text('SAVE',
-                style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 13,
-                    letterSpacing: 1)),
+            child: Text(
+              'Save',
+              style: TextStyle(
+                color: AppColors.accent(context),
+                fontWeight: FontWeight.w500,
+                fontSize: 14,
+              ),
+            ),
           ),
         ],
       ),
       body: settingsAsync.when(
-        loading: () => const Center(
-            child: CircularProgressIndicator(color: AppColors.warning)),
-        error: (_, __) => Center(
-          child: TextButton(
-            onPressed: () => ref.invalidate(adminSettingsProvider),
-            child: const Text('Retry'),
-          ),
+        loading: () => Center(
+          child: CircularProgressIndicator(color: AppColors.accent(context)),
+        ),
+        error: (_, __) => AppErrorWidget(
+          message: 'Failed to load platform settings.',
+          onRetry: () => ref.invalidate(adminSettingsProvider),
         ),
         data: (data) {
           _populateFromData(data);
@@ -88,38 +98,37 @@ class _AdminPlatformSettingsScreenState
             child: ListView(
               padding: const EdgeInsets.all(20),
               children: [
-                // ── Financial Settings ──
-                _SectionHeader(
-                    icon: Icons.currency_rupee_rounded,
-                    label: 'FINANCIAL',
-                    color: AppColors.success),
-                const Gap(14),
+                const _SectionHeader(
+                  icon: Icons.currency_rupee_rounded,
+                  label: 'Financial',
+                ),
+                const Gap(12),
                 _SettingField(
                   controller: _commissionCtrl,
-                  label: 'Platform Commission (%)',
-                  hint: 'e.g. 10',
+                  label: 'Platform commission (%)',
+                  hint: 'e.g. 3',
                   icon: Icons.percent_rounded,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                  ],
                   validator: (v) {
-                    final n = int.tryParse(v ?? '');
-                    if (n == null || n < 0 || n > 100) {
-                      return 'Enter 0–100';
+                    final n = double.tryParse(v ?? '');
+                    if (n == null || n < 0 || n > 50) {
+                      return 'Enter a value between 0 and 50';
                     }
                     return null;
                   },
                 ),
-                const Gap(14),
-
-                // ── Booking Settings ──
-                _SectionHeader(
-                    icon: Icons.confirmation_num_rounded,
-                    label: 'BOOKING LIMITS',
-                    color: AppColors.primary),
-                const Gap(14),
+                const Gap(24),
+                const _SectionHeader(
+                  icon: Icons.confirmation_number_outlined,
+                  label: 'Booking limits',
+                ),
+                const Gap(12),
                 _SettingField(
                   controller: _maxBookingsCtrl,
-                  label: 'Max Bookings Per User',
+                  label: 'Max bookings per user',
                   hint: 'e.g. 5',
                   icon: Icons.bookmark_border_rounded,
                   keyboardType: TextInputType.number,
@@ -131,47 +140,42 @@ class _AdminPlatformSettingsScreenState
                   },
                 ),
                 const Gap(24),
-
-                // ── Platform Info ──
-                _SectionHeader(
-                    icon: Icons.info_outline_rounded,
-                    label: 'PLATFORM INFO',
-                    color: const Color(0xFF6366F1)),
-                const Gap(14),
+                const _SectionHeader(
+                  icon: Icons.info_outline_rounded,
+                  label: 'Platform info',
+                ),
+                const Gap(12),
                 _SettingField(
                   controller: _platformNameCtrl,
-                  label: 'Platform Name',
+                  label: 'Platform name',
                   hint: 'Solapur Turf',
                   icon: Icons.sports_soccer_rounded,
-                  validator: (v) => (v == null || v.trim().isEmpty)
-                      ? 'Required'
-                      : null,
+                  validator: (v) =>
+                      (v == null || v.trim().isEmpty) ? 'Required' : null,
                 ),
-                const Gap(14),
+                const Gap(12),
                 _SettingField(
                   controller: _supportEmailCtrl,
-                  label: 'Support Email',
+                  label: 'Support email',
                   hint: 'support@solapurturf.com',
                   icon: Icons.email_outlined,
                   keyboardType: TextInputType.emailAddress,
                 ),
                 const Gap(24),
-
-                // ── System Toggle ──
-                _SectionHeader(
-                    icon: Icons.build_outlined,
-                    label: 'SYSTEM',
-                    color: AppColors.error),
-                const Gap(14),
+                const _SectionHeader(
+                  icon: Icons.build_outlined,
+                  label: 'System status',
+                ),
+                const Gap(12),
                 Container(
-                  padding: const EdgeInsets.all(18),
+                  padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceLight,
-                    borderRadius: BorderRadius.circular(16),
+                    color: AppColors.cardSurface(context),
+                    borderRadius: BorderRadius.circular(AppRadii.card),
                     border: Border.all(
                       color: _maintenanceMode
-                          ? AppColors.error.withOpacity(0.4)
-                          : AppColors.dividerLight,
+                          ? AppColors.negative(context)
+                          : AppColors.hairline(context),
                     ),
                   ),
                   child: Row(
@@ -179,40 +183,42 @@ class _AdminPlatformSettingsScreenState
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: (_maintenanceMode
-                                  ? AppColors.error
-                                  : AppColors.textSecondaryLight)
-                              .withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(12),
+                          color: AppColors.raised(context),
+                          borderRadius:
+                              BorderRadius.circular(AppRadii.control),
                         ),
                         child: Icon(
                           Icons.construction_rounded,
                           color: _maintenanceMode
-                              ? AppColors.error
-                              : AppColors.textSecondaryLight,
+                              ? AppColors.negative(context)
+                              : AppColors.inkSecondary(context),
                           size: 20,
                         ),
                       ),
-                      const Gap(14),
+                      const Gap(12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('Maintenance Mode',
-                                style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 14,
-                                    color: AppColors.textPrimaryLight)),
+                            Text(
+                              'Maintenance mode',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w500,
+                                fontSize: 14,
+                                color: AppColors.inkPrimary(context),
+                              ),
+                            ),
                             const Gap(2),
                             Text(
                               _maintenanceMode
-                                  ? '⚠️ Platform is in maintenance mode'
-                                  : 'Platform is fully operational',
+                                  ? 'Platform is currently in maintenance mode'
+                                  : 'Platform is operational',
                               style: TextStyle(
-                                  fontSize: 12,
-                                  color: _maintenanceMode
-                                      ? AppColors.error
-                                      : AppColors.textSecondaryLight),
+                                fontSize: 12,
+                                color: _maintenanceMode
+                                    ? AppColors.negative(context)
+                                    : AppColors.inkSecondary(context),
+                              ),
                             ),
                           ],
                         ),
@@ -223,14 +229,12 @@ class _AdminPlatformSettingsScreenState
                           HapticFeedback.selectionClick();
                           setState(() => _maintenanceMode = v);
                         },
-                        activeColor: AppColors.error,
+                        activeTrackColor: AppColors.negative(context),
                       ),
                     ],
                   ),
                 ),
-                const Gap(32),
-
-                // ── Save Button ──
+                const Gap(28),
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton.icon(
@@ -240,19 +244,25 @@ class _AdminPlatformSettingsScreenState
                             width: 18,
                             height: 18,
                             child: CircularProgressIndicator(
-                                strokeWidth: 2, color: Colors.white))
-                        : const Icon(Icons.save_rounded, size: 20),
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.save_outlined, size: 18),
                     label: Text(
-                      _saving ? 'Saving…' : 'Save Settings',
+                      _saving ? 'Saving settings' : 'Save settings',
                       style: const TextStyle(
-                          fontWeight: FontWeight.bold, fontSize: 15),
+                        fontWeight: FontWeight.w500,
+                        fontSize: 15,
+                      ),
                     ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.warning,
+                      backgroundColor: AppColors.accent(context),
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16)),
+                        borderRadius: BorderRadius.circular(AppRadii.control),
+                      ),
                       elevation: 0,
                     ),
                   ),
@@ -272,12 +282,17 @@ class _AdminPlatformSettingsScreenState
 
     try {
       final dio = ref.read(apiClientProvider);
+      final parsedCommission = double.tryParse(_commissionCtrl.text.trim()) ?? 3.0;
       await dio.put('/admin/settings', data: {
-        'commissionPercent': int.tryParse(_commissionCtrl.text) ?? 10,
+        'commissionPercent': parsedCommission,
         'maxBookingsPerUser': int.tryParse(_maxBookingsCtrl.text) ?? 5,
         'platformName': _platformNameCtrl.text.trim(),
         'supportEmail': _supportEmailCtrl.text.trim(),
         'maintenanceMode': _maintenanceMode,
+      });
+      await dio.put('/admin/commission-settings', data: {
+        'commissionPercentage': parsedCommission,
+        'notes': 'Updated from Platform Settings',
       });
 
       ref.invalidate(adminSettingsProvider);
@@ -287,30 +302,33 @@ class _AdminPlatformSettingsScreenState
       });
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: const Row(children: [
-            Icon(Icons.check_circle_rounded, color: Colors.white),
-            Gap(10),
-            Text('Settings saved successfully!'),
-          ]),
-          backgroundColor: AppColors.success,
-          behavior: SnackBarBehavior.floating,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          margin: const EdgeInsets.all(16),
-        ));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Row(
+              children: [
+                Icon(Icons.check_circle_outline_rounded,
+                    color: Colors.white, size: 18),
+                Gap(8),
+                Text('Settings saved'),
+              ],
+            ),
+            backgroundColor: AppColors.positive(context),
+            behavior: SnackBarBehavior.floating,
+            margin: const EdgeInsets.all(16),
+          ),
+        );
       }
-    } catch (e) {
+    } catch (_) {
       setState(() => _saving = false);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: const Text('Failed to save settings'),
-          backgroundColor: AppColors.error,
-          behavior: SnackBarBehavior.floating,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          margin: const EdgeInsets.all(16),
-        ));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Failed to save settings'),
+            backgroundColor: AppColors.negative(context),
+            behavior: SnackBarBehavior.floating,
+            margin: const EdgeInsets.all(16),
+          ),
+        );
       }
     }
   }
@@ -319,22 +337,22 @@ class _AdminPlatformSettingsScreenState
 class _SectionHeader extends StatelessWidget {
   final IconData icon;
   final String label;
-  final Color color;
-  const _SectionHeader(
-      {required this.icon, required this.label, required this.color});
+  const _SectionHeader({required this.icon, required this.label});
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, color: color, size: 16),
+        Icon(icon, color: AppColors.inkSecondary(context), size: 18),
         const Gap(8),
-        Text(label,
-            style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                color: color,
-                letterSpacing: 1.5)),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+            color: AppColors.inkSecondary(context),
+          ),
+        ),
       ],
     );
   }
@@ -366,25 +384,21 @@ class _SettingField extends StatelessWidget {
       keyboardType: keyboardType,
       inputFormatters: inputFormatters,
       validator: validator,
+      style: TextStyle(
+        fontSize: 14,
+        color: AppColors.inkPrimary(context),
+        fontFeatures: kTabularNums,
+      ),
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
-        prefixIcon:
-            Icon(icon, color: AppColors.textSecondaryLight, size: 20),
+        prefixIcon: Icon(
+          icon,
+          color: AppColors.inkSecondary(context),
+          size: 18,
+        ),
         filled: true,
-        fillColor: AppColors.surfaceLight,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.dividerLight),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.dividerLight),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.warning, width: 1.5),
-        ),
+        fillColor: AppColors.cardSurface(context),
       ),
     );
   }
